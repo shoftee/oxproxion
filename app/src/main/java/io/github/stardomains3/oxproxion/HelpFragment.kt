@@ -3,6 +3,7 @@ package io.github.stardomains3.oxproxion
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import com.google.android.material.color.MaterialColors
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -104,9 +105,13 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
              "backtoapp" to R.drawable.backtoapp
         )
 
+         // The icon drawables are drawn light for the dark chat dock; tint them to the
+         // theme's text colour so they stay visible in light mode.
+         val iconTint = MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurface)
          val iconSpans: Map<String, ImageSpan> = icons.mapValues { (_, resId) ->
             val drawable = ContextCompat.getDrawable(requireContext(), resId)!!.mutate().apply {
                 setBounds(0, 0, dp24, dp24)
+                setTint(iconTint)
             }
             ImageSpan(drawable)
         }
