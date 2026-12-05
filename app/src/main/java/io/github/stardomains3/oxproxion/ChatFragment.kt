@@ -152,24 +152,24 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private fun scrollToEndOnOpen() {
         if (!scrollToEndOnOpen || chatAdapter.itemCount == 0) return
         scrollToEndOnOpen = false
-        // Twice posted: the list must be laid out with the new items first.
-        fun toEnd() {
-            val last = chatAdapter.itemCount - 1
-            // A large negative offset puts the END of the last item at the bottom edge.
-            if (last >= 0) layoutManager.scrollToPositionWithOffset(last, -1_000_000)
-        }
-        chatRecyclerView.post {
-            chatRecyclerView.post {
-                toEnd()
-                // Messages can still grow as their Markdown finishes rendering; settle once
-                // more unless the user has started scrolling in the meantime.
-                chatRecyclerView.postDelayed({
-                    if (view != null && chatRecyclerView.scrollState == RecyclerView.SCROLL_STATE_IDLE &&
-                        chatRecyclerView.canScrollVertically(1)
-                    ) toEnd()
-                }, 300)
-            }
-        }
+        positionChatAtEnd()
+        // Messages can still grow as their Markdown finishes rendering; settle once more
+        // unless the user has started scrolling in the meantime.
+        chatRecyclerView.postDelayed({
+            if (view != null && chatRecyclerView.scrollState == RecyclerView.SCROLL_STATE_IDLE &&
+                chatRecyclerView.canScrollVertically(1)
+            ) positionChatAtEnd()
+        }, 300)
+    }
+
+    /**
+     * Sets where the list will be laid out, without scrolling: called before the first
+     * layout of new messages, the chat simply appears at its end.
+     */
+    private fun positionChatAtEnd() {
+        val last = chatAdapter.itemCount - 1
+        // A large negative offset puts the END of the last item at the bottom edge.
+        if (last >= 0) layoutManager.scrollToPositionWithOffset(last, -1_000_000)
     }
 
     private fun updateBackCallback() {
@@ -820,16 +820,25 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
             }
             if(hasMessages){
-                centerWatermarkIcon.animate()
-                    .alpha(0f)
-                    .setDuration(800)
-                    .withEndAction { centerWatermarkIcon.visibility = View.GONE }
-                    .start()
+                if (scrollToEndOnOpen) {
+                    // An existing chat being opened: the empty-chat watermark was never
+                    // meant to be seen, so do not fade it out over the messages.
+                    centerWatermarkIcon.animate().cancel()
+                    centerWatermarkIcon.alpha = 0f
+                    centerWatermarkIcon.visibility = View.GONE
+                } else {
+                    centerWatermarkIcon.animate()
+                        .alpha(0f)
+                        .setDuration(800)
+                        .withEndAction { centerWatermarkIcon.visibility = View.GONE }
+                        .start()
+                }
                 val lastMessage = messages.last()
                 if (scrollToEndOnOpen && viewModel.isAwaitingResponse.value != true) {
                     // Opening a chat is not a new reply: do not run the "show the start of the
                     // new reply" scrolling below; go to the end instead.
                     lastContentLength = (lastMessage.content as? JsonPrimitive)?.content?.length ?: 0
+                    positionChatAtEnd()   // before these items are first laid out
                     if (viewModel.isChatLoading.value != true) scrollToEndOnOpen()
                 }
                 if (lastMessage.role == "assistant" && lastMessage.content is JsonPrimitive) {
@@ -905,7 +914,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     }
                 }
             }
-            else
+            else if (viewModel.isChatLoading.value != true)   // not while a chat is being read
             {
                 centerWatermarkIcon.visibility = View.VISIBLE
                 centerWatermarkIcon.animate()

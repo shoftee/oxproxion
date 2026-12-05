@@ -686,6 +686,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         leaveCurrentChat()
         draftKey = draftKeyFor(sessionId)
         _isChatLoading.value = true
+        // Do not show the previous chat's messages while this one is being read.
+        _chatMessages.value = emptyList()
         viewModelScope.launch {
             try {
                 // Parallel fetch for efficiency
@@ -5267,7 +5269,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun startNewChat(useDefaults: Boolean = false) {
         leaveCurrentChat()
         draftKey = DRAFT_KEY_NEW
-        _isChatLoading.value = true
+        _isChatLoading.value = true    // lets the screen drop its render cache
+        _isChatLoading.value = false   // nothing to read for a new chat
         _chatMessages.value = emptyList()
         pendingUserImageUri = null
         currentSessionId = null
