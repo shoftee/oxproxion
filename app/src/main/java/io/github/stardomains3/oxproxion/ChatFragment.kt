@@ -1009,7 +1009,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     }
                 }
             }
-            if (!isAwaiting){ //&& sharedPreferencesHelper.getStreamingPreference()) {
+            if (replyJustFinished) {
+                // Re-binds the last message for its final render. Doing this when the screen
+                // merely opens cross-fades a message that was already fully drawn.
                 chatAdapter.finalizeStreaming()
             }
             sendChatButton.isEnabled = true
