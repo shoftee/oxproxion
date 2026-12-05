@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of the font picker: a radio button whose label is drawn in the font it names. -->
+<com.google.android.material.radiobutton.MaterialRadioButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.RadioButton"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:paddingStart="20dp"
+    android:paddingEnd="24dp"
+    android:layout_marginStart="20dp"
+    android:textAppearance="?attr/textAppearanceBodyLarge" />

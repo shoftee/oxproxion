@@ -1,6 +1,5 @@
 package io.github.stardomains3.oxproxion
 
-import com.google.android.material.color.MaterialColors
 import android.Manifest
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
@@ -90,6 +89,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -2625,55 +2625,41 @@ $cleanContent
                 else -> "geologica_light"  // Fallback
             }
 
+            val currentFont = sharedPreferencesHelper.getSelectedFont()
+            val selectedIndex = fontOptions.indexOfFirst { getFontNameFromRes(it.second) == currentFont }
+
             // Create the dialog first (to make it accessible in the adapter)
-            val dialog = MaterialAlertDialogBuilder(requireContext(), com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered)
+            val dialog = MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Select Font")
                 .setNegativeButton("Cancel", null)
                 .create()
 
-            // Create a RecyclerView adapter for font previews
+            // Single-choice list; each label is drawn in its own font as a preview.
             val adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                    val textView = TextView(parent.context).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                        setPadding(32, 16, 32, 16)  // Padding for touch targets
-                        textSize = 18f
-                        gravity = Gravity.CENTER
-                        isClickable = true
-                    }
-                    return object : RecyclerView.ViewHolder(textView) {}
+                    val row = LayoutInflater.from(parent.context)
+                        .inflate(R.layout.item_font_option, parent, false)
+                    return object : RecyclerView.ViewHolder(row) {}
                 }
 
                 override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                    val (displayName, fontResId, styleResId) = fontOptions[position]
-                    val textView = holder.itemView as TextView
-                    textView.text = displayName
+                    val (displayName, fontResId, _) = fontOptions[position]
+                    val radio = holder.itemView as MaterialRadioButton
+                    radio.text = displayName
                     // Apply the font for preview (use system default if fontResId is null)
-                    textView.typeface = if (fontResId != null) {
+                    radio.typeface = if (fontResId != null) {
                         try {
-                            ResourcesCompat.getFont(textView.context, fontResId)
+                            ResourcesCompat.getFont(radio.context, fontResId)
                         } catch (e: Exception) {
-                            ResourcesCompat.getFont(textView.context, R.font.geologica_light)  // Fallback
+                            ResourcesCompat.getFont(radio.context, R.font.geologica_light)  // Fallback
                         }
                     } else {
                         Typeface.DEFAULT  // System default font
                     }
+                    radio.isChecked = position == selectedIndex
 
-                    // Highlight current font in #a0610a (using helper for isSelected)
-                    val currentFont = sharedPreferencesHelper.getSelectedFont()
-                    val fontName = getFontNameFromRes(fontResId)
-                    val isSelected = fontName == currentFont
-                    if (isSelected) {
-                        textView.setTextColor("#a0610a".toColorInt())  // High contrast for readability
-                    } else {
-                        textView.setTextColor(MaterialColors.getColor(textView, com.google.android.material.R.attr.colorOnSurface))
-                    }
-
-                    // On tap: Save, apply, dismiss (using helper for fontName)
-                    textView.setOnClickListener {
+                    // On tap: Save, apply, dismiss
+                    radio.setOnClickListener {
                         val fontName = getFontNameFromRes(fontResId)
                         sharedPreferencesHelper.saveSelectedFont(fontName)
 
@@ -2699,19 +2685,14 @@ $cleanContent
                 override fun getItemCount() = fontOptions.size
             }
 
-            // Set up RecyclerView and show dialog
+            // Set up RecyclerView and show dialog, scrolled to the current font
             val recyclerView = RecyclerView(requireContext()).apply {
                 layoutManager = LinearLayoutManager(requireContext())
                 this.adapter = adapter
+                if (selectedIndex >= 0) scrollToPosition(selectedIndex)
             }
-            dialog.window?.setDimAmount(0.8f)
-
             dialog.setView(recyclerView)
             dialog.show()
-
-            // Force underline the title after showing
-            val titleView = dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
-            titleView?.paintFlags = titleView.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         }
         convoButton.setOnClickListener {
             val currentState = sharedPreferencesHelper.getConversationModeEnabled()
