@@ -14,6 +14,7 @@ class LanModelsAdapter(
     private var models: List<LlmModel>,
     private val supportsLoadUnload: Boolean,   // was isLlamaCppProvider
     private val showStatusIcons: Boolean,
+    private val isAdded: (LlmModel) -> Boolean,
     private val onItemClicked: (LlmModel) -> Unit,
     private val onEjectClicked: ((LlmModel) -> Unit)? = null,
     private val onLoadClicked: ((LlmModel) -> Unit)? = null,
@@ -43,6 +44,7 @@ class LanModelsAdapter(
         val modelName: TextView = view.findViewById(R.id.textModelDisplayName)
         val modelIcon: ImageView = view.findViewById(R.id.iconModelType)
         val statusIcon: ImageView = view.findViewById(R.id.iconLoadStatus)
+        val addedIcon: ImageView = view.findViewById(R.id.iconAdded)
 
         val ejectButton: ImageButton = view.findViewById(R.id.btnEject)
         val loadButton: ImageButton = view.findViewById(R.id.btnLoad)
@@ -57,10 +59,23 @@ class LanModelsAdapter(
 
     override fun onBindViewHolder(holder: ModelViewHolder, position: Int) {
         val model = models[position]
-        holder.modelId.text = model.apiIdentifier
-        holder.modelName.text = model.displayName
+        // Some servers report "<name> - loaded"; show the state on the second line instead.
+        val state = Regex(" - (loaded|unloaded|loading)$").find(model.displayName)
+        holder.modelName.text = model.displayName.removeSuffix(state?.value ?: "")
+        holder.modelId.text = listOfNotNull(
+            state?.groupValues?.get(1)?.replaceFirstChar { it.uppercase() },
+            model.apiIdentifier
+        ).joinToString(" · ")
 
-        holder.modelIcon.setImageResource(R.drawable.ic_lan)
+        holder.modelIcon.setImageResource(
+            when {
+                model.isTranscription -> R.drawable.ic_mic
+                model.isImageGenerationCapable -> R.drawable.ic_palette
+                model.isVisionCapable -> R.drawable.ic_vision
+                else -> R.drawable.ic_person
+            }
+        )
+        holder.addedIcon.isVisible = isAdded(model)
 
         // Check if this specific model is loading
         val isActivelyLoading = loadingModels.contains(model.apiIdentifier)

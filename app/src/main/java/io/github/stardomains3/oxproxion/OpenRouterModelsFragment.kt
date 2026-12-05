@@ -5,17 +5,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
-import androidx.cardview.widget.CardView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -26,10 +24,10 @@ class OpenRouterModelsFragment : Fragment() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: OpenRouterModelsAdapter
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
-    private lateinit var sortBar: MaterialButtonToggleGroup
+    private lateinit var toolbar: MaterialToolbar
+    private lateinit var emptyText: TextView
+    private val addedIds = mutableSetOf<String>()
     private lateinit var searchView: SearchView
-    private lateinit var filterBar: ChipGroup
-    private lateinit var costFilterBar: MaterialButtonToggleGroup
     private var allModels: List<LlmModel> = emptyList()
     private var filteredModels: List<LlmModel> = emptyList()
     private var currentFilterType: FilterType = FilterType.ALL
@@ -62,19 +60,26 @@ class OpenRouterModelsFragment : Fragment() {
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar = view.findViewById(R.id.toolbar)
+        emptyText = view.findViewById(R.id.emptyText)
+        addedIds.clear()
+        sharedPreferencesHelper.getCustomModels().mapTo(addedIds) { it.apiIdentifier.lowercase() }
         toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
 
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.sort_alphabetical -> {
+                    viewModel.setSortOrder(SortOrder.ALPHABETICAL)
+                    true
+                }
+                R.id.sort_newest -> {
+                    viewModel.setSortOrder(SortOrder.BY_DATE)
+                    true
+                }
                 R.id.action_refresh_models -> {
-                    Toast.makeText(
-                        requireContext(),
-                        "Refreshing models…",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Toast.makeText(requireContext(), "Refreshing models", Toast.LENGTH_SHORT).show()
                     viewModel.fetchOpenRouterModels()
                     true
                 }
@@ -85,7 +90,7 @@ class OpenRouterModelsFragment : Fragment() {
 
         val searchItem = toolbar.menu.findItem(R.id.action_search)
         searchView = searchItem.actionView as SearchView
-        searchView.queryHint = "Search models..."
+        searchView.queryHint = "Search models"
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean = true
 
@@ -95,108 +100,43 @@ class OpenRouterModelsFragment : Fragment() {
             }
         })
 
-        val infoCard = view.findViewById<CardView>(R.id.infoCard)
-        val closeInfoButton = view.findViewById<ImageView>(R.id.closeInfoButton)
+        val typeChips = view.findViewById<ChipGroup>(R.id.typeChipGroup)
+        val costChips = view.findViewById<ChipGroup>(R.id.costChipGroup)
 
-        sortBar = view.findViewById(R.id.sortBar)
-        filterBar = view.findViewById(R.id.filterChipGroup)
-        costFilterBar = view.findViewById(R.id.costFilterBar)
+        currentFilterType = runCatching { FilterType.valueOf(sharedPreferencesHelper.getOpenRouterFilterType()) }
+            .getOrDefault(FilterType.ALL)
+        currentCostFilter = runCatching { CostFilter.valueOf(sharedPreferencesHelper.getOpenRouterCostFilter()) }
+            .getOrDefault(CostFilter.ALL)
 
-        if (sharedPreferencesHelper.hasDismissedOpenRouterInfo()) {
-            infoCard.visibility = View.GONE
-        } else {
-            infoCard.visibility = View.VISIBLE
-        }
-
-        closeInfoButton.setOnClickListener {
-            infoCard.visibility = View.GONE
-            sharedPreferencesHelper.setOpenRouterInfoDismissed(true)
-        }
-
-        // --- Persistent Filter Logic Starts Here ---
-
-        // 1. Load saved states from SharedPreferences
-        currentFilterType = when (sharedPreferencesHelper.getOpenRouterFilterType()) {
-            "VISION" -> FilterType.VISION
-            "IMAGE_GEN" -> FilterType.IMAGE_GEN
-            "TRANSCRIPTION" -> FilterType.TRANSCRIPTION
-            else -> FilterType.ALL
-        }
-
-        currentCostFilter = when (sharedPreferencesHelper.getOpenRouterCostFilter()) {
-            "FREE" -> CostFilter.FREE
-            "PAID" -> CostFilter.PAID
-            else -> CostFilter.ALL
-        }
-
-        // 2. Visually check the correct controls based on loaded state
-        filterBar.check(
-            when (currentFilterType) {
-                FilterType.ALL -> R.id.filterAllButton
-                FilterType.VISION -> R.id.filterVisionButton
-                FilterType.IMAGE_GEN -> R.id.filterImageGenButton
-                FilterType.TRANSCRIPTION -> R.id.filterTranscriptionButton
-            }
+        // A group with nothing checked means "no restriction", so there is no "All" chip.
+        val typeIds = mapOf(
+            R.id.filterVisionButton to FilterType.VISION,
+            R.id.filterImageGenButton to FilterType.IMAGE_GEN,
+            R.id.filterTranscriptionButton to FilterType.TRANSCRIPTION
         )
+        val costIds = mapOf(R.id.costFilterFreeButton to CostFilter.FREE, R.id.costFilterPaidButton to CostFilter.PAID)
+        typeIds.entries.firstOrNull { it.value == currentFilterType }?.let { typeChips.check(it.key) }
+        costIds.entries.firstOrNull { it.value == currentCostFilter }?.let { costChips.check(it.key) }
 
-        costFilterBar.check(
-            when (currentCostFilter) {
-                CostFilter.ALL -> R.id.costFilterAllButton
-                CostFilter.FREE -> R.id.costFilterFreeButton
-                CostFilter.PAID -> R.id.costFilterPaidButton
-            }
-        )
-
-        // 3. Listeners that save the new selection
-        sortBar.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                when (checkedId) {
-                    R.id.sortAlphabeticalButton -> {
-                        viewModel.setSortOrder(SortOrder.ALPHABETICAL)
-                    }
-
-                    R.id.sortDateButton -> {
-                        viewModel.setSortOrder(SortOrder.BY_DATE)
-                    }
-                }
-            }
+        typeChips.setOnCheckedStateChangeListener { _, checked ->
+            currentFilterType = typeIds[checked.firstOrNull()] ?: FilterType.ALL
+            sharedPreferencesHelper.saveOpenRouterFilterType(currentFilterType.name)
+            filterModels(searchView.query.toString())
         }
-        filterBar.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId != View.NO_ID) {
-                currentFilterType = when (checkedId) {
-                    R.id.filterAllButton -> FilterType.ALL
-                    R.id.filterVisionButton -> FilterType.VISION
-                    R.id.filterImageGenButton -> FilterType.IMAGE_GEN
-                    R.id.filterTranscriptionButton -> FilterType.TRANSCRIPTION
-                    else -> FilterType.ALL
-                }
-
-                sharedPreferencesHelper.saveOpenRouterFilterType(currentFilterType.name)
-                filterModels(searchView.query.toString())
-            }
-        }
-
-
-        costFilterBar.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                currentCostFilter = when (checkedId) {
-                    R.id.costFilterAllButton -> CostFilter.ALL
-                    R.id.costFilterFreeButton -> CostFilter.FREE
-                    R.id.costFilterPaidButton -> CostFilter.PAID
-                    else -> CostFilter.ALL
-                }
-
-                sharedPreferencesHelper.saveOpenRouterCostFilter(currentCostFilter.name)
-                filterModels(searchView.query.toString())
-            }
+        costChips.setOnCheckedStateChangeListener { _, checked ->
+            currentCostFilter = costIds[checked.firstOrNull()] ?: CostFilter.ALL
+            sharedPreferencesHelper.saveOpenRouterCostFilter(currentCostFilter.name)
+            filterModels(searchView.query.toString())
         }
 
         recyclerView = view.findViewById(R.id.recyclerViewOpenRouterModels)
         recyclerView.layoutManager = LinearLayoutManager(context)
 
-        adapter = OpenRouterModelsAdapter(emptyList()) { model ->
-            addModel(model)
-        }
+        adapter = OpenRouterModelsAdapter(
+            emptyList(),
+            isAdded = { it.apiIdentifier.lowercase() in addedIds || it.apiIdentifier == "openrouter/free" },
+            onItemClicked = { addModel(it) }
+        )
         recyclerView.adapter = adapter
 
         viewModel.openRouterModels.observe(viewLifecycleOwner) { models ->
@@ -241,26 +181,24 @@ class OpenRouterModelsFragment : Fragment() {
 
         filteredModels = tempFiltered
         adapter.updateModels(filteredModels)
+        emptyText.text = if (allModels.isEmpty()) "No models loaded yet" else "No models match"
+        emptyText.visibility = if (filteredModels.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun updateSortButtons(sortOrder: SortOrder) {
-        when (sortOrder) {
-            SortOrder.ALPHABETICAL -> sortBar.check(R.id.sortAlphabeticalButton)
-            SortOrder.BY_DATE -> sortBar.check(R.id.sortDateButton)
-        }
+        toolbar.menu.findItem(
+            if (sortOrder == SortOrder.BY_DATE) R.id.sort_newest else R.id.sort_alphabetical
+        ).isChecked = true
     }
 
     private fun addModel(model: LlmModel) {
         if (viewModel.modelExists(model.apiIdentifier)) {
-            Toast.makeText(context, "Model already exists.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Already in your models", Toast.LENGTH_SHORT).show()
         } else {
             viewModel.addCustomModel(model)
-            Toast.makeText(
-                context,
-                "Model added: ${model.displayName}",
-                Toast.LENGTH_SHORT
-            ).show()
+            // The check mark on the row is the confirmation.
+            addedIds.add(model.apiIdentifier.lowercase())
+            adapter.notifyModelChanged(model)
         }
     }
 }
-

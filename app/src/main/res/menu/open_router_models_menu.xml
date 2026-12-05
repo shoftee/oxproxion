@@ -1,21 +1,32 @@
-<!-- res/menu/open_router_models_menu.xml -->
+<?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <!-- Existing refresh item -->
-    <item
-        android:id="@+id/action_refresh_models"
-        android:icon="@drawable/ic_refresh"
-        app:iconTint="?attr/colorOnSurface"
-        android:title="Refresh"
-        app:showAsAction="ifRoom" />
-
-    <!-- New search item -->
     <item
         android:id="@+id/action_search"
-        android:title="Search"
         android:icon="@drawable/ic_search"
-        app:iconTint="?attr/colorOnSurface"
-    app:showAsAction="always|collapseActionView"
-    app:actionViewClass="androidx.appcompat.widget.SearchView" />
+        android:title="Search"
+        app:actionViewClass="androidx.appcompat.widget.SearchView"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always|collapseActionView" />
+    <item
+        android:id="@+id/action_sort"
+        android:icon="@drawable/ic_sort"
+        android:title="Sort"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/sort_alphabetical"
+                    android:title="Name" />
+                <item
+                    android:id="@+id/sort_newest"
+                    android:title="Newest first" />
+            </group>
+        </menu>
+    </item>
+    <item
+        android:id="@+id/action_refresh_models"
+        android:title="Refresh"
+        app:showAsAction="never" />
 </menu>

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -25,6 +26,7 @@ class LanModelsFragment : Fragment() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: LanModelsAdapter
     private var allModels: List<LlmModel> = emptyList()
+    private lateinit var emptyText: TextView
 
     // NEW: Permission Launcher for Android 17+ Local Network
     private val localNetworkPermissionLauncher = registerForActivityResult(
@@ -131,6 +133,7 @@ class LanModelsFragment : Fragment() {
             models = emptyList(),
             supportsLoadUnload = supportsLoadUnload,
             showStatusIcons = isNativ,
+            isAdded = { viewModel.modelExists(it.apiIdentifier) },
             onItemClicked = { model -> addModel(model) },
             onEjectClicked = if (supportsLoadUnload) { model -> unloadModel(model) } else null,
             onLoadClicked = if (supportsLoadUnload) { model -> loadModel(model) } else null,
@@ -140,26 +143,31 @@ class LanModelsFragment : Fragment() {
 
         recyclerView.adapter = adapter
 
-        // OBSERVE MODELS (REACTIVE)
+        emptyText = view.findViewById(R.id.emptyText)
+        val loadingIndicator = view.findViewById<View>(R.id.loadingIndicator)
+        val emptyMessage = when (provider) {
+            "lm_studio" -> "No LM Studio models found.\nMake sure LM Studio is running and has models loaded."
+            "llama_cpp" -> "No llama.cpp models found.\nMake sure the llama.cpp server is running and has models loaded."
+            "mlx_lm" -> "No MLX LM models found.\nMake sure the MLX LM server is running and has models loaded."
+            "ollama" -> "No Ollama models found.\nMake sure Ollama is installed and has models pulled."
+            "omlx" -> "No oMLX models found.\nMake sure oMLX is installed and has models pulled."
+            "nativ" -> "No Nativ models found.\nMake sure Nativ is installed and has models pulled."
+            "hermes_agent" -> "No Hermes Agent models found.\nMake sure the Hermes Agent server is running and has models loaded."
+            else -> "No models found."
+        }
+        emptyText.text = emptyMessage
+        fun updateEmptyState() {
+            val loading = viewModel.lanModelsLoading.value == true
+            loadingIndicator.visibility = if (loading) View.VISIBLE else View.GONE
+            emptyText.visibility = if (!loading && allModels.isEmpty()) View.VISIBLE else View.GONE
+        }
+
         viewModel.lanModels.observe(viewLifecycleOwner) { models ->
             allModels = models.sortedBy { it.displayName.lowercase() }
             adapter.updateModels(allModels)
-
-            // EMPTY TOAST
-            if (models.isEmpty()) {
-                val emptyMessage = when (provider) {
-                    "lm_studio" -> "No LM Studio models found.\nMake sure LM Studio is running and has models loaded."
-                    "llama_cpp" -> "No llama.cpp models found.\nMake sure llama.cpp server is running and has models loaded."
-                    "mlx_lm" -> "No MLX LM models found.\nMake sure MLX LM server is running and has models loaded."
-                    "ollama" -> "No Ollama models found.\nMake sure Ollama is installed and has models pulled."
-                    "omlx" -> "No oMLX models found.\nMake sure oMLX is installed and has models pulled."
-                    "nativ" -> "No Nativ models found.\nMake sure Nativ is installed and has models pulled."
-                    "hermes_agent" -> "No Hermes Agent models found.\nMake sure Hermes Agent server is running and has models loaded."
-                    else -> "No models found."
-                }
-                Toast.makeText(requireContext(), emptyMessage, Toast.LENGTH_LONG).show()
-            }
+            updateEmptyState()
         }
+        viewModel.lanModelsLoading.observe(viewLifecycleOwner) { updateEmptyState() }
 
         // OBSERVE ERRORS
         viewModel.toolUiEvent.observe(viewLifecycleOwner) { event ->

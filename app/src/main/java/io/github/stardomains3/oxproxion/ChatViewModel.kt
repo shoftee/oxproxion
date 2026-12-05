@@ -432,6 +432,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val isScrollProgressEnabled: LiveData<Boolean> = _isScrollProgressEnabled
     private val _lanModels = MutableLiveData<List<LlmModel>>()
     val lanModels: LiveData<List<LlmModel>> = _lanModels
+    private val _lanModelsLoading = MutableLiveData(false)
+    val lanModelsLoading: LiveData<Boolean> = _lanModelsLoading
     private val draftFile: File
         get() = File(getApplication<Application>().filesDir, "draft_chat.json")
     private val draftObserver = androidx.lifecycle.Observer<List<FlexibleMessage>> { messages ->
@@ -904,6 +906,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelLanModelsFetch() {
         lanFetchJob?.cancel()
         lanFetchJob = null
+        _lanModelsLoading.value = false
     }
 
     private var toolCallsHandledForTurn = false
@@ -6782,17 +6785,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun startLanModelsFetch() {
         val provider = getCurrentLanProvider()
         lanFetchJob?.cancel()  // Cancel prior fetch
+        _lanModelsLoading.value = true
         lanFetchJob = viewModelScope.launch {
             try {
                 _lanModels.value = fetchLanModels(provider)
+                _lanModelsLoading.value = false
             } catch (e: CancellationException) {
                 if (e is TimeoutCancellationException) {  // Timeout: Show specific error
                     _lanModels.value = emptyList()
+                    _lanModelsLoading.value = false
                     _toastUiEvent.value = Event("LAN models timeout (10s, $provider). Check server/endpoint.")
                 }
                 // else: Silent user-cancel (back/refresh)
             } catch (e: Exception) {
                 _lanModels.value = emptyList()
+                _lanModelsLoading.value = false
                 _toastUiEvent.value = Event("LAN fetch failed ($provider): ${e.message}")
             }
         }

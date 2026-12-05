@@ -1,80 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One server model: name, id, check mark when already added, load state and load/unload. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:padding="16dp"
-    android:gravity="center_vertical"
-    android:background="?attr/selectableItemBackground">
+    style="@style/Settings.Row"
+    android:minHeight="72dp"
+    android:paddingEnd="4dp">
 
     <ImageView
         android:id="@+id/iconModelType"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="16dp"
-        app:srcCompat="@drawable/ic_lan"
-        app:tint="?android:attr/textColorSecondary" />
+        style="@style/Settings.Icon"
+        tools:src="@drawable/ic_person" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/textModelName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Model ID"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="?android:attr/textColorPrimary"
-            tools:text="Llama-3-8B" />
+    <LinearLayout style="@style/Settings.Texts">
 
         <TextView
             android:id="@+id/textModelDisplayName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Model Name"
-            android:textSize="14sp"
-            android:textColor="?android:attr/textColorSecondary"
-            tools:text="Llama 3 8B Instruct" />
+            style="@style/Settings.Title"
+            android:ellipsize="end"
+            android:maxLines="1"
+            tools:text="Model name" />
+
+        <TextView
+            android:id="@+id/textModelName"
+            style="@style/Settings.Summary"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            tools:text="vendor/model-id" />
     </LinearLayout>
 
-    <!-- NEW: Status icon (nativ mode — loaded/unloaded indicator, non-interactive) -->
     <ImageView
-        android:id="@+id/iconLoadStatus"
+        android:id="@+id/iconAdded"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginEnd="8dp"
-        android:contentDescription="Load status"
+        android:layout_marginStart="16dp"
+        android:contentDescription="In your models"
+        android:src="@drawable/ic_check"
         android:visibility="gone"
-        tools:srcCompat="@drawable/ic_loadedmodel" />
+        app:tint="?attr/colorControlActivated" />
 
-    <!-- Eject button -->
+    <ImageView
+        android:id="@+id/iconLoadStatus"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="Load status"
+        android:padding="12dp"
+        android:visibility="gone" />
+
     <ImageButton
         android:id="@+id/btnEject"
-        android:contentDescription="Eject model"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Unload model"
+        android:tooltipText="Unload model"
         android:padding="12dp"
         android:src="@drawable/ic_eject"
         android:visibility="gone"
-        app:tint="?android:attr/textColorSecondary" />
+        app:tint="@color/icon_secondary" />
 
     <ImageButton
         android:id="@+id/btnLoad"
-        android:contentDescription="Load model"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Load model"
+        android:tooltipText="Load model"
         android:padding="12dp"
         android:src="@drawable/ic_loadmodel"
         android:visibility="gone"
-        app:tint="?android:attr/textColorSecondary" />
+        app:tint="@color/icon_secondary" />
 
     <ProgressBar
         android:id="@+id/progressLoading"
@@ -83,4 +78,8 @@
         android:padding="12dp"
         android:visibility="gone" />
 
+    <!-- Keeps the row's end inset when no trailing control is shown. -->
+    <Space
+        android:layout_width="12dp"
+        android:layout_height="0dp" />
 </LinearLayout>

@@ -2,18 +2,13 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_unload_all"
-        android:icon="@drawable/ic_eject"
-        android:title="Unload All"
-        app:iconTint="?attr/colorOnSurfaceVariant"
-        app:showAsAction="ifRoom" />
-    <item
         android:id="@+id/action_refresh_models"
         android:icon="@drawable/ic_refresh"
-        app:iconTint="?attr/colorOnSurface"
         android:title="Refresh"
-        app:showAsAction="ifRoom" />
-
-
-
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_unload_all"
+        android:title="Unload all models"
+        app:showAsAction="never" />
 </menu>
