@@ -1,12 +1,9 @@
 package io.github.stardomains3.oxproxion
 
-import com.google.android.material.color.MaterialColors
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
+import android.view.LayoutInflater
 import android.widget.CheckBox
-import android.widget.ListView
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -43,26 +40,14 @@ class ChooserActivity : AppCompatActivity() {
         val vm = ViewModelProvider(this).get(ChatViewModel::class.java)
         val modelDisplayName = vm.getModelDisplayName(vm.activeChatModel.value ?: "Unknown Model")
 
-        // Inflate custom dialog view
-        val dialogView = layoutInflater.inflate(R.layout.dialog_chooser, null)
-        val listView = dialogView.findViewById<ListView>(R.id.systemMessageListView)
+        val builder = MaterialAlertDialogBuilder(this).setTitle("Choose and Send")
+        val dialogView = LayoutInflater.from(builder.context).inflate(R.layout.dialog_chooser, null)
+        val options = bindChooserOptions(dialogView, "Model: $modelDisplayName", titles.toList(), currentIndex)
         val checkBox = dialogView.findViewById<CheckBox>(R.id.clearChatCheckBox)
-
-        val adapter = SystemMessageDialogAdapterCh(this, titles)
-        listView.adapter = adapter
-        listView.setItemChecked(currentIndex, true)  // Pre-select current
-        val titleTextView = TextView(this).apply {
-            text = "Choose and Send\nModel: $modelDisplayName"
-            textSize = 20f  // Adjust size as needed
-            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
-            gravity = Gravity.CENTER  // Center vertically and horizontally
-            setPadding(24, 16, 24, 16)  // Add padding for better spacing
-        }
-        MaterialAlertDialogBuilder(this)
-            .setCustomTitle(titleTextView)
+        builder
             .setView(dialogView)
             .setPositiveButton("Send") { dialog, _ ->
-                val selectedPosition = listView.checkedItemPosition
+                val selectedPosition = options.checkedIndex()
                 if (selectedPosition != -1) {
                     val selectedMessage = allMessages[selectedPosition]
                     sharedPreferencesHelper.saveSelectedSystemMessage(selectedMessage)
@@ -72,7 +57,7 @@ class ChooserActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             .setNeutralButton("Input Only") { dialog, _ ->
-                val selectedPosition = listView.checkedItemPosition
+                val selectedPosition = options.checkedIndex()
                 if (selectedPosition != -1) {
                     val selectedMessage = allMessages[selectedPosition]
                     sharedPreferencesHelper.saveSelectedSystemMessage(selectedMessage)

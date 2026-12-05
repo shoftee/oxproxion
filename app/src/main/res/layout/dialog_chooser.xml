@@ -1,23 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Body of the share-target choosers (system message and preset). The title,
+     buttons and outer padding come from MaterialAlertDialogBuilder. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="12dp">
-    <CheckBox
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp">
+
+    <TextView
+        android:id="@+id/chooserSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="8dp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="false">
+
+        <RadioGroup
+            android:id="@+id/chooserOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/clearChatCheckBox"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Clear existing chat before sending"
-        android:checked="false"
         style="@style/Widget.App.CheckBox"
-        />
-    <ListView
-        android:id="@+id/systemMessageListView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:choiceMode="singleChoice" />
-
-
+        android:layout_marginTop="8dp"
+        android:minHeight="48dp"
+        android:text="Clear existing chat before sending" />
 
 </LinearLayout>

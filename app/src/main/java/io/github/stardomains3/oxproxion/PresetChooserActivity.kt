@@ -1,16 +1,10 @@
 package io.github.stardomains3.oxproxion
 
 
-import com.google.android.material.color.MaterialColors
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
-import android.view.ViewGroup
-import android.view.WindowManager
+import android.view.LayoutInflater
 import android.widget.CheckBox
-import android.widget.ListView
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -51,45 +45,21 @@ class PresetChooserActivity : AppCompatActivity() {
             return
         }
 
-        val titles = allPresets.map { it.title }.toTypedArray()
-
-        // Inflate custom dialog view (now with ScrollView)
-        val dialogView = layoutInflater.inflate(R.layout.dialog_preset_chooser, null)
-        val listView = dialogView.findViewById<ListView>(R.id.presetListView)
+        val builder = MaterialAlertDialogBuilder(this).setTitle("Choose Preset")
+        val dialogView = LayoutInflater.from(builder.context).inflate(R.layout.dialog_chooser, null)
+        val options = bindChooserOptions(dialogView, null, allPresets.map { it.title }, 0)
         val checkBox = dialogView.findViewById<CheckBox>(R.id.clearChatCheckBox)
         val prefsHelper = SharedPreferencesHelper(this)
         checkBox.isChecked = prefsHelper.getClearChatDefault()
 
-        // NEW: Save the state whenever the user toggles the checkbox (sticks even on cancel)
+        // Save the state whenever the user toggles the checkbox (sticks even on cancel)
         checkBox.setOnCheckedChangeListener { _, isChecked ->
             prefsHelper.saveClearChatDefault(isChecked)
         }
-        // Set up adapter (unchanged)
-        val adapter = PresetDialogAdapter(this, titles)
-        listView.adapter = adapter
-        listView.choiceMode = ListView.CHOICE_MODE_SINGLE
-        if (titles.isNotEmpty()) {
-            listView.setItemChecked(0, true)
-        }
-
-        // Set ListView to maxHeight (scrollable for long lists; no full measurement needed)
-        val maxHeight = calculateMaxListHeight(this)
-        val listParams = listView.layoutParams
-        listParams.height = maxHeight.coerceAtLeast(200)  // Min 200px, even for short lists
-        listView.layoutParams = listParams
-
-        val titleTextView = TextView(this).apply {
-            text = "Choose Preset"
-            textSize = 20f
-            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
-            gravity = Gravity.CENTER
-            setPadding(24, 16, 24, 16)
-        }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setCustomTitle(titleTextView)
+        builder
             .setView(dialogView)
             .setPositiveButton("Send") { dialogInterface, _ ->
-                val selectedPosition = listView.checkedItemPosition
+                val selectedPosition = options.checkedIndex()
                 if (selectedPosition != -1) {
                     val selectedPreset = allPresets[selectedPosition]
                     val clearChat = checkBox.isChecked
@@ -98,7 +68,7 @@ class PresetChooserActivity : AppCompatActivity() {
                 dialogInterface.dismiss()
             }
             .setNeutralButton("Input Only") { dialogInterface, _ ->
-                val selectedPosition = listView.checkedItemPosition
+                val selectedPosition = options.checkedIndex()
                 if (selectedPosition != -1) {
                     val selectedPreset = allPresets[selectedPosition]
                     val clearChat = checkBox.isChecked
@@ -114,12 +84,6 @@ class PresetChooserActivity : AppCompatActivity() {
                 finish()
             }
             .show()
-
-        // Ensure dialog window uses full available space
-        dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
     }
 
 
@@ -169,15 +133,6 @@ class PresetChooserActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun calculateMaxListHeight(context: Context): Int {
-        val wm = context.getSystemService(WindowManager::class.java)
-        val screenHeight = wm.maximumWindowMetrics.bounds.height()  // FIXED: Added get()
-        // Reduced subtraction: Just status bar (~48dp); modern devices often have no nav bar
-        val density = context.resources.displayMetrics.density
-        val estimatedStatusBar = 48 * density
-        val usableHeight = (screenHeight - estimatedStatusBar.toInt()).coerceAtLeast(0)
-        return (usableHeight * 0.8f).toInt()  // 80% for generous space; tweak to 0.7f if dialog feels too tall
-    }
 
 
 
