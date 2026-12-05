@@ -3,18 +3,23 @@ package io.github.stardomains3.oxproxion
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.os.Bundle
+import android.text.InputFilter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.TextView
 
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.progressindicator.CircularProgressIndicatorSpec
+import com.google.android.material.progressindicator.IndeterminateDrawable
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 
 class SaveChatDialogFragment : DialogFragment() {
@@ -74,22 +79,53 @@ class SaveChatDialogFragment : DialogFragment() {
             }
         }
 
+        // While a title is being generated the progress is shown on the button itself and
+        // the field is locked, so the field never holds anything but a real title.
+        val titleLayout = view.findViewById<TextInputLayout>(R.id.edit_text_lay)
+        val suggestLabel = buttonLlmSuggestName.text
+        val suggestIcon = buttonLlmSuggestName.icon
+        val spinner = IndeterminateDrawable.createCircularDrawable(
+            requireContext(),
+            CircularProgressIndicatorSpec(
+                requireContext(), null, 0,
+                com.google.android.material.R.style.Widget_Material3_CircularProgressIndicator_ExtraSmall
+            )
+        )
+
+        // A disabled field keeps its keyboard connection, so edits are also rejected outright.
+        var locked = false
+        editTextTitle.filters += InputFilter { _, _, _, dest, dstart, dend ->
+            if (locked) dest.subSequence(dstart, dend) else null
+        }
+
+        fun setGenerating(generating: Boolean) {
+            buttonLlmSuggestName.isEnabled = !generating
+            buttonLlmSuggestName.text = if (generating) "Generating title…" else suggestLabel
+            buttonLlmSuggestName.icon = if (generating) spinner else suggestIcon
+            titleLayout.isEnabled = !generating
+            buttonSave.isEnabled = !generating
+            locked = generating
+        }
+
         buttonLlmSuggestName.setOnClickListener {
-            buttonLlmSuggestName.isEnabled = false
-            editTextTitle.setText("Generating title...")
+            titleLayout.error = null
             editTextTitle.error = null
+            setGenerating(true)
 
             lifecycleScope.launch {
                 val suggestedTitle = chatViewModel.getSuggestedChatTitle()
+                setGenerating(false)
                 if (suggestedTitle != null) {
                     editTextTitle.setText(suggestedTitle)
+                    editTextTitle.setSelection(editTextTitle.length())
                 } else {
-                    editTextTitle.setText("")
-                    editTextTitle.error = "Failed to suggest title. Please enter manually."
+                    // Whatever was typed before is left as it was.
+                    titleLayout.error = "Could not suggest a title. Enter one manually."
                 }
-                buttonLlmSuggestName.isEnabled = true
+                editTextTitle.requestFocus()
             }
         }
+        editTextTitle.doAfterTextChanged { titleLayout.error = null }
 
         buttonCancel.setOnClickListener {
             dismiss()
