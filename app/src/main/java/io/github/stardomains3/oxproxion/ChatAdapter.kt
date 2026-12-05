@@ -715,7 +715,7 @@ class ChatAdapter(
                 val originalDrawable = ContextCompat.getDrawable(itemView.context, R.drawable.bg_ai_message) as GradientDrawable
                 val animatedDrawable = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    setColor(0xFF2C2C2C.toInt())
+                    setColor(ContextCompat.getColor(itemView.context, R.color.ai_bubble))
                     cornerRadius = 16f * itemView.resources.displayMetrics.density
                 }
 
@@ -730,8 +730,8 @@ class ChatAdapter(
                 val colorAnimator = ObjectAnimator.ofArgb(
                     animatedDrawable,
                     "color",
-                    0xFF222f3d.toInt(),
-                    0xFF2C2C2C.toInt()
+                    ContextCompat.getColor(itemView.context, R.color.ai_bubble_pulse),
+                    ContextCompat.getColor(itemView.context, R.color.ai_bubble)
                 ).apply {
                     duration = 2000
                     repeatCount = ObjectAnimator.INFINITE
