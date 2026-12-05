@@ -5505,12 +5505,19 @@ $cleanContent
         else Color.argb(128, 0, 0, 0)           // current day behavior
         val quoteColor = if (darkBubble) 0xFF22272E.toInt()
         else Color.BLACK
+        // On a light bubble the near-black header and dark green highlight hid the dark text.
+        // (luminance() is 0..1, so darkBubble above is always true; this check uses the real scale.)
+        val lightBubble = luminance(aiBubble) > 0.5f
+        val tableHeaderColor = if (lightBubble) 0xFFE6E6E6.toInt() else 0xFF121314.toInt()
+        val highlightColor = if (lightBubble) 0xFFA8DDBE.toInt() else TypedValue().also {
+            requireContext().theme.resolveAttribute(android.R.attr.textColorHighlight, it, true)
+        }.data
 // ✅ CRITICAL: Custom table theme FIRST
         val customTableTheme = TableTheme.buildWithDefaults(requireContext())
             .tableBorderColor(Color.LTGRAY)
             .tableBorderWidth(2)
             .tableCellPadding(8)  // Increased for better readability
-            .tableHeaderRowBackgroundColor("#121314".toColorInt())
+            .tableHeaderRowBackgroundColor(tableHeaderColor)
             .build()
         return Markwon.builder(requireContext())
             .usePlugin(TablePlugin.create(customTableTheme))
@@ -5543,9 +5550,7 @@ $cleanContent
                 }
             })
             .usePlugin(SoftBreakAddsNewLinePlugin.create())
-            .usePlugin(HighlightPlugin(TypedValue().also {
-                requireContext().theme.resolveAttribute(android.R.attr.textColorHighlight, it, true)
-            }.data))
+            .usePlugin(HighlightPlugin(highlightColor))
             .build()
     }
     private fun maybeShowLanTlsMigrationNotice() {
