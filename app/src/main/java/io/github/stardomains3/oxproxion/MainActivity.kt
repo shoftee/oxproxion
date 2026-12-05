@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
         /* ------------------------------------------------------ */
         /* 2.  Normal onCreate continues only after unlock        */
         /* ------------------------------------------------------ */
-        continueOnCreate()
+        continueOnCreate(restored = savedInstanceState != null)
     }
 
     private fun showBiometricGate() {
@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
         biometricPrompt.authenticate(promptInfo)
     }
 
-    private fun continueOnCreate() {
+    private fun continueOnCreate(restored: Boolean = false) {
         setContentView(R.layout.activity_main)
         askNotificationPermission()
         val sharedPreferencesHelper = SharedPreferencesHelper(this)
@@ -153,23 +153,11 @@ class MainActivity : AppCompatActivity() {
                 vm.signalPresetApplied()
             }
         }
-        val vm: ChatViewModel by viewModels()
-        handlePresetIntent(intent)
-        if (intent.getBooleanExtra("autosend", false)) {
-            intent.getStringExtra("shared_text")?.let { text ->
-                val clearChat = intent.getBooleanExtra("clear_chat", false)
-                if (clearChat) vm.startNewChat()
-                vm.consumeSharedTextautosend(text)
-            }
-        } else if (intent.getBooleanExtra("input_only", false)) {
-            intent.getStringExtra("shared_text")?.let { text ->
-                val clearChat = intent.getBooleanExtra("clear_chat", false)
-                if (clearChat) vm.startNewChat()
-                vm.consumeSharedText(text)
-                val sharedPreferencesHelper = SharedPreferencesHelper(this)
-                val systemMessageTitle = sharedPreferencesHelper.getSelectedSystemMessage().title
-                Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
-            }
+        // A restored activity (theme change, rotation, process death) still carries the
+        // launch intent; only act on it the first time, or the shared text is sent again.
+        if (!restored) {
+            handlePresetIntent(intent)
+            handleSharedTextIntent(intent)
         }
         // Back is left to the system: FragmentManager pops its back stack, ChatFragment
         // closes its menu, and on the root screen Android 12+ moves the task to the
@@ -289,23 +277,7 @@ class MainActivity : AppCompatActivity() {
                   Toast.makeText(this, "System: $systemMessageTitle", Toast.LENGTH_SHORT).show()
               }
           }*/
-        val vm: ChatViewModel by viewModels()
-        if (intent.getBooleanExtra("autosend", false)) {
-            intent.getStringExtra("shared_text")?.let { text ->
-                val clearChat = intent.getBooleanExtra("clear_chat", false)
-                if (clearChat) vm.startNewChat()
-                vm.consumeSharedTextautosend(text)
-            }
-        } else if (intent.getBooleanExtra("input_only", false)) {
-            intent.getStringExtra("shared_text")?.let { text ->
-                val clearChat = intent.getBooleanExtra("clear_chat", false)
-                if (clearChat) vm.startNewChat()
-                vm.consumeSharedText(text)
-                val sharedPreferencesHelper = SharedPreferencesHelper(this)
-                val systemMessageTitle = sharedPreferencesHelper.getSelectedSystemMessage().title
-                Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
-            }
-        }
+        handleSharedTextIntent(intent)
         val isAssistLaunch = intent.action in listOf(Intent.ACTION_ASSIST)
         if (isAssistLaunch) {
             val digitalAssistantPreset = findDigitalAssistantPreset()
@@ -326,6 +298,34 @@ class MainActivity : AppCompatActivity() {
             preset.title.lowercase().trim() == "digital assistant"
         }
     }
+    /**
+     * Hands text from the share choosers to the chat: "autosend" sends it, "input_only"
+     * puts it in the input box. The extras are removed afterwards so the same intent
+     * cannot deliver the text twice.
+     */
+    private fun handleSharedTextIntent(intent: Intent) {
+        val vm: ChatViewModel by viewModels()
+        if (intent.getBooleanExtra("autosend", false)) {
+            intent.getStringExtra("shared_text")?.let { text ->
+                val clearChat = intent.getBooleanExtra("clear_chat", false)
+                if (clearChat) vm.startNewChat()
+                vm.consumeSharedTextautosend(text)
+            }
+        } else if (intent.getBooleanExtra("input_only", false)) {
+            intent.getStringExtra("shared_text")?.let { text ->
+                val clearChat = intent.getBooleanExtra("clear_chat", false)
+                if (clearChat) vm.startNewChat()
+                vm.consumeSharedText(text)
+                val sharedPreferencesHelper = SharedPreferencesHelper(this)
+                val systemMessageTitle = sharedPreferencesHelper.getSelectedSystemMessage().title
+                Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
+            }
+        }
+        intent.removeExtra("autosend")
+        intent.removeExtra("input_only")
+        intent.removeExtra("shared_text")
+    }
+
     private fun handlePresetIntent(intent: Intent) {
         if (intent.getBooleanExtra("apply_preset", false)) {
             val presetId = intent.getStringExtra("preset_id") ?: return
