@@ -54,6 +54,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcherrobot"
         android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Oxproxion">
         <provider
             android:name="androidx.core.content.FileProvider"

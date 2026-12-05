@@ -65,6 +65,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -133,7 +134,11 @@ interface OnKeyboardShortcutListener {
 }
 class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListener {
    // private var isFontUpdate = false
-    private var menuClosedByTouch = false
+    // Back closes the menu while it is open; otherwise the system handles back
+    // (fragment back stack, or predictive back-to-home on the root screen).
+    private val closeMenuOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = hideMenu()
+    }
     private lateinit var speechLauncher: ActivityResultLauncher<Intent>
     private lateinit var textToSpeech: TextToSpeech
     private var isSpeaking = false
@@ -265,6 +270,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeMenuOnBack)
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
         speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
@@ -731,7 +737,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 if (event.action == MotionEvent.ACTION_DOWN) {
                     if (headerContainer.isVisible && isTouchOutsideHeader(event.rawX, event.rawY) && !isTouchOnMenuButton(event.rawX, event.rawY)) {
                         hideMenu()
-                        menuClosedByTouch = true
                         // Return false to pass the touch to the button underneath
                         return@setOnTouchListener false
                     }
@@ -3239,6 +3244,7 @@ $cleanContent
     private fun showMenu() {
         overlayView?.visibility = View.VISIBLE
         headerContainer.visibility = View.VISIBLE
+        closeMenuOnBack.isEnabled = true
         (chatFrameView as ViewGroup).bringChildToFront(headerContainer)
         dimOverlay?.visibility = View.VISIBLE
         centerWatermarkIcon.animate()
@@ -3259,6 +3265,7 @@ $cleanContent
     private fun hideMenu() {
         dimOverlay?.visibility = View.GONE
         headerContainer.visibility = View.GONE
+        closeMenuOnBack.isEnabled = false
         overlayView?.visibility = View.GONE
 
         // Only restore watermark if the chat is empty
@@ -3625,20 +3632,6 @@ $cleanContent
     }
 
 
-    fun onBackPressed(): Boolean {
-        if (viewModel.isExpandableInputEnabled.value == true && chatEditText.hasFocus()) {
-            setInputExpandedState(false)
-        }
-        chatEditText.clearFocus()
-        if (headerContainer.isVisible) {
-            hideMenu()
-            return true
-        } else if (menuClosedByTouch) {
-            menuClosedByTouch = false  // Reset immediately
-            return true  // Consume to prevent app hide (menu already closed by touch)
-        }
-        return false  // Allow normal back (e.g., exit app)
-    }
     private fun launchCamera() {
         val contentValues = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "oxproxion_${System.currentTimeMillis()}.jpg")

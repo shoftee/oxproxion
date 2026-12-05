@@ -7,7 +7,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -167,20 +166,9 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
             }
         }
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                val fragment = supportFragmentManager.findFragmentById(R.id.fragment_container)
-                val handled = (fragment as? ChatFragment)?.onBackPressed() ?: false
-                if (!handled) {
-                    if (supportFragmentManager.backStackEntryCount == 0) moveTaskToBack(true)
-                    else {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                        isEnabled = true
-                    }
-                }
-            }
-        })
+        // Back is left to the system: FragmentManager pops its back stack, ChatFragment
+        // closes its menu, and on the root screen Android 12+ moves the task to the
+        // background itself (with the predictive back-to-home animation).
         startForegroundService()
        // if (sharedPreferencesHelper.getNotiPreference()) startForegroundService()
     }
