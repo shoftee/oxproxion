@@ -1034,24 +1034,6 @@
                     app:iconTint="@color/icon_secondary"
                     app:backgroundTint="@color/button_background_col" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/resetChatButton"
-                    android:contentDescription="@string/cd_new_chat"
-                    android:tooltipText="@string/cd_new_chat"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_rechat"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col" />
-
             </LinearLayout>
             <!--  <LinearLayout
                   android:layout_width="wrap_content"

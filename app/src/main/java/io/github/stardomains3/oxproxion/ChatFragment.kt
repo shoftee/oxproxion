@@ -222,7 +222,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var extBG: LinearLayout
     private lateinit var fontSizeControlsContainer: LinearLayout
     private lateinit var sendChatButton: MaterialButton
-    private lateinit var resetChatButton: MaterialButton
     private lateinit var utilityButton: MaterialButton
     private lateinit var clearButton: MaterialButton
     private lateinit var speechButton: MaterialButton
@@ -515,7 +514,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
         fontSizeControlsContainer = view.findViewById(R.id.fontSizeControlsContainer)
         originalSendIcon = sendChatButton.icon
-        resetChatButton = view.findViewById(R.id.resetChatButton)
         saveChatButton = view.findViewById(R.id.saveChatButton)
         openSavedChatsButton = view.findViewById(R.id.openSavedChatsButton)
         copyChatButton = view.findViewById(R.id.copyChatButton)
@@ -910,14 +908,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
             }
             if(hasMessages){
-                resetChatButton.icon.alpha = 255
                 saveChatButton.icon.alpha = 255
                 centerWatermarkIcon.animate()
                     .alpha(0f)
                     .setDuration(800)
                     .withEndAction { centerWatermarkIcon.visibility = View.GONE }
                     .start()
-                resetChatButton.isVisible = true
                 val lastMessage = messages.last()
                 if (lastMessage.role == "assistant" && lastMessage.content is JsonPrimitive) {
                     val contentStr = lastMessage.content.content
@@ -994,7 +990,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
             else
             {
-                resetChatButton.icon.alpha = 102
                 saveChatButton.icon.alpha = 102
                 centerWatermarkIcon.visibility = View.VISIBLE
                 centerWatermarkIcon.animate()
@@ -1011,7 +1006,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
             }
             saveChatButton.isEnabled = hasMessages
-            resetChatButton.isEnabled = hasMessages
             updateMenuRowVisibilities()
             // NEW: consume pending reader-mode request from notification
             if (pendingReaderMode) {
@@ -1565,10 +1559,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         val rowParams = chatInputRow.layoutParams as LinearLayout.LayoutParams   // ← NEW
 
         val expandedOrder = listOf(
-            menuButton, resetChatButton, speechButton, clearButton,
+            menuButton, speechButton, clearButton,
             utilityButton, systemMessageButton, sendChatButton
         )
-        val leftCollapsed = listOf(menuButton, speechButton, clearButton, resetChatButton)
+        val leftCollapsed = listOf(menuButton, speechButton, clearButton)
         val rightCollapsed = listOf(sendChatButton, utilityButton, systemMessageButton)
 
         if (expanded) {
@@ -2164,62 +2158,6 @@ $cleanContent
             }
             true
         }*/
-        resetChatButton.setOnLongClickListener {
-            hideTempCopyButton()
-           /* if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                val apiIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-                val displayName = viewModel.getModelDisplayName(apiIdentifier)
-                ForegroundService.updateNotificationStatusSilently(displayName, "oxproxion is Ready.")
-            }*/
-            viewModel.startNewChat()
-            currentTempImageFile?.delete()
-            currentTempImageFile = null
-            selectedAudioBytes = null
-            selectedAudioFormat = null
-            previewImageView.setImageBitmap(null)
-            // Add to reset logic
-            pendingFiles.clear()
-            chatAdapter.clearCache()
-            updateAttachmentButton()
-            true
-        }
-        resetChatButton.setOnClickListener {
-            hideTempCopyButton()
-            if (viewModel.chatMessages.value.isNullOrEmpty()) {
-                return@setOnClickListener
-            }
-
-            val dialog =  MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Start New Chat?")
-                .setMessage("Are you sure you want to clear the current conversation? This action cannot be undone.")
-                .setNegativeButton("Cancel") { dialog, which ->
-                    dialog.dismiss()
-                }
-                .setPositiveButton("Reset") { dialog, which ->
-                   /* if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                        val apiIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-                        val displayName = viewModel.getModelDisplayName(apiIdentifier)
-                        ForegroundService.updateNotificationStatusSilently(displayName, "oxproxion is Ready.")
-                    }*/
-                    /*if (ForegroundService.isRunningForeground) {
-                        stopForegroundService()
-                    }
-                    else{
-                        ChatServiceGate.shouldRunService = false
-                    }*/
-                    viewModel.startNewChat()
-                    currentTempImageFile?.delete()
-                    currentTempImageFile = null
-                    selectedAudioBytes = null
-                    selectedAudioFormat = null
-                    previewImageView.setImageBitmap(null)
-                    pendingFiles.clear()
-                    updateAttachmentButton()
-                    chatAdapter.clearCache()
-                }
-                .create()
-            dialog.show()
-        }
         centerWatermarkIcon.setOnTouchListener { v, event ->
             val isFeatureEnabled = sharedPreferencesHelper.getWatermarkSttEnabled()
             val isChatEmpty = viewModel.chatMessages.value.isNullOrEmpty()

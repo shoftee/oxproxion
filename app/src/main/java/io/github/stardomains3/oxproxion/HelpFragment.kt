@@ -70,7 +70,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             "ic_attachdoc" to R.drawable.ic_attachdoc,
             "ic_imgup" to R.drawable.ic_imgup,
             "ic_palette" to R.drawable.ic_palette,
-            "ic_rechat" to R.drawable.ic_rechat,
             "ic_tune" to R.drawable.ic_tune,
             "ic_schats" to R.drawable.ic_schats,
             "ic_savechat" to R.drawable.ic_savechat,
@@ -267,7 +266,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Palette Button** {{ic_palette}} : If using Nano-Banana, tap to set aspect ratio of returned generated image.
             
             ### Other Buttons
-            *   **Clear Chat**(button on bottom left) {{ic_rechat}} : Starts a new chat with the current model. Long-press to start a new chat without a warning alert.
             *   **System Message Button** {{ic_tune}} : Opens your library of system messages. If you currently are on a non-default System Message you can long-press and it will auto switch to your default.
             *   **Chats** : Back arrow at the top left returns to the list of your chats.
             *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
