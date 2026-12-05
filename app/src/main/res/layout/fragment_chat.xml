@@ -418,142 +418,137 @@
                 android:focusableInTouchMode="false" />
         </FrameLayout>
 
+        <!-- Input bar: one full-width field. Attach and send sit inside it, beside the text
+             while it fits on one line and in a row underneath once it wraps. -->
         <LinearLayout
             android:id="@+id/chatInputContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="2dp"
-            android:background="@color/chat_chrome"
-            android:gravity="bottom">
+            android:orientation="vertical"
+            android:paddingHorizontal="8dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:background="@color/chat_chrome">
 
             <LinearLayout
-                android:id="@+id/leftButtonContainer"
-                android:layout_width="wrap_content"
+                android:id="@+id/inputFieldBox"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:gravity="bottom">
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/tempCopyButton"
-                    android:contentDescription="@string/cd_copy_transcription"
-                    android:tooltipText="@string/cd_copy_transcription"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_copi"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconSize="24dp"
-                    app:iconPadding="0dp"
-                    app:cornerRadius="24dp"
-                    app:iconGravity="textStart"
-                    app:backgroundTint="@color/button_background_col"
-                    app:iconTint="@color/icon_secondary"
-                    android:layout_marginBottom="2dp"
-                    android:visibility="gone"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/speechButton"
-                    android:contentDescription="@string/cd_voice_input"
-                    android:tooltipText="@string/cd_voice_input"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_mic"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:layout_marginBottom="2dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:visibility="visible"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/clearButton"
-                    android:contentDescription="@string/cd_clear_input"
-                    android:tooltipText="@string/cd_clear_input"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_clearchat"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:layout_marginBottom="2dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:visibility="visible"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/attachButton"
-                    android:contentDescription="@string/cd_attach"
-                    android:tooltipText="@string/cd_attach"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_attach"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconGravity="textStart"
-                    app:iconSize="24dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col" />
-
-            </LinearLayout>
-            <!--  <LinearLayout
-                  android:layout_width="wrap_content"
-                  android:layout_height="match_parent"
-                  android:orientation="vertical"
-                  android:gravity="bottom">-->
-
-            <LinearLayout
-                android:id="@+id/centerInputWrapper"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/bg_input_field"
+                android:padding="4dp">
 
                 <LinearLayout
                     android:id="@+id/chatInputRow"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="bottom">
+
+                    <LinearLayout
+                        android:id="@+id/leftButtonContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/attachButton"
+                            android:contentDescription="@string/cd_attach"
+                            android:tooltipText="@string/cd_attach"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            app:icon="@drawable/ic_attach"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:iconGravity="textStart"
+                            app:iconSize="24dp"
+                            app:cornerRadius="24dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            app:iconTint="@color/icon_secondary"
+                            app:backgroundTint="@color/button_background_col" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/speechButton"
+                            android:contentDescription="@string/cd_voice_input"
+                            android:tooltipText="@string/cd_voice_input"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            app:icon="@drawable/ic_mic"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:iconGravity="textStart"
+                            app:iconSize="28dp"
+                            app:cornerRadius="24dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:visibility="visible"
+                            app:iconTint="@color/icon_secondary"
+                            app:backgroundTint="@color/button_background_col" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/clearButton"
+                            android:contentDescription="@string/cd_clear_input"
+                            android:tooltipText="@string/cd_clear_input"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            app:icon="@drawable/ic_clearchat"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:iconGravity="textStart"
+                            app:iconSize="28dp"
+                            app:cornerRadius="24dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            android:visibility="visible"
+                            app:iconTint="@color/icon_secondary"
+                            app:backgroundTint="@color/button_background_col" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/tempCopyButton"
+                            android:contentDescription="@string/cd_copy_transcription"
+                            android:tooltipText="@string/cd_copy_transcription"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            app:icon="@drawable/ic_copi"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:iconSize="24dp"
+                            app:iconPadding="0dp"
+                            app:cornerRadius="24dp"
+                            app:iconGravity="textStart"
+                            app:backgroundTint="@color/button_background_col"
+                            app:iconTint="@color/icon_secondary"
+                            android:visibility="gone"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp" />
+                    </LinearLayout>
 
                     <EditText
                         android:id="@+id/chatEditText"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp"
-                        android:background="@drawable/bg_rounded"
+                        android:background="@null"
                         android:hint="Type a message..."
                         android:inputType="textMultiLine|textCapSentences"
                         android:maxLines="5"
                         android:minHeight="48dp"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp"
-                        android:paddingTop="4dp"
-                        android:paddingBottom="4dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp"
                         android:textSize="16sp"
                         android:textColor="?android:attr/textColorPrimary"
                         android:textColorHint="?android:attr/textColorSecondary"
                         android:importantForAutofill="no"
                         android:textCursorDrawable="@drawable/cursor_c"
                         android:textColorHighlight="@color/spinner_item_color"
-                        android:gravity="top"
+                        android:gravity="top|start"
                         android:scrollbars="vertical"
                         android:fadeScrollbars="false"
                         tools:ignore="VisualLintTextFieldSize" />
@@ -562,11 +557,10 @@
                         android:id="@+id/pttButton"
                         style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="48dp"
                         android:layout_weight="1"
                         android:layout_marginEnd="4dp"
                         android:minHeight="48dp"
-                        android:layout_marginBottom="2dp"
                         android:visibility="gone"
                         android:contentDescription="Push to talk"
                         app:backgroundTint="@color/button_background_col"
@@ -582,70 +576,67 @@
                         android:insetBottom="0dp"
                         android:padding="0dp" />
 
+                    <LinearLayout
+                        android:id="@+id/rightButtonContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/utilityButton"
+                            android:contentDescription="@string/cd_paste"
+                            android:tooltipText="@string/cd_paste"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            app:icon="@drawable/ic_paste"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:iconGravity="textStart"
+                            app:iconSize="28dp"
+                            android:visibility="visible"
+                            app:cornerRadius="24dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:insetLeft="0dp"
+                            android:insetRight="0dp"
+                            app:iconTint="@color/icon_secondary"
+                            app:backgroundTint="@color/button_background_col" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/sendChatButton"
+                            android:contentDescription="@string/cd_send"
+                            android:tooltipText="@string/cd_send"
+                            style="@style/Widget.Material3.Button.IconButton.Filled"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:backgroundTint="@color/bgreen"
+                            app:cornerRadius="24dp"
+                            app:icon="@drawable/ic_send"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="24dp"
+                            app:iconTint="@color/icon_on_send"
+                            android:insetLeft="0dp"
+                            android:insetTop="0dp"
+                            android:insetRight="0dp"
+                            android:insetBottom="0dp"
+                            android:padding="0dp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-
+                <!-- Holds the two button groups once the text needs more than one line. -->
                 <LinearLayout
-                    android:id="@+id/expandedButtonContainer"
+                    android:id="@+id/inputButtonRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:visibility="gone"
-                    android:paddingTop="8dp" />
+                    android:visibility="gone">
 
-            </LinearLayout>
-
-
-
-
-            <LinearLayout
-                android:id="@+id/rightButtonContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="bottom">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/sendChatButton"
-                    android:contentDescription="@string/cd_send"
-                    android:tooltipText="@string/cd_send"
-                    style="@style/Widget.Material3.Button.IconButton.Filled"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:backgroundTint="@color/bgreen"
-                    app:cornerRadius="24dp"
-                    app:icon="@drawable/ic_send"
-                    app:iconGravity="textStart"
-                    app:iconPadding="0dp"
-                    app:iconSize="24dp"
-                    android:layout_marginBottom="2dp"
-                    app:iconTint="@color/icon_on_send"
-                    android:insetLeft="0dp"
-                    android:insetTop="0dp"
-                    android:insetRight="0dp"
-                    android:insetBottom="0dp"
-                    android:padding="0dp" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/utilityButton"
-                    android:contentDescription="@string/cd_paste"
-                    android:tooltipText="@string/cd_paste"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_paste"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    android:visibility="visible"
-                    app:cornerRadius="24dp"
-                    android:layout_marginBottom="2dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col" />
-
+                    <Space
+                        android:id="@+id/inputButtonSpacer"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

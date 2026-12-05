@@ -208,7 +208,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var overflowButton: MaterialButton
     private lateinit var openSavedChatsButton: MaterialButton
     private lateinit var chatInputContainer: LinearLayout
-    private lateinit var expandedButtonContainer: LinearLayout
+    private lateinit var inputFieldBox: LinearLayout
+    private lateinit var inputButtonRow: LinearLayout
     private lateinit var tempCopyButton: MaterialButton
     private lateinit var leftButtonContainer: LinearLayout
     private lateinit var rightButtonContainer: LinearLayout
@@ -494,7 +495,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
         openSavedChatsButton = view.findViewById(R.id.openSavedChatsButton)
         chatInputContainer = view.findViewById(R.id.chatInputContainer)
-        expandedButtonContainer = view.findViewById(R.id.expandedButtonContainer)
+        inputFieldBox = view.findViewById(R.id.inputFieldBox)
+        inputButtonRow = view.findViewById(R.id.inputButtonRow)
         tempCopyButton = view.findViewById(R.id.tempCopyButton)
         leftButtonContainer = view.findViewById(R.id.leftButtonContainer)
         rightButtonContainer = view.findViewById(R.id.rightButtonContainer)
@@ -640,6 +642,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
             override fun afterTextChanged(s: android.text.Editable?) {
                 updateButtonVisibility()
+                // After the buttons' own visibility change has been laid out.
+                chatEditText.post { updateInputStacking() }
             }
         })
         pdfGenerator = PdfGenerator(requireContext())
@@ -1314,6 +1318,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         // Clean up temp copies from previous tap-to-open sessions
         clearStaleViewedImages()
         val barPadding = topBarLayout.paddingBottom   // the bars' own padding, from the layout
+        val inputBarPadding = chatInputContainer.paddingBottom
+        // Rotation or a window resize changes how much fits on one line.
+        inputFieldBox.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) inputFieldBox.post { updateInputStacking() }
+        }
         ViewCompat.setOnApplyWindowInsetsListener(topBarLayout) { v, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
             v.setPadding(v.paddingLeft, statusBars.top + barPadding, v.paddingRight, v.paddingBottom)
@@ -1326,7 +1335,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 v.paddingLeft,
                 v.paddingTop,
                 v.paddingRight,
-                maxOf(ime.bottom, bars.bottom) + barPadding   // whichever is on top right now
+                maxOf(ime.bottom, bars.bottom) + inputBarPadding   // whichever is on top right now
             )
             insets
         }
@@ -1359,92 +1368,58 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         chatEditText.setText(sharedText.trim())
         chatEditText.setSelection(chatEditText.length())
     }
-    private fun moveView(view: View, newParent: ViewGroup) {
-        val oldParent = view.parent as? ViewGroup
-        oldParent?.removeView(view)
-        newParent.addView(view)
-    }
+    /**
+     * "Expand Input on Focus": the input takes over the screen while it is being typed in.
+     * The buttons then sit in the row under the text, as they do whenever the text wraps.
+     */
     private fun setInputExpandedState(expanded: Boolean) {
         isInputExpanded = expanded
         updateBackCallback()
-        val containerParams = chatInputContainer.layoutParams
-        val editParams = chatEditText.layoutParams as LinearLayout.LayoutParams
-        val rowParams = chatInputRow.layoutParams as LinearLayout.LayoutParams   // ← NEW
 
-        val expandedOrder = listOf(
-            attachButton, speechButton, clearButton,
-            utilityButton, sendChatButton
-        )
-        val leftCollapsed = listOf(speechButton, clearButton, attachButton)
-        val rightCollapsed = listOf(sendChatButton, utilityButton)
-
-        if (expanded) {
-            containerParams.height = LinearLayout.LayoutParams.MATCH_PARENT
-
-            // Row takes all vertical space EXCEPT the button strip below it
-            rowParams.height = 0
-            rowParams.weight = 1f                                                // ← NEW
-
-            editParams.width = 0
-            editParams.weight = 1f
-            editParams.height = LinearLayout.LayoutParams.MATCH_PARENT
-            chatEditText.maxLines = Integer.MAX_VALUE
-
-
-            chatFrameView.visibility = View.GONE
-
-            expandedOrder.forEach { btn ->
-                moveView(btn, expandedButtonContainer)
-                val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                params.gravity = Gravity.CENTER
-                btn.layoutParams = params
-            }
-
-            leftButtonContainer.visibility = View.GONE
-            rightButtonContainer.visibility = View.GONE
-            expandedButtonContainer.visibility = View.VISIBLE
-
-        } else {
-            containerParams.height = LinearLayout.LayoutParams.WRAP_CONTENT
-
-            // Restore your XML default (match_parent behaves like wrap_content
-            // inside the wrap_content container when collapsed)
-            rowParams.height = LinearLayout.LayoutParams.MATCH_PARENT
-            rowParams.weight = 0f                                                // ← NEW
-
-            editParams.width = 0
-            editParams.weight = 1f
-            editParams.height = LinearLayout.LayoutParams.MATCH_PARENT
-            chatEditText.maxLines = 5
-
-            chatFrameView.visibility = View.VISIBLE
-
-            leftCollapsed.forEach { btn ->
-                moveView(btn, leftButtonContainer)
-                applyCollapsedParams(btn)
-            }
-            rightCollapsed.forEach { btn ->
-                moveView(btn, rightButtonContainer)
-                applyCollapsedParams(btn)
-            }
-
-            expandedButtonContainer.visibility = View.GONE
-            leftButtonContainer.visibility = View.VISIBLE
-            rightButtonContainer.visibility = View.VISIBLE
+        fun View.fillHeight(fill: Boolean) {
+            val lp = layoutParams as LinearLayout.LayoutParams
+            lp.height = if (fill) 0 else LinearLayout.LayoutParams.WRAP_CONTENT
+            lp.weight = if (fill) 1f else 0f
+            layoutParams = lp
         }
-
-        chatInputContainer.layoutParams = containerParams
-        chatEditText.layoutParams = editParams
-        chatInputRow.layoutParams = rowParams                                    // ← NEW
+        chatInputContainer.layoutParams = chatInputContainer.layoutParams.apply {
+            height = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
+        }
+        inputFieldBox.fillHeight(expanded)
+        chatInputRow.fillHeight(expanded)
+        val fillOrWrap = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
+        chatEditText.layoutParams = chatEditText.layoutParams.apply { height = fillOrWrap }
+        pttButton.layoutParams = pttButton.layoutParams.apply {
+            height = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT
+            else resources.getDimensionPixelSize(R.dimen.touch_target_size)
+        }
+        chatEditText.maxLines = if (expanded) Integer.MAX_VALUE else 5
+        chatFrameView.visibility = if (expanded) View.GONE else View.VISIBLE
+        updateInputStacking()
     }
 
-    // Helper to keep the code clean
-    private fun applyCollapsedParams(btn: View) {
-        val size = resources.getDimensionPixelSize(R.dimen.touch_target_size)
-        val margin = resources.getDimensionPixelSize(R.dimen.button_margin_small)
-        val params = LinearLayout.LayoutParams(size, size)
-        params.setMargins(0, 0, 0, margin)
-        btn.layoutParams = params
+    /**
+     * Places the button groups beside the text while it fits on one line, and in the row
+     * underneath once it needs more (or while the input is expanded).
+     */
+    private fun updateInputStacking() {
+        val text = chatEditText.text?.toString().orEmpty()
+        // Judge by the width the text has when the buttons are beside it. Using the current
+        // line count would flip back and forth, since stacking itself makes the text wider.
+        val besideWidth = inputFieldBox.width - inputFieldBox.paddingLeft - inputFieldBox.paddingRight -
+                leftButtonContainer.width - rightButtonContainer.width -
+                chatEditText.paddingLeft - chatEditText.paddingRight
+        val fitsOnOneLine = besideWidth <= 0 || // not laid out yet
+                ('\n' !in text && chatEditText.paint.measureText(text) <= besideWidth)
+        val stacked = isInputExpanded || !fitsOnOneLine
+        val target = if (stacked) inputButtonRow else chatInputRow
+        if (leftButtonContainer.parent === target) return
+
+        (leftButtonContainer.parent as ViewGroup).removeView(leftButtonContainer)
+        (rightButtonContainer.parent as ViewGroup).removeView(rightButtonContainer)
+        target.addView(leftButtonContainer, 0)
+        target.addView(rightButtonContainer)
+        inputButtonRow.visibility = if (stacked) View.VISIBLE else View.GONE
     }
 
     private fun attachExpandableInputListeners() {
