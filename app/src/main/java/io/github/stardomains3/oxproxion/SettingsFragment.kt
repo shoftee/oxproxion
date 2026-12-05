@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -166,21 +165,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                     else -> SharedPreferencesHelper.THEME_SYSTEM
                 }
 
-                // Save the choice
                 prefs.saveThemeMode(mode)
-
-                // Determine the AppCompatDelegate mode
-                val appMode = when (mode) {
-                    SharedPreferencesHelper.THEME_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-                    SharedPreferencesHelper.THEME_DARK -> AppCompatDelegate.MODE_NIGHT_YES
-                    else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                }
-
-                // Apply and Recreate
-                if (AppCompatDelegate.getDefaultNightMode() != appMode) {
-                    AppCompatDelegate.setDefaultNightMode(appMode)
-                    requireActivity().recreate()
-                }
+                // setDefaultNightMode recreates started AppCompat activities itself.
+                AppTheme.apply(mode)
             }
         }
         showCitationsSwitch.setOnCheckedChangeListener { _, isChecked ->

@@ -69,7 +69,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -1380,21 +1379,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         updateModelSourceIndicator()
         val savedScale = sharedPreferencesHelper.getFontSizeCh()
         chatAdapter.updateFontSize(savedScale)
-        rootView.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                // 1. IMPORTANT: Remove the listener immediately so it doesn't fire
-                // every time the layout changes (like when a message arrives)
-                view.viewTreeObserver.removeOnGlobalLayoutListener(this)
-
-                val mode = when (sharedPreferencesHelper.getThemeMode()) {
-                    SharedPreferencesHelper.THEME_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-                    SharedPreferencesHelper.THEME_DARK  -> AppCompatDelegate.MODE_NIGHT_YES
-                    else                               -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                }
-                AppCompatDelegate.setDefaultNightMode(mode)
-
-            }
-        })
+        // The saved Light/Dark/System choice is applied in MainApplication.onCreate (AppTheme).
         if (viewModel.activeModelIsLan()) {
             checkLocalNetworkPermission()
         }
