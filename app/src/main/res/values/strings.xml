@@ -6,6 +6,7 @@
     <string name="previous">Previous</string>
     <string name="add_new_system_message">Add new system message</string>
     <!-- Spoken labels (contentDescription) and tooltips for icon buttons -->
+    <string name="cd_back">Back</string>
     <string name="cd_saved_chats">Saved chats</string>
     <string name="cd_copy_and_return">Copy last reply and go back</string>
     <string name="cd_attach_file">Attach file</string>
