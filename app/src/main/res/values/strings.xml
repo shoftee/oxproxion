@@ -26,7 +26,6 @@
     <string name="cd_font">Font</string>
     <string name="cd_font_size">Font size</string>
     <string name="cd_correct_text">Correct text</string>
-    <string name="cd_reader_mode">Reader mode</string>
     <string name="cd_open_keyboard">Open keyboard</string>
     <string name="cd_copy_chat">Copy chat</string>
     <string name="cd_save_markdown">Save as Markdown</string>

@@ -74,13 +74,6 @@
                     app:singleSelection="true">
 
                     <com.google.android.material.chip.Chip
-                        android:id="@+id/slot1ReaderChip"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Reader" />
-
-                    <com.google.android.material.chip.Chip
                         android:id="@+id/slot1CopyChip"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
@@ -126,13 +119,6 @@
                     app:selectionRequired="true"
                     app:singleLine="true"
                     app:singleSelection="true">
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/slot2ReaderChip"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Reader" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/slot2CopyChip"

@@ -156,7 +156,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Theme mode, fullscreen, screen on" />
+                        android:text="Theme, colors, font, screen on" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />

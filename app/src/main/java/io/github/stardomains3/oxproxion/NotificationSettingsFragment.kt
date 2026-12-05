@@ -43,7 +43,6 @@ class NotificationSettingsFragment : Fragment(R.layout.fragment_settings_notific
             when (prefs.getNotiActionSlot1()) {
                 SharedPreferencesHelper.NOTI_ACTION_COPY    -> R.id.slot1CopyChip
                 SharedPreferencesHelper.NOTI_ACTION_OPEN    -> R.id.slot1OpenChip
-                SharedPreferencesHelper.NOTI_ACTION_READER   -> R.id.slot1ReaderChip
                 else                                        -> R.id.slot1DismissChip
             }
         )
@@ -51,7 +50,6 @@ class NotificationSettingsFragment : Fragment(R.layout.fragment_settings_notific
             when (prefs.getNotiActionSlot2()) {
                 SharedPreferencesHelper.NOTI_ACTION_COPY    -> R.id.slot2CopyChip
                 SharedPreferencesHelper.NOTI_ACTION_OPEN    -> R.id.slot2OpenChip
-                SharedPreferencesHelper.NOTI_ACTION_READER   -> R.id.slot2ReaderChip
                 else                                        -> R.id.slot2DismissChip
             }
         )
@@ -62,7 +60,6 @@ class NotificationSettingsFragment : Fragment(R.layout.fragment_settings_notific
                     when (checkedIds.first()) {
                         R.id.slot1CopyChip  -> SharedPreferencesHelper.NOTI_ACTION_COPY
                         R.id.slot1OpenChip  -> SharedPreferencesHelper.NOTI_ACTION_OPEN
-                        R.id.slot1ReaderChip -> SharedPreferencesHelper.NOTI_ACTION_READER
                         else                -> SharedPreferencesHelper.NOTI_ACTION_DISMISS
                     }
                 )
@@ -75,7 +72,6 @@ class NotificationSettingsFragment : Fragment(R.layout.fragment_settings_notific
                     when (checkedIds.first()) {
                         R.id.slot2CopyChip  -> SharedPreferencesHelper.NOTI_ACTION_COPY
                         R.id.slot2OpenChip  -> SharedPreferencesHelper.NOTI_ACTION_OPEN
-                        R.id.slot2ReaderChip -> SharedPreferencesHelper.NOTI_ACTION_READER
                         else                -> SharedPreferencesHelper.NOTI_ACTION_DISMISS
                     }
                 )

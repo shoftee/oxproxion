@@ -76,7 +76,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             "ic_copi" to R.drawable.ic_copi,
             "ic_markdown" to R.drawable.ic_markdown,
             "ic_html" to R.drawable.ic_html,
-             "ic_reader" to R.drawable.ic_imm,
              "ic_epub" to R.drawable.ic_epub,
             "ic_print" to R.drawable.ic_print,
             "ic_pdfnew" to R.drawable.ic_pdfnew,
@@ -253,7 +252,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Create PNG File of Response**: Tap the **PNG icon** to save just that response as a .png file in your device's Downloads folder. Long-press for .webp. 
             *   **View HTML of Response**: Tap the **HTML icon** to view the AI response in HTML in an Android Webview. This makes code blocks easier to read, allows one tap copy of them and other view improvements. A print option appears in the screen too.
             *   **Save HTML of Response**: Long-Press the **HTML icon** to save the AI response as an HTML file in your device's Downloads folder.
-            *   **Reading Mode** {{ic_reader}} : Tap the **reader icon** on any message to enter Reading Mode. This hides the top bar, input box, and status bar for a clutter-free, fullscreen reading experience. Tap the system back button/gesture twice to exit Reading Mode and return everything to normal.
             *   **Edit User Message**: Tap the **edit icon** on a user message to load its text into the input box for editing. Caution: this removes the message and all subsequent messages from the history.
             *   **Resend User Message**: Tap the **resend icon** on a user message to resend the prompt and generate a new response. Caution: this removes all messages after it while keeping the original prompt.
 
@@ -274,12 +272,12 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ##  Menu
 
-            Tap the **menu button** {{ic_menudot}} (the one on the lower left with nine dots) to show or hide the main menu. The menu will also hide if you tap outside of it.
-            Long-press the menu button to run a grammar and spelling correction on your prompt. This will use your current active LAN model (or "google/gemma-4-26b-a4b-it" via OpenRouter) to automatically fix your text in the input box.
+            Tap the **three-dot button** at the top right of the chat for actions on the whole conversation.
+            **Correct typed text** runs a grammar and spelling correction on your prompt. This will use your current active LAN model (or "google/gemma-4-26b-a4b-it" via OpenRouter) to automatically fix your text in the input box.
 
             ### Contextual Buttons (Enabled during a chat)
-            *   **Copy Chat** {{ic_copi}} : Copies the full conversation to your clipboard. Long Press to copy Markdown RAW.
-            *   **Save to Markdown** {{ic_markdown}} : Saves the full conversation to a markdown file in your downloads folder. Long-press to save to .txt.
+            *   **Copy chat** : Copies the full conversation to your clipboard. **Copy chat as Markdown** copies the raw Markdown.
+            *   **Save as Markdown** : Saves the full conversation to a markdown file in your downloads folder. **Save as text** saves a .txt file.
             *   **Save to HTML** {{ic_html}} : Saves the full conversation to an HTML file in your downloads folder.
             *   **Save to EPUB** {{ic_epub}} : Saves the full conversation to an EPUB file in your downloads folder. Note: Chats with large tables will not render well in EPUB readers.
             *   **Print Chat** {{ic_print}} : Prints the full conversation. You can save as PDF here too. You can select page size too.
@@ -303,7 +301,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ### Settings Screen
             *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.
             *   **Scroll Progress Indicator** : It gives you an indication where you are in the chat.
-            *   **Prefer Fullscreen Chat** : Enter Reader mode automatically when sending a message.
             *   **Scroll Buttons on screen** {{ic_scrollers}} : If toggled on, shows up and down buttons to scroll on the chat screen. Tap them to go to top or bottom of chat respectively. Long-press them to scroll one screen's length in respective direction.
             *   **Volume Keys Scroll to Top/Bottom** : On the main chat screen, if this setting is enabled, single click of volume button up/down takes you one page up/down respectively. Long-click of volume button up/down takes you to chat very top/bottom respectively. If no messages are present it will work as a normal volume key.  
             *   **Presets Button on chat screen** {{ic_presets}} : Option to have Preset button in menu or on chat screen. Presets enable the user to have pre-selected settings applied to the app: model, system message, reasoning on/off, streaming on/off, and conversation mode on/off, with one tap. These are also exposed as a share target, "Presets", when sharing text to the app; thus making functions like summarization, spelling correction, audio reply, etc with different models/combos fast and easy. Note: because the user can change the model and system message outside the preset, if they are to do that, it will invalidate the preset(it won't apply) and will require the user to edit/save the preset again with the current desired model/system message for it to work.

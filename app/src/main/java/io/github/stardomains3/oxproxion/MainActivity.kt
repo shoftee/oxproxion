@@ -210,10 +210,6 @@ class MainActivity : AppCompatActivity() {
                 }
             })
             supportFragmentManager.executePendingTransactions()
-
-            if (intent?.getBooleanExtra("open_reader_mode", false) == true) {
-                chatFragment()?.enterReaderModeFromNotification()
-            }
         }
 
         if (intent?.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)) {
@@ -290,12 +286,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (intent.getBooleanExtra("from_notification", false)) {
-            val chatFragment = chatFragment()
-            if (intent.getBooleanExtra("open_reader_mode", false)) {
-                chatFragment?.enterReaderModeFromNotification()
-            } else {
-                chatFragment?.onOpenedFromNotification()
-            }
+            chatFragment()?.onOpenedFromNotification()
         }
         handlePresetIntent(intent)
 

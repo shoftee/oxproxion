@@ -37,7 +37,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        val autoReaderModeSwitch = view.findViewById<MaterialSwitch>(R.id.autoReaderModeSwitch)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
         aiColorButton = view.findViewById(R.id.aiColorButton)
         userColorButton = view.findViewById(R.id.userColorButton)
@@ -53,10 +52,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         prefs = SharedPreferencesHelper(requireContext())
         val themeToggleGroup =
             view.findViewById<MaterialButtonToggleGroup>(R.id.themeToggleGroup)
-        val preferFullscreenChatSwitch =
-            view.findViewById<MaterialSwitch>(R.id.preferFullscreenChatSwitch)
-        val floatingTranscribeSwitch =
-            view.findViewById<MaterialSwitch>(R.id.floatingTranscribeSwitch)
         val keepScreenOnSwitch =
             view.findViewById<MaterialSwitch>(R.id.keepScreenOnSwitch)
 
@@ -64,7 +59,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         val fontButton = view.findViewById<View>(R.id.fontButton)
         val fontValue = view.findViewById<TextView>(R.id.fontValue)
         val fontSizeButton = view.findViewById<View>(R.id.fontSizeButton)
-        val preferFullscreenChatRow = view.findViewById<View>(R.id.preferFullscreenChatRow)
         // in onViewCreated:
         amoledContainer = view.findViewById(R.id.amoledContainer)
         amoledSwitch = view.findViewById<MaterialSwitch>(R.id.amoledSwitch).apply {
@@ -76,7 +70,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             }
         }
 
-//val readingFocusDimSwitch = view.findViewById<MaterialSwitch>(R.id.readingFocusDimSwitch)
 
 
         // ---- Load current state ----
@@ -85,13 +78,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             SharedPreferencesHelper.THEME_DARK  -> themeToggleGroup.check(R.id.btnThemeDark)
             else                                -> themeToggleGroup.check(R.id.btnThemeSystem)
         }
-        preferFullscreenChatSwitch.isChecked = prefs.getPreferFullscreenChat()
-        floatingTranscribeSwitch.isChecked = prefs.getFloatingTranscribeEnabled()
         keepScreenOnSwitch.isChecked = prefs.getKeepScreenOnPreference()
-        // ---- Load state (with existing loads) ----
-        autoReaderModeSwitch.isChecked = prefs.getAutoReaderModeOnResponse()
-// Old toggle is disabled while the new one owns reader mode
-        preferFullscreenChatRow.setRowEnabled(!autoReaderModeSwitch.isChecked)
 
         aiColorButton.setOnClickListener {
             val ctx = requireContext()
@@ -110,15 +97,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         userDefaultButton.setOnClickListener {
             prefs.resetUserBubbleColor(requireContext())
             updateColorRows()
-        }
-        // ---- Auto Reader Mode on New Message ----
-        autoReaderModeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            prefs.saveAutoReaderModeOnResponse(isChecked)
-            if (isChecked) {
-                // New mode owns reader-mode-on-send behavior: turn off & disable the old one
-                preferFullscreenChatSwitch.isChecked = false
-            }
-            preferFullscreenChatRow.setRowEnabled(!isChecked)
         }
         aiTextColorButton.setOnClickListener {
             val ctx = requireContext()
@@ -139,7 +117,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             updateColorRows()
         }
 
-        // readingFocusDimSwitch.isChecked = prefs.getReadingFocusDimEnabled()
 
         fontValue.text = prettyFontName(prefs.getSelectedFont())
 
@@ -156,15 +133,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             }
         }
 
-        // ---- Prefer Fullscreen Chat ----
-        preferFullscreenChatSwitch.setOnCheckedChangeListener { _, isChecked ->
-            prefs.savePreferFullscreenChat(isChecked)
-        }
-
-        // ---- Floating Immersive View Toggle ----
-        floatingTranscribeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            prefs.saveFloatingTranscribeEnabled(isChecked)
-        }
 
         // ---- Keep Screen On ----
         keepScreenOnSwitch.setOnCheckedChangeListener { _, isChecked ->
@@ -193,9 +161,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
 
 
 
-        /* readingFocusDimSwitch.setOnCheckedChangeListener { _, isChecked ->
-             prefs.saveReadingFocusDimEnabled(isChecked)
-         }*/
 
 
         // ---- Font: pop back to chat, then show the font dialog there ----

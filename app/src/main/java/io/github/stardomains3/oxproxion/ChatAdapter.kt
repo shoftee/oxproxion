@@ -66,16 +66,13 @@ class ChatAdapter(
     private val onSaveHtml: (String) -> Unit,
     private val onSaveText: (Int, String) -> Unit,
     private val onCollapse: () -> Unit,
-    private val onSaveAsFile: (String) -> Unit,
-    private val onReadingMode: (Int) -> Unit
+    private val onSaveAsFile: (String) -> Unit
 
 
 
 
 
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    private var isReaderMode = false
-    private var focusedPosition: Int? = null
     private var customAiColor: Int? = null
     private var customUserColor: Int? = null
     private var bubbleColorsLoaded = false
@@ -104,16 +101,6 @@ class ChatAdapter(
     // 2. OPTIMIZATION: Conflated Channel for throttling
     private val updateChannel = Channel<FlexibleMessage>(Channel.CONFLATED)
 
-    fun setReaderModeUi(enabled: Boolean) {
-        if (isReaderMode == enabled) return
-        isReaderMode = enabled
-        notifyDataSetChanged()   // rebind everything so buttons hide/show
-    }
-    fun setReaderFocus(position: Int?) {
-        if (focusedPosition == position) return
-        focusedPosition = position
-        notifyDataSetChanged()   // rebind so alphas update
-    }
 
 
     init {
@@ -448,7 +435,6 @@ class ChatAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        holder.itemView.alpha = if (focusedPosition == null || focusedPosition == position) 1f else 0.0f
 
         val message = messages[position]
         var contentText = getMessageText(message.content)
@@ -476,7 +462,6 @@ class ChatAdapter(
     inner class UserViewHolder(itemView: View, private val markwon: Markwon) : RecyclerView.ViewHolder(itemView) {
         private val messageTextView: TextView = itemView.findViewById(R.id.messageTextView)
         private val copyButtonuser: ImageButton = itemView.findViewById(R.id.copyButtonuser)
-        private val readingModeButton: ImageButton = itemView.findViewById(R.id.readingModeButton)
         private val buttonScrollView: HorizontalScrollView = itemView.findViewById(R.id.buttonScrollView)
         private val resendButton: ImageButton = itemView.findViewById(R.id.resendButton)
         val bubbleContainer: ConstraintLayout = itemView.findViewById(R.id.messageContainer)
@@ -489,7 +474,6 @@ class ChatAdapter(
         fun bind(message: FlexibleMessage) {
             ensureBubbleColors(itemView.context)
             messageTextView.setTextColor(customUserTextColor ?: resolveTextColorPrimary(itemView.context))
-            buttonScrollView.visibility = if (isReaderMode) View.GONE else View.VISIBLE
             messageTextView.textSize = 16f * currentFontScale / 100f
             messageTextView.typeface = currentTypeface
 
@@ -591,7 +575,6 @@ class ChatAdapter(
                 itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true
             }
-            readingModeButton.setOnClickListener { onReadingMode(bindingAdapterPosition) }
 
 
 
@@ -669,7 +652,6 @@ class ChatAdapter(
         private val onSpeakText: (String, Int) -> Unit,
         private val onSynthesizeToWavFile: (String, Int) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
-        private val readingModeButton: ImageButton = itemView.findViewById(R.id.readingModeButton)
         private val buttonScrollView: HorizontalScrollView = itemView.findViewById(R.id.buttonScrollView)
         private val reasoningContainer: ConstraintLayout = itemView.findViewById(R.id.reasoningContainer)
         private val reasoningTextView: TextView = itemView.findViewById(R.id.reasoningTextView)
@@ -753,7 +735,6 @@ class ChatAdapter(
         fun bind(message: FlexibleMessage, position: Int, isSpeaking: Boolean, currentPosition: Int) {
             ensureBubbleColors(itemView.context)
             messageTextView.setTextColor(customAiTextColor ?: resolveTextColorPrimary(itemView.context))
-            buttonScrollView.visibility = if (isReaderMode) View.GONE else View.VISIBLE
             bindReasoning(message)
             messageTextView.textSize = 16f * currentFontScale / 100f
             messageTextView.typeface = currentTypeface
@@ -921,7 +902,6 @@ class ChatAdapter(
             } else {
                 generatedImageView.visibility = View.GONE
             }
-            readingModeButton.setOnClickListener { onReadingMode(bindingAdapterPosition) }
 
 
             // 6. BUTTON LISTENERS (Lazy Calculation)
@@ -1226,8 +1206,6 @@ class ChatAdapter(
                 ((g * factor).toInt() shl 8) or
                 (b * factor).toInt()
     }
-    fun lastAssistantPosition(): Int? =
-        messages.indexOfLast { it.role == "assistant" }.takeIf { it >= 0 }
     private fun resolveTextColorPrimary(context: Context): Int {
         val tv = android.util.TypedValue()
         context.theme.resolveAttribute(android.R.attr.textColorPrimary, tv, true)

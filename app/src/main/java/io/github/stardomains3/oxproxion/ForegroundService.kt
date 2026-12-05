@@ -356,20 +356,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             this, 12, copyIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val readerIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("from_notification", true)
-            putExtra("open_reader_mode", true)
-        } ?: Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("from_notification", true)
-            putExtra("open_reader_mode", true)
-        }
-        val readerPendingIntent = PendingIntent.getActivity(
-            this, 13, readerIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val builder = NotificationCompat.Builder(this, channelId)
             .setContentTitle(title)
             .setContentText(contentText)
@@ -397,14 +383,12 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             when (mainPrefs.getString("noti_action_slot1", "dismiss")) {
                 "copy"   -> builder.addAction(android.R.drawable.ic_input_get, "Copy", copyPendingIntent)
                 "open"   -> builder.addAction(android.R.drawable.ic_menu_info_details, "Open", pendingIntent)
-                "reader" -> builder.addAction(android.R.drawable.ic_menu_view, "Reader", readerPendingIntent)
                 else     -> builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissPendingIntent)
             }
             // Slot 2
             when (mainPrefs.getString("noti_action_slot2", "open")) {
                 "copy"   -> builder.addAction(android.R.drawable.ic_input_get, "Copy", copyPendingIntent)
                 "open"   -> builder.addAction(android.R.drawable.ic_menu_info_details, "Open", pendingIntent)
-                "reader" -> builder.addAction(android.R.drawable.ic_menu_view, "Reader", readerPendingIntent)
                 "dismiss"-> builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissPendingIntent)
                 else     -> builder.addAction(android.R.drawable.ic_menu_info_details, "Open", pendingIntent)
             }
