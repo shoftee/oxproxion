@@ -139,7 +139,7 @@
             android:launchMode="singleTop"
 
             android:windowSoftInputMode="stateAlwaysHidden"
-            android:theme="@style/Theme.Oxproxion">
+            android:theme="@style/Theme.Oxproxion.Translucent">
             <intent-filter android:label="Auto Send">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -153,7 +153,7 @@
             android:launchMode="singleTop"
 
             android:windowSoftInputMode="stateAlwaysHidden"
-            android:theme="@style/Theme.Oxproxion">
+            android:theme="@style/Theme.Oxproxion.Translucent">
             <intent-filter android:label="System Message Chooser">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -167,7 +167,7 @@
             android:launchMode="singleTop"
 
             android:windowSoftInputMode="stateAlwaysHidden"
-            android:theme="@style/Theme.Oxproxion">
+            android:theme="@style/Theme.Oxproxion.Translucent">
             <intent-filter android:label="Presets">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

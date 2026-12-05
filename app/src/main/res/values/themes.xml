@@ -74,6 +74,16 @@
     <style name="Font.UbuntuSansRegular" parent="Theme.Oxproxion"><item name="fontFamily">@font/ubuntusans_regular</item></style>
     <style name="Font.VendSansRegular" parent="Theme.Oxproxion"><item name="fontFamily">@font/vendsans_regular</item></style>
 
+    <!-- Share targets: no window of their own, so their dialogs float over the sending app. -->
+    <style name="Theme.Oxproxion.Translucent" parent="Theme.Oxproxion">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <style name="Theme.Oxproxion.AIFix" parent="Theme.Oxproxion">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

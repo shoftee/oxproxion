@@ -8,7 +8,6 @@ class AutosendActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_autosend)  // Simple black layout (see below)
 
         handleIntent(intent)
     }

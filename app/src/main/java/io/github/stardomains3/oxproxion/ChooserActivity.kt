@@ -15,7 +15,6 @@ class ChooserActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_autosend)  // Simple black layout
 
         handleIntent(intent)
     }
@@ -49,8 +48,7 @@ class ChooserActivity : AppCompatActivity() {
         val listView = dialogView.findViewById<ListView>(R.id.systemMessageListView)
         val checkBox = dialogView.findViewById<CheckBox>(R.id.clearChatCheckBox)
 
-        // Set up adapter with highlighting
-        val adapter = SystemMessageDialogAdapterCh(this, titles, currentIndex)
+        val adapter = SystemMessageDialogAdapterCh(this, titles)
         listView.adapter = adapter
         listView.setItemChecked(currentIndex, true)  // Pre-select current
         val titleTextView = TextView(this).apply {
