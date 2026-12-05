@@ -145,6 +145,33 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
     }
 
+    /** True until the chat this screen was opened for has been shown at its end. */
+    private var scrollToEndOnOpen = true
+
+    /** A chat opens at its latest message, like any messenger. */
+    private fun scrollToEndOnOpen() {
+        if (!scrollToEndOnOpen || chatAdapter.itemCount == 0) return
+        scrollToEndOnOpen = false
+        // Twice posted: the list must be laid out with the new items first.
+        fun toEnd() {
+            val last = chatAdapter.itemCount - 1
+            // A large negative offset puts the END of the last item at the bottom edge.
+            if (last >= 0) layoutManager.scrollToPositionWithOffset(last, -1_000_000)
+        }
+        chatRecyclerView.post {
+            chatRecyclerView.post {
+                toEnd()
+                // Messages can still grow as their Markdown finishes rendering; settle once
+                // more unless the user has started scrolling in the meantime.
+                chatRecyclerView.postDelayed({
+                    if (view != null && chatRecyclerView.scrollState == RecyclerView.SCROLL_STATE_IDLE &&
+                        chatRecyclerView.canScrollVertically(1)
+                    ) toEnd()
+                }, 300)
+            }
+        }
+    }
+
     private fun updateBackCallback() {
         if (view == null) return
         closeMenuOnBack.isEnabled = isInputExpanded
@@ -641,11 +668,17 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
             }
             override fun afterTextChanged(s: android.text.Editable?) {
+                viewModel.saveInputDraft(s?.toString().orEmpty())
                 updateButtonVisibility()
                 // After the buttons' own visibility change has been laid out.
                 chatEditText.post { updateInputStacking() }
             }
         })
+        // Bring back what was typed into this chat but not sent.
+        viewModel.getInputDraft().takeIf { it.isNotEmpty() && chatEditText.text.isNullOrEmpty() }?.let {
+            chatEditText.setText(it)
+            chatEditText.setSelection(it.length)
+        }
         pdfGenerator = PdfGenerator(requireContext())
         btnDecreaseFont = view.findViewById(R.id.btnDecreaseFont)
         btnIncreaseFont = view.findViewById(R.id.btnIncreaseFont)
@@ -793,6 +826,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     .withEndAction { centerWatermarkIcon.visibility = View.GONE }
                     .start()
                 val lastMessage = messages.last()
+                if (scrollToEndOnOpen && viewModel.isAwaitingResponse.value != true) {
+                    // Opening a chat is not a new reply: do not run the "show the start of the
+                    // new reply" scrolling below; go to the end instead.
+                    lastContentLength = (lastMessage.content as? JsonPrimitive)?.content?.length ?: 0
+                    if (viewModel.isChatLoading.value != true) scrollToEndOnOpen()
+                }
                 if (lastMessage.role == "assistant" && lastMessage.content is JsonPrimitive) {
                     val contentStr = lastMessage.content.content
                     val currentLen = contentStr.length
@@ -923,7 +962,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
 
         viewModel.isAwaitingResponse.observe(viewLifecycleOwner) { isAwaiting ->
-            if (isAwaiting) viewModel.clearChatError()   // a new attempt supersedes the old error
+            if (isAwaiting) {
+                viewModel.clearChatError()   // a new attempt supersedes the old error
+                scrollToEndOnOpen = false    // from here on the reply-following scroll takes over
+            }
             if (isAwaiting) {
             }
             // If the request chain died (stop button, timeout) while the
@@ -1117,6 +1159,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         viewModel.isChatLoading.observe(viewLifecycleOwner) { isLoading ->
             if (isLoading) {
                 chatAdapter.clearCache()
+            } else {
+                scrollToEndOnOpen()
             }
 
         }

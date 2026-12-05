@@ -326,6 +326,14 @@ class SharedPreferencesHelper(context: Context) {
     fun saveDefaultChatSettings(settings: ChatSettings) =
         mainPrefs.edit { putString("default_chat_settings", settings.encode()) }
 
+    // Unsent input text, per chat. Kept apart from the settings so it is easy to clear.
+    private val draftPrefs: SharedPreferences =
+        context.getSharedPreferences("chat_drafts", Context.MODE_PRIVATE)
+    fun getDraft(key: String): String = draftPrefs.getString(key, "").orEmpty()
+    fun saveDraft(key: String, text: String) = draftPrefs.edit {
+        if (text.isEmpty()) remove(key) else putString(key, text)
+    }
+
     /** The saved chat that is open, so a cold start resumes it instead of duplicating it. */
     fun getCurrentSessionId(): Long? =
         mainPrefs.getLong("current_session_id", -1L).takeIf { it > 0 }

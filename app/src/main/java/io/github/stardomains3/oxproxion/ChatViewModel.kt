@@ -372,6 +372,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val repository: ChatRepository
+    /** Which chat the input text belongs to; set as soon as a chat is chosen, before it loads. */
+    private var draftKey = DRAFT_KEY_NEW
     private var currentSessionId: Long? = null
         set(value) {
             field = value
@@ -533,6 +535,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         private const val MODEL_LIST_SCHEMA_VERSION = 3
         private const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val AUTOSAVE_DELAY_MS = 1000L
+        private const val DRAFT_KEY_NEW = "new"
 
         // --- Suggested-title context budgeting ---
         // Overall excerpt cap (~1.5k tokens). Plenty for a title, small enough
@@ -605,6 +608,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         // The draft below belongs to this saved chat (if any); auto-save continues into it.
         currentSessionId = sharedPreferencesHelper.getCurrentSessionId()
+        draftKey = draftKeyFor(currentSessionId)
 
         // 1. Restore draft on cold start
         if (draftFile.exists()) {
@@ -680,6 +684,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun loadChat(sessionId: Long) {
       //  generatedImages.clear()
         leaveCurrentChat()
+        draftKey = draftKeyFor(sessionId)
         _isChatLoading.value = true
         viewModelScope.launch {
             try {
@@ -5261,6 +5266,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun startNewChat(useDefaults: Boolean = false) {
         leaveCurrentChat()
+        draftKey = DRAFT_KEY_NEW
         _isChatLoading.value = true
         _chatMessages.value = emptyList()
         pendingUserImageUri = null
@@ -5269,6 +5275,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ChatSettings.apply(sharedPreferencesHelper, this, sharedPreferencesHelper.getDefaultChatSettings())
         }
     }
+
+    // ---- Unsent input text is kept per chat ----
+
+    private fun draftKeyFor(sessionId: Long?) = sessionId?.let { "session_$it" } ?: DRAFT_KEY_NEW
+
+    /** What was typed into the open chat but not sent. */
+    fun getInputDraft(): String = sharedPreferencesHelper.getDraft(draftKey)
+    fun saveInputDraft(text: String) = sharedPreferencesHelper.saveDraft(draftKey, text)
 
     /** A setting of the open chat changed; store it with the chat. */
     fun onChatSettingsChanged() = scheduleAutosave()
@@ -5335,7 +5349,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The list deleted a chat; if it is the open one, drop it instead of saving it back. */
     fun onSessionDeleted(sessionId: Long) {
+        sharedPreferencesHelper.saveDraft(draftKeyFor(sessionId), "")
         if (sessionId != currentSessionId) return
+        draftKey = DRAFT_KEY_NEW
         autosaveJob?.cancel()
         chatGeneration++
         persistedMessages = null
@@ -5393,7 +5409,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         if (snapshot.generation != chatGeneration) return
-        if (currentSessionId != sessionId) currentSessionId = sessionId
+        if (currentSessionId != sessionId) {
+            currentSessionId = sessionId
+            // The chat just got its id: whatever is being typed moves with it.
+            val typed = sharedPreferencesHelper.getDraft(draftKey)
+            sharedPreferencesHelper.saveDraft(draftKey, "")
+            draftKey = draftKeyFor(sessionId)
+            sharedPreferencesHelper.saveDraft(draftKey, typed)
+        }
         persistedMessages = snapshot.messages
         persistedSettings = snapshot.settings
 
