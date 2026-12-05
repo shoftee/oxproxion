@@ -297,8 +297,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Settings Button** {{ic_settings}} : Opens the Settings screen.
             *   **Paste Button** {{ic_paste}} : Pastes the contents of your clipboard to the prompt box; When long-pressed, pastes the clipboard to the prompt box and auto-sends it to your selected model. (This button only appears when extended dock is on.)
             *   **Speech-to-Text Button** {{ic_mic}} : Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
-            *   **Back to App Button** {{backtoapp}} : Returns to the previous app. Appears when notification clicked or text shared to Preset target. Long-press: clears chat and returns to the previous app.
-            *   **Copy/Back to App Button** {{backcopy}} : Copies last response and returns to the previous app.  Appears when notification clicked or text shared to Preset target. Long-press: copies response, clears chat and returns to the previous app.
+            *   **Back to App Button** {{backtoapp}} : Returns to the previous app. Appears when notification clicked or text shared to Preset target.
+            *   **Copy/Back to App Button** {{backcopy}} : Copies last response and returns to the previous app.  Appears when notification clicked or text shared to Preset target.
            
             ### Settings Screen
             *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.

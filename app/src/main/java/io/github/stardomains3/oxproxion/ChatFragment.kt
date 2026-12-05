@@ -2371,38 +2371,6 @@ $cleanContent
                 Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
             }
         }
-        backButton.setOnLongClickListener {
-            backButton.visibility = View.GONE
-            backcopyButton.visibility = View.GONE
-            updateHomeButtonVisibility()
-            viewModel.startNewChat()
-            currentTempImageFile?.delete()
-            currentTempImageFile = null
-            previewImageView.setImageBitmap(null)
-            // Add to reset logic
-            pendingFiles.clear()
-            updateAttachmentButton()
-            chatAdapter.clearCache()
-            activity?.moveTaskToBack(true) ?: false
-            true
-        }
-
-        backcopyButton.setOnLongClickListener {
-            copyLatestMessage()
-            backButton.visibility = View.GONE
-            backcopyButton.visibility = View.GONE
-            updateHomeButtonVisibility()
-            viewModel.startNewChat()
-            currentTempImageFile?.delete()
-            currentTempImageFile = null
-            previewImageView.setImageBitmap(null)
-            // Add to reset logic
-            pendingFiles.clear()
-            updateAttachmentButton()
-            chatAdapter.clearCache()
-            activity?.moveTaskToBack(true) ?: false
-            true
-        }
         backcopyButton.setOnClickListener {
             copyLatestMessage()
             backButton.visibility = View.GONE
