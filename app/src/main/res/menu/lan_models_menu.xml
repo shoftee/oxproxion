@@ -5,6 +5,7 @@
     <item
         android:id="@+id/action_refresh_models"
         android:icon="@drawable/ic_refresh"
+        app:iconTint="?attr/colorOnSurface"
         android:title="Refresh"
         app:showAsAction="ifRoom" />
 

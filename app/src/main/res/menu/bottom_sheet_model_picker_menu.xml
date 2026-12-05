@@ -5,12 +5,14 @@
         android:id="@+id/action_lan_models"
         android:title="LAN Models"
         android:icon="@drawable/ic_lan"
+        app:iconTint="?attr/colorOnSurface"
         app:showAsAction="always" />
     <!-- Existing OpenRouter item -->
     <item
         android:id="@+id/action_open_router_models"
         android:title="OpenRouter Models"
         android:icon="@drawable/ic_cloudnew"
+        app:iconTint="?attr/colorOnSurface"
         app:showAsAction="always" />
 
     <!-- New search item -->
@@ -18,6 +20,7 @@
         android:id="@+id/action_search"
         android:title="Search"
         android:icon="@drawable/ic_search"
+        app:iconTint="?attr/colorOnSurface"
     app:showAsAction="always|collapseActionView"
     app:actionViewClass="androidx.appcompat.widget.SearchView" />
 </menu>

@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/edit_model"
         android:title="Edit"
-        android:icon="@drawable/ic_check" />
+        android:icon="@drawable/ic_check"
+        app:iconTint="?attr/colorOnSurface" />
     <item android:id="@+id/delete_model"
         android:title="Delete"
-        android:icon="@drawable/ic_new_chat" />
+        android:icon="@drawable/ic_new_chat"
+        app:iconTint="?attr/colorOnSurface" />
 </menu>

@@ -5,5 +5,6 @@
         android:id="@+id/action_save_message"
         android:title="Save"
         android:icon="@drawable/ic_savechat"
+        app:iconTint="?attr/colorOnSurface"
         app:showAsAction="always" />
 </menu>

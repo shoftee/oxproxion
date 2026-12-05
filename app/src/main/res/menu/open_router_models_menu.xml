@@ -6,6 +6,7 @@
     <item
         android:id="@+id/action_refresh_models"
         android:icon="@drawable/ic_refresh"
+        app:iconTint="?attr/colorOnSurface"
         android:title="Refresh"
         app:showAsAction="ifRoom" />
 
@@ -14,6 +15,7 @@
         android:id="@+id/action_search"
         android:title="Search"
         android:icon="@drawable/ic_search"
+        app:iconTint="?attr/colorOnSurface"
     app:showAsAction="always|collapseActionView"
     app:actionViewClass="androidx.appcompat.widget.SearchView" />
 </menu>
