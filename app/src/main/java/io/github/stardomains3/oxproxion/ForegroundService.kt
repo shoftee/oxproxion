@@ -23,7 +23,10 @@ import org.commonmark.renderer.text.TextContentRenderer
 
 class ForegroundService : Service(), TextToSpeech.OnInitListener {
 
-    private val FOREGROUND_CHANNEL_ID = "ForegroundChannel"
+    // Low importance: the ongoing service notification sits in the shade without popping up
+    // as a banner. A channel's importance is fixed once created, hence the new id.
+    private val FOREGROUND_CHANNEL_ID = "ForegroundChannelQuiet"
+    private val LEGACY_FOREGROUND_CHANNEL_ID = "ForegroundChannel"
     private val CHANNEL_ID = "ForegroundServiceChannel"
 
     private val TOGGLE_TTS_ACTION = "TOGGLE_TTS_CHANNEL_2"
@@ -204,10 +207,11 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
         val foregroundChannel = NotificationChannel(
             FOREGROUND_CHANNEL_ID,
             "Connectivity Service Channel",
-            NotificationManager.IMPORTANCE_HIGH
+            NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "Notification for the running foreground service"
         }
+        notificationManager.deleteNotificationChannel(LEGACY_FOREGROUND_CHANNEL_ID)
 
         val serviceChannel = NotificationChannel(
             CHANNEL_ID,
