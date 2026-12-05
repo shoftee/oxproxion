@@ -2,15 +2,14 @@ package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
 import android.view.View
-import android.widget.LinearLayout
-import androidx.core.content.ContextCompat
+import android.widget.RadioGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning) {
 
@@ -19,8 +18,10 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
     // Fixed set for LAN servers (canonical values; request code maps per provider)
     private val lanEfforts = listOf("none", "low", "medium", "high")
 
-    private lateinit var effortGroup: MaterialButtonToggleGroup
+    private lateinit var effortGroup: RadioGroup
     private lateinit var includeSwitch: MaterialSwitch
+    private lateinit var includeRow: View
+    private lateinit var maxTokensLayout: TextInputLayout
     private lateinit var maxTokensEdit: TextInputEditText
 
     // Maps generated button IDs -> effort values ("default", "high", "none", etc.)
@@ -32,28 +33,26 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
 
-        // ---- Toolbar advanced on/off toggle ----
-        toolbar.inflateMenu(R.menu.advanced_reasoning_menu)
-        val menuItem = toolbar.menu.findItem(R.id.menu_advanced_toggle)
-        if (menuItem != null) {
-            val advancedToggle = menuItem.actionView as MaterialSwitch
-            advancedToggle.isChecked = sharedPreferencesHelper.getAdvancedReasoningEnabled()
-
-            advancedToggle.setOnCheckedChangeListener { _, isChecked ->
-                sharedPreferencesHelper.saveAdvancedReasoningEnabled(isChecked)
-                updateControlsEnabled()
-            }
+        // ---- Master switch: first row of the screen ----
+        val advancedSwitch = view.findViewById<MaterialSwitch>(R.id.advancedSwitch)
+        advancedSwitch.isChecked = sharedPreferencesHelper.getAdvancedReasoningEnabled()
+        advancedSwitch.setOnCheckedChangeListener { _, isChecked ->
+            sharedPreferencesHelper.saveAdvancedReasoningEnabled(isChecked)
+            updateControlsEnabled()
         }
 
         // ---- Wire up views ----
         effortGroup = view.findViewById(R.id.effortGroup)
         includeSwitch = view.findViewById(R.id.includeSwitch)
+        includeRow = view.findViewById(R.id.includeRow)
+        maxTokensLayout = view.findViewById(R.id.maxTokensLayout)
         maxTokensEdit = view.findViewById(R.id.maxTokensEdit)
 
         // ---- Build dynamic effort buttons from the active model's capabilities ----
@@ -69,11 +68,9 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
         buildEffortButtons(efforts, model?.reasoningDefaultEffort)
 
 
-        effortGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                effortButtonMap[checkedId]?.let { effort ->
-                    sharedPreferencesHelper.saveReasoningEffort(effort)
-                }
+        effortGroup.setOnCheckedChangeListener { _, checkedId ->
+            effortButtonMap[checkedId]?.let { effort ->
+                sharedPreferencesHelper.saveReasoningEffort(effort)
             }
         }
 
@@ -117,20 +114,17 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
         }
 
         entries.forEach { (value, label) ->
-            val button = MaterialButton(
-                requireContext(), null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
+            val density = resources.displayMetrics.density
+            val button = MaterialRadioButton(requireContext()).apply {
                 id = View.generateViewId()
                 text = label
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
+                minHeight = (48 * density).toInt()
+                setPadding((12 * density).toInt(), 0, 0, 0)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+                layoutParams = RadioGroup.LayoutParams(
+                    RadioGroup.LayoutParams.MATCH_PARENT,
+                    RadioGroup.LayoutParams.WRAP_CONTENT
                 )
-
-                // Apply backgroundTint and strokeColor
-                backgroundTintList = ContextCompat.getColorStateList(requireContext(), R.color.toggle_background_selector)
-                strokeColor = ContextCompat.getColorStateList(requireContext(), R.color.chestnut)
             }
 
             effortButtonMap[button.id] = value
@@ -158,16 +152,9 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
 
         val effortEnabled = advancedOn && effortAllowedByTokens   // ← no more effortRelevant
 
-        effortGroup.isEnabled = effortEnabled
-        for (i in 0 until effortGroup.childCount) {
-            val button = effortGroup.getChildAt(i) as MaterialButton
-            button.isEnabled = effortEnabled
-            button.isClickable = effortEnabled
-        }
-
-        includeSwitch.isEnabled = advancedOn
-        includeSwitch.isClickable = advancedOn
-        maxTokensEdit.isEnabled = advancedOn
+        effortGroup.setRowEnabled(effortEnabled)
+        includeRow.setRowEnabled(advancedOn)
+        maxTokensLayout.isEnabled = advancedOn
     }
 
 }

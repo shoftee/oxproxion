@@ -6,130 +6,114 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="?attr/colorSurface"
-    tools:context=".AdvancedReasoningFragment">
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="Advanced Reasoning"
-        app:titleTextColor="?android:attr/textColorPrimary"
-        android:background="?attr/colorSurface"
-        app:navigationIconTint="?attr/colorOnSurfaceVariant"
-        app:navigationIcon="@drawable/is_backarrow" />
+        style="@style/Settings.Toolbar"
+        app:title="Advanced Reasoning" />
 
     <ScrollView
         android:id="@+id/advancedReasoningScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="16dp">
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Explanation TextView -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Set Effort OR Max Reasoning Tokens, not both — a token value overrides Effort.\n\nDisplay in Response shows the model's reasoning in a collapsible bubble above the reply. When off, reasoning is still generated (and billed) but not shown.\n\nDefault = let the model use its own effort level"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp"
-                android:layout_marginBottom="16dp"
-                android:textAlignment="center" />
-
-            <!-- Effort Selector -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Effort Level:"
-                android:id="@+id/effortLabel"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="18sp"
-                android:layout_marginBottom="16dp" />
-
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/effortGroup"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:singleSelection="true"
-                    app:selectionRequired="true">
-
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- Include Toggle -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="32dp">
+                style="@style/Settings.Row"
+                android:tag="switch_row">
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Display in Response:"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="16sp"
-                    />
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Use Advanced Reasoning Settings" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="When off, the model uses its own defaults and the settings below are ignored" />
+                </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/includeSwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-
+                    android:id="@+id/advancedSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
 
-            <!-- Max Tokens Input -->
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/effortLabel"
+                style="@style/Settings.Header"
+                android:text="Effort" />
+
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:paddingStart="16dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="4dp"
+                android:text="Default lets the model use its own effort level. Ignored while a token limit is set below." />
+
+            <RadioGroup
+                android:id="@+id/effortGroup"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Max Reasoning Tokens:"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp"
-                android:layout_marginBottom="16dp" />
+                android:paddingStart="4dp"
+                android:paddingEnd="16dp" />
+
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Token limit" />
+
 
             <com.google.android.material.textfield.TextInputLayout
-
-                android:layout_width="200dp"
-                app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
+                android:id="@+id/maxTokensLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                app:boxStrokeColor="?attr/colorPrimary"
-                app:hintTextColor="?attr/colorPrimary"
-                app:boxCornerRadiusBottomEnd="8dp"
-                app:boxCornerRadiusBottomStart="8dp"
-                app:boxCornerRadiusTopEnd="8dp"
-                app:boxCornerRadiusTopStart="8dp">
+                android:layout_marginHorizontal="16dp"
+                android:hint="Max reasoning tokens"
+                app:helperText="Optional. When set, it replaces the effort level.">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/maxTokensEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Optional"
+                    android:imeOptions="actionDone"
                     android:inputType="number"
-                    android:textColor="?android:attr/textColorPrimary"
-                    />
-
+                    android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Display" />
+
+            <LinearLayout
+                android:id="@+id/includeRow"
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Show Reasoning in Replies" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Shows the model's reasoning in a collapsible block above the reply. When off, reasoning is still generated (and billed) but hidden." />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/includeSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
+            </LinearLayout>
         </LinearLayout>
-
     </ScrollView>
-
 </LinearLayout>

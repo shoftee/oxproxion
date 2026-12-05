@@ -127,6 +127,10 @@
                     <TextView
                         style="@style/Settings.Title"
                         android:text="Approve Tool Calls Before Running" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Ask before each tool the model wants to run" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -143,7 +147,11 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="OpenRouter Middle-Out Transform" />
+                        android:text="Trim Long Chats to Fit (OpenRouter)" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="When a chat is too long for the model, OpenRouter drops messages from the middle so the request still goes through. OpenRouter calls this the middle-out transform. No effect on LAN models." />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -160,7 +168,11 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Auto-disable Web Search After Send" />
+                        android:text="Web Search for One Message Only" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Turns web search back off after each message you send, so it is not left on by accident" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
