@@ -3357,8 +3357,6 @@ $cleanContent
                 menu.add("PDF page").setOnMenuItemClickListener {
                     pdfPicker.launch(arrayOf("application/pdf")); true
                 }
-            } else if (!transcription) {
-                menu.add("Images: not supported by this model").isEnabled = false
             }
 
             val hasImage = selectedImageBytes != null
