@@ -69,6 +69,8 @@ class MainActivity : AppCompatActivity() {
 
         if (isDark && prefs.isAmoledModeEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_Oxproxion_Amoled, true)
+            // No translucent scrim behind the 3-button navigation bar: it would show as grey.
+            if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         }
 
         // Full-document render for WebView-based PDF printing (printButton)
