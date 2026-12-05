@@ -543,18 +543,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         previewImageView = view.findViewById(R.id.previewImageView)
         centerWatermarkIcon = view.findViewById(R.id.centerWatermarkIcon)
         removeAttachmentButton = view.findViewById(R.id.removeAttachmentButton)
-        // AMOLED: swap input/topbar backgrounds (drawables can't follow the theme overlay)
-        val effectiveDark = when (sharedPreferencesHelper.getThemeMode()) {
-            SharedPreferencesHelper.THEME_DARK  -> true
-            SharedPreferencesHelper.THEME_LIGHT -> false
-            else -> (resources.configuration.uiMode and
-                    Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        }
-        val amoledBg = effectiveDark && sharedPreferencesHelper.isAmoledModeEnabled()
-        for (bar in listOf(chatInputContainer, topBarLayout)) {
-            if (amoledBg) bar.setBackgroundColor(Color.BLACK)
-            else bar.setBackgroundResource(R.color.chat_chrome)
-        }
         textToSpeech = TextToSpeech(requireContext()) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -1347,7 +1335,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             Typeface.DEFAULT  // Fallback if any font load fails
         }
         chatEditText.typeface = typeface ?: Typeface.DEFAULT
-        modelNameTextView.typeface = typeface ?: Typeface.DEFAULT
         chatAdapter.updateFont(typeface)
         if (sharedPreferencesHelper.getKeepScreenOnPreference()) {
             requireActivity().window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -3896,7 +3883,6 @@ $cleanContent
                     }
                     // Apply to your static TextViews (add more as needed)
                     chatEditText.typeface = newTypeface
-                    modelNameTextView.typeface = newTypeface
                     chatAdapter.updateFont(newTypeface)
 
                     dialog.dismiss()
