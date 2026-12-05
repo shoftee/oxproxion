@@ -214,7 +214,8 @@
             android:layout_margin="16dp"
             android:contentDescription="Add Model"
             android:src="@drawable/ic_addmod"
-            app:backgroundTint="@color/chestnut"
+            app:backgroundTint="?attr/colorPrimary"
+            app:tint="?attr/colorOnPrimary"
             app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
