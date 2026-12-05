@@ -1,14 +1,11 @@
 package io.github.stardomains3.oxproxion
 
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import androidx.fragment.app.activityViewModels
 import android.view.View
 import androidx.appcompat.widget.SwitchCompat
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -45,30 +42,6 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
             val isEnabled = sharedPreferencesHelper.getAdvancedReasoningEnabled()
             advancedToggle.isChecked = isEnabled
 
-            val thumbTintSelector = ColorStateList(
-                arrayOf(
-                    intArrayOf(android.R.attr.state_checked),
-                    intArrayOf(-android.R.attr.state_checked)
-                ),
-                intArrayOf(
-                    "#000000".toColorInt(),  // Checked state color
-                    "#686868".toColorInt()   // Unchecked state color
-                )
-            )
-            val trackTintSelector = ColorStateList(
-                arrayOf(
-                    intArrayOf(android.R.attr.state_checked),
-                    intArrayOf(-android.R.attr.state_checked)
-                ),
-                intArrayOf(
-                    "#a0610a".toColorInt(),  // On state color
-                    "#000000".toColorInt()   // Off state color
-                )
-            )
-            advancedToggle.trackTintList = trackTintSelector
-            advancedToggle.thumbTintList = thumbTintSelector
-            advancedToggle.thumbTintMode = PorterDuff.Mode.SRC_ATOP
-            advancedToggle.trackTintMode = PorterDuff.Mode.SRC_ATOP
             advancedToggle.setOnCheckedChangeListener { _, isChecked ->
                 sharedPreferencesHelper.saveAdvancedReasoningEnabled(isChecked)
                 updateControlsEnabled(isChecked)
@@ -111,32 +84,6 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        val thumbTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#000000".toColorInt(),  // Checked state color
-                "#686868".toColorInt()   // Unchecked state color
-            )
-        )
-        val trackTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#a0610a".toColorInt(),  // On state color
-                "#000000".toColorInt()   // Off state color
-            )
-        )
-
-// Apply to your MaterialSwitch instance
-        includeSwitch.trackTintList = trackTintSelector
-        includeSwitch.thumbTintList = thumbTintSelector
-        includeSwitch.thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        includeSwitch.trackTintMode = PorterDuff.Mode.SRC_ATOP
 
         val maxTokens = sharedPreferencesHelper.getReasoningMaxTokens()
         effortGroup.isEnabled = maxTokens == null || maxTokens <= 0

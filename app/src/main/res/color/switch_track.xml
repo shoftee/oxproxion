@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch track: orange when on, a light grey (with the outline) when off. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="true" android:alpha="0.38" android:color="@color/your_orange_color" />
+    <item android:state_enabled="false" android:alpha="0.38" android:color="#E6E6E6" />
+    <item android:state_checked="true" android:color="@color/your_orange_color" />
+    <item android:color="#E6E6E6" />
+</selector>

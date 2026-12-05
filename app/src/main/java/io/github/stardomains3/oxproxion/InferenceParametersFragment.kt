@@ -1,11 +1,8 @@
 package io.github.stardomains3.oxproxion
 
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
-import androidx.core.graphics.toColorInt
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
@@ -108,17 +105,6 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
             }
         )
 
-        // Apply custom switch styling
-        listOf(
-            R.id.tempSwitch,
-            R.id.topPSwitch,
-            R.id.topKSwitch,
-            R.id.minPSwitch,
-            R.id.repPenaltySwitch,
-            R.id.presPenaltySwitch
-        ).forEach { id ->
-            view.findViewById<MaterialSwitch>(id)?.styleSwitch()
-        }
     }
 
     private fun setupParameter(
@@ -152,32 +138,4 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
         }
     }
 
-    // Copy of your exact switch style helper
-    private fun MaterialSwitch.styleSwitch() {
-        val thumbTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#000000".toColorInt(),  // Checked: Black thumb
-                "#686868".toColorInt()   // Unchecked: Gray thumb
-            )
-        )
-        val trackTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#a0610a".toColorInt(),  // Checked: Orange track
-                "#000000".toColorInt()   // Unchecked: Black track
-            )
-        )
-
-        trackTintList = trackTintSelector
-        thumbTintList = thumbTintSelector
-        thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        trackTintMode = PorterDuff.Mode.SRC_ATOP
-    }
 }

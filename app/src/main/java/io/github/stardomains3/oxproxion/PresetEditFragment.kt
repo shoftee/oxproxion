@@ -1,13 +1,10 @@
 package io.github.stardomains3.oxproxion
 
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.appbar.MaterialToolbar
@@ -80,48 +77,6 @@ class PresetEditFragment : Fragment() {
         // Setup click listeners
         saveBtn.setOnClickListener { save() }
         cancelBtn.setOnClickListener { parentFragmentManager.popBackStack() }
-        val thumbTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#000000".toColorInt(),  // Checked state color
-                "#686868".toColorInt()   // Unchecked state color
-            )
-        )
-        val trackTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#a0610a".toColorInt(),  // On state color
-                "#000000".toColorInt()   // Off state color
-            )
-        )
-
-        listOf(streamingSwitch, reasoningSwitch, conversationSwitch, toolsSwitch, webSearchSwitch).forEach { switch ->
-            switch.trackTintList = trackTintSelector
-            switch.thumbTintList = thumbTintSelector
-            switch.thumbTintMode = PorterDuff.Mode.SRC_ATOP
-            switch.trackTintMode = PorterDuff.Mode.SRC_ATOP
-        }
-
-      /*  streamingSwitch.trackTintList = trackTintSelector
-        streamingSwitch.thumbTintList = thumbTintSelector
-        streamingSwitch.thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        streamingSwitch.trackTintMode = PorterDuff.Mode.SRC_ATOP
-
-        reasoningSwitch.trackTintList = trackTintSelector
-        reasoningSwitch.thumbTintList = thumbTintSelector
-        reasoningSwitch.thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        reasoningSwitch.trackTintMode = PorterDuff.Mode.SRC_ATOP
-
-        conversationSwitch.trackTintList = trackTintSelector
-        conversationSwitch.thumbTintList = thumbTintSelector
-        conversationSwitch.thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        conversationSwitch.trackTintMode = PorterDuff.Mode.SRC_ATOP*/
     }
 
     private fun initViews(view: View) {

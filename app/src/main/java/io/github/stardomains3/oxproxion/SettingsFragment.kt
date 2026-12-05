@@ -1,13 +1,10 @@
 
 package io.github.stardomains3.oxproxion
 
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
@@ -284,59 +281,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 updatePttRowVisibility()   // ← ADD
             }
         }
-        // 🔥 STYLE ALL SWITCHES (your exact code → reusable)
-        listOf(
-            R.id.watermarkSttSwitch,
-            R.id.pushToTalkSwitch,   // ← ADD
-            R.id.scrollButtonsSwitch,
-            R.id.volumeScrollSwitch,
-            R.id.expandableInputSwitch,
-            R.id.scrollProgressSwitch,
-            R.id.keepScreenOnSwitch,
-            R.id.biometricsSwitch,
-            R.id.copyOropenSwitch,
-            R.id.extendedDockSwitch,
-            R.id.notificationsSwitch,
-            R.id.presetsExtendedSwitch,
-            R.id.copyOrdismissSwitch,
-            R.id.autoDisableWebSearchSwitch,
-            R.id.extendedTopBarSwitch,
-            R.id.autoBackSwitch,
-            R.id.openRouterTransformsSwitch,
-            R.id.showCitationsSwitch,
-            R.id.animateBarOnErrorSwitch
-        ).forEach { id ->
-            view.findViewById<MaterialSwitch>(id)?.styleSwitch()
-        }
     }
 
-    // 🔥 HELPER: Your exact switch style (call on each)
-    private fun MaterialSwitch.styleSwitch() {
-        val thumbTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#000000".toColorInt(),  // Checked: Black thumb
-                "#686868".toColorInt()   // Unchecked: Gray thumb
-            )
-        )
-        val trackTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#a0610a".toColorInt(),  // Checked: Orange track
-                "#000000".toColorInt()   // Unchecked: Black track
-            )
-        )
-
-        trackTintList = trackTintSelector
-        thumbTintList = thumbTintSelector
-        thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        trackTintMode = PorterDuff.Mode.SRC_ATOP
-    }
 }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch thumb: white on the orange track, grey when off. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="true" android:alpha="0.38" android:color="#FFFFFF" />
+    <item android:state_enabled="false" android:alpha="0.38" android:color="#686868" />
+    <item android:state_checked="true" android:color="#FFFFFF" />
+    <item android:color="#686868" />
+</selector>

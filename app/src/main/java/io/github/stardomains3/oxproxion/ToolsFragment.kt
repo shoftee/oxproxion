@@ -3,8 +3,6 @@ package io.github.stardomains3.oxproxion
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -16,7 +14,6 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import com.google.android.material.materialswitch.MaterialSwitch
 import androidx.core.net.toUri
@@ -128,7 +125,6 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
             val titleTv = row.findViewById<TextView>(R.id.text_tool_title)
             val descTv = row.findViewById<TextView>(R.id.text_tool_desc)
             val permissionWarning = row.findViewById<TextView>(R.id.text_permission_warning)
-            checkBox.styleSwitch()
             titleTv.text = item.displayName
             descTv.text = item.description
 
@@ -212,33 +208,6 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         return hasPermission
     }
 
-    private fun MaterialSwitch.styleSwitch() {
-        val thumbTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#000000".toColorInt(),
-                "#686868".toColorInt()
-            )
-        )
-        val trackTintSelector = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf(
-                "#a0610a".toColorInt(),
-                "#000000".toColorInt()
-            )
-        )
-
-        trackTintList = trackTintSelector
-        thumbTintList = thumbTintSelector
-        thumbTintMode = PorterDuff.Mode.SRC_ATOP
-        trackTintMode = PorterDuff.Mode.SRC_ATOP
-    }
     private fun showWebFetchEngineDialog() {
         val engines = listOf(
             "openrouter" to "OpenRouter (Direct HTTP fetch)",

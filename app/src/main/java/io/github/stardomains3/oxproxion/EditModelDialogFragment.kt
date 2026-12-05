@@ -1,11 +1,8 @@
 package io.github.stardomains3.oxproxion
 
 import android.app.Dialog
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
 import android.os.Bundle
 import android.widget.EditText
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -30,28 +27,6 @@ class EditModelDialogFragment : DialogFragment() {
         val switchTranscription = view.findViewById<MaterialSwitch>(R.id.switchTranscription)
         val switchIsFree        = view.findViewById<MaterialSwitch>(R.id.switchIsFree)
 
-        /* ----------  tint styling  ---------- */
-        val thumbTint = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf("#000000".toColorInt(), "#686868".toColorInt())
-        )
-        val trackTint = ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf(-android.R.attr.state_checked)
-            ),
-            intArrayOf("#a0610a".toColorInt(), "#000000".toColorInt())
-        )
-
-        listOf(switchVision, switchReason, switchLan, switchImage, switchTranscription, switchIsFree).forEach {
-            it.thumbTintList  = thumbTint
-            it.trackTintList  = trackTint
-            it.thumbTintMode  = PorterDuff.Mode.SRC_ATOP
-            it.trackTintMode  = PorterDuff.Mode.SRC_ATOP
-        }
 
         /* ----------  restore existing model  ---------- */
         existingModel = arguments?.let { args ->

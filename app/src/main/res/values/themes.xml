@@ -22,6 +22,13 @@
         <item name="android:windowLightNavigationBar">true</item>
 
         <item name="materialAlertDialogTheme">@style/CustomMaterialAlertDialogTheme</item>
+        <item name="materialSwitchStyle">@style/Widget.App.Switch</item>
+    </style>
+
+    <!-- Switch colours for every MaterialSwitch, via materialSwitchStyle; light/dark values in res/color(-night). -->
+    <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/switch_thumb</item>
+        <item name="trackTint">@color/switch_track</item>
     </style>
 
     <style name="Widget.App.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">

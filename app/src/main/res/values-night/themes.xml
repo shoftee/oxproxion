@@ -17,6 +17,7 @@
         <item name="android:windowLightNavigationBar">false</item>
 
         <item name="materialAlertDialogTheme">@style/CustomMaterialAlertDialogTheme</item>
+        <item name="materialSwitchStyle">@style/Widget.App.Switch</item>
     </style>
 
     <style name="Widget.App.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
