@@ -147,7 +147,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private fun updateBackCallback() {
         if (view == null) return
-        closeMenuOnBack.isEnabled = headerContainer.isVisible || isReadingMode || isInputExpanded
+        closeMenuOnBack.isEnabled = isReadingMode || isInputExpanded
     }
    companion object {
       // private const val READER_DIM_ALPHA = 0.35f
@@ -165,7 +165,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private var originalRvPaddingBottom = -1
 
-    private lateinit var fullReaderButton: MaterialButton
     // private var dimmingActive = false
     private lateinit var speechLauncher: ActivityResultLauncher<Intent>
     private lateinit var textToSpeech: TextToSpeech
@@ -179,7 +178,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var chatFrameView: FrameLayout
 
     private var currentSpeakingPosition = -1
-    private lateinit var settingsButton: MaterialButton
     private lateinit var homeButton: MaterialButton
     private var recordStartMs = 0L
     private lateinit var attachButton: MaterialButton
@@ -200,10 +198,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var btnIncreaseFont: MaterialButton
     private lateinit var btnDoneFont: MaterialButton
     private lateinit var genButton: MaterialButton
-    private lateinit var saveMarkdownFileButton: MaterialButton
-    private lateinit var saveEpubButton: MaterialButton
-    private lateinit var saveHtmlButton: MaterialButton
-    private lateinit var printButton: MaterialButton
     private var originalSendIcon: Drawable? = null
     private val viewModel: ChatViewModel by activityViewModels()
     private lateinit var modelNameTextView: TextView
@@ -219,21 +213,17 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var scrollToBottomButton: MaterialButton
 
     private lateinit var chatSettingsButton: MaterialButton
+    private lateinit var overflowButton: MaterialButton
     private lateinit var openSavedChatsButton: MaterialButton
-    private lateinit var copyChatButton: MaterialButton
-    private lateinit var buttonsRow2: LinearLayout
     private lateinit var chatInputContainer: LinearLayout
     private lateinit var expandedButtonContainer: LinearLayout
     private lateinit var tempCopyButton: MaterialButton
     private lateinit var leftButtonContainer: LinearLayout
     private lateinit var rightButtonContainer: LinearLayout
-    private lateinit var menuButton: MaterialButton
-    private lateinit var magicCorrectButton: MaterialButton
 
     private lateinit var backcopyButton: MaterialButton
     private lateinit var backButton: MaterialButton
     private lateinit var progressBar: View
-    private lateinit var pdfChatButton: MaterialButton
     private lateinit var topBarLayout: ConstraintLayout
     private var ttsAvailable = true
     private lateinit var dateFmt: SimpleDateFormat
@@ -241,7 +231,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var datetimeFmt: SimpleDateFormat
     private lateinit var humanFmt: SimpleDateFormat
 
-    private lateinit var buttonsContainer: LinearLayout
     private lateinit var chatAdapter: ChatAdapter
     private lateinit var markwon: Markwon
     private lateinit var pdfGenerator: PdfGenerator
@@ -251,8 +240,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var centerWatermarkIcon: ImageView
     private lateinit var removeAttachmentButton: ImageButton
 
-    private lateinit var headerContainer: LinearLayout
-    private var overlayView: View? = null
     private var tempCopyHideJob: Job? = null
     private lateinit var permissionLauncher: ActivityResultLauncher<String>
     private lateinit var cameraLauncher: ActivityResultLauncher<Intent>
@@ -480,7 +467,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
         // --- Initialize Views from fragment_chat.xml ---
-        pdfChatButton = view.findViewById(R.id.pdfChatButton)
         floatingTranscribeButton = view.findViewById(R.id.floatingTranscribeButton)
         chatInputRow = view.findViewById(R.id.chatInputRow)
         scrollToBottomButton = view.findViewById(R.id.scrollToBottomButton)
@@ -498,6 +484,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         fontSizeControlsContainer = view.findViewById(R.id.fontSizeControlsContainer)
         originalSendIcon = sendChatButton.icon
         chatSettingsButton = view.findViewById(R.id.chatSettingsButton)
+        overflowButton = view.findViewById(R.id.overflowButton)
+        overflowButton.setOnClickListener { showOverflowMenu() }
         chatSettingsButton.setOnClickListener {
             hideKeyboard()
             parentFragmentManager.beginTransaction()
@@ -507,12 +495,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 .commit()
         }
         openSavedChatsButton = view.findViewById(R.id.openSavedChatsButton)
-        copyChatButton = view.findViewById(R.id.copyChatButton)
-        saveMarkdownFileButton  = view.findViewById(R.id.saveMarkdownFileButton)
-        saveEpubButton  = view.findViewById(R.id.saveEpubButton)
-        saveHtmlButton  = view.findViewById(R.id.saveHtmlButton)
-        printButton =   view.findViewById(R.id.printButton)
-        buttonsRow2 = view.findViewById(R.id.buttonsRow2)
         chatInputContainer = view.findViewById(R.id.chatInputContainer)
         expandedButtonContainer = view.findViewById(R.id.expandedButtonContainer)
         tempCopyButton = view.findViewById(R.id.tempCopyButton)
@@ -520,9 +502,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         rightButtonContainer = view.findViewById(R.id.rightButtonContainer)
         //topConvoButton = view.findViewById(R.id.topConvoButton)
 
-        fullReaderButton = view.findViewById(R.id.fullReaderButton)
-        menuButton = view.findViewById(R.id.menuButton)
-        magicCorrectButton = view.findViewById(R.id.magicCorrectButton)
         backcopyButton = view.findViewById(R.id.backcopyButton)
         homeButton = view.findViewById(R.id.homeButton)
         backButton = view.findViewById(R.id.backButton)
@@ -530,14 +509,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         progressBar.pivotX = 0f
         chatFrameView = view.findViewById(R.id.chatFrameView)
         attachButton = view.findViewById(R.id.attachButton)
-        buttonsContainer = view.findViewById(R.id.buttonsContainer)
         modelNameTextView = view.findViewById(R.id.modelNameTextView)
         attachmentPreviewContainer = view.findViewById(R.id.attachmentPreviewContainer)
         previewImageView = view.findViewById(R.id.previewImageView)
         centerWatermarkIcon = view.findViewById(R.id.centerWatermarkIcon)
         removeAttachmentButton = view.findViewById(R.id.removeAttachmentButton)
-        headerContainer = view.findViewById(R.id.headerContainer)
-        settingsButton = view.findViewById(R.id.settingsButton)
         // AMOLED: swap input/topbar backgrounds (drawables can't follow the theme overlay)
         val effectiveDark = when (sharedPreferencesHelper.getThemeMode()) {
             SharedPreferencesHelper.THEME_DARK  -> true
@@ -549,18 +525,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         chatInputContainer.setBackgroundResource(
             if (amoledBg) R.drawable.bg_rounded_lin_blacker else R.drawable.bg_rounded_lin
         )
-        headerContainer.setBackgroundResource(
-            if (amoledBg) R.drawable.bg_rounded_frameamoled else R.drawable.bg_rounded_frame
-        )
-
-        if (amoledBg) {
-            // Sets the background to solid black
-            buttonsRow2.setBackgroundColor("#000000".toColorInt())
-        } else {
-            // Sets the background to your XML drawable resource
-            buttonsRow2.setBackgroundResource(R.drawable.bg_charcoal_rounded)
-        }
-        applyHeaderButtonStrokes(amoledBg)
         topBarLayout.setBackgroundResource(
             if (amoledBg) R.drawable.bg_rounded_lin_blacker else R.drawable.bg_rounded_lin
         )
@@ -677,15 +641,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         chatEditText.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (headerContainer.isVisible && count > 0) { // Hide on first character input (touch on key)
-                    hideMenu()
-                    // Optional: chatEditText.removeTextChangedListener(this) // Remove after first hide
-                }
             }
             override fun afterTextChanged(s: android.text.Editable?) {
                 updateButtonVisibility()
-                magicCorrectButton.isVisible = !s.isNullOrEmpty()
-                updateMenuRowVisibilities()
             }
         })
         pdfGenerator = PdfGenerator(requireContext())
@@ -697,37 +655,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         attachButton.setOnClickListener { showAttachMenu() }
         updateSystemMessageButtonState()
         updateInitialUI()
-        val rootView = view as FrameLayout
-        overlayView = View(requireContext()).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-            visibility = View.GONE
-            elevation = 9f   // above floatingTranscribeButton (8dp) so it dims too
-            setBackgroundColor(Color.argb(204, 0, 0, 0))   // same 0.8 black you had
-
-            setOnTouchListener { _, event ->
-                if (event.action != MotionEvent.ACTION_DOWN) return@setOnTouchListener false
-                if (!headerContainer.isVisible) return@setOnTouchListener false
-                val x = event.rawX
-                val y = event.rawY
-                when {
-                    // Inside the menu popup → pass through
-                    !isTouchOutsideHeader(x, y) -> false
-                    // NEW: on the menu button → pass through, let its own click
-                    // listener toggle the menu (prevents hide+show flash)
-                    isTouchOnMenuButton(x, y) -> false
-                    else -> {
-                        hideMenu()
-                        // Return false to pass the touch to the button underneath
-                        return@setOnTouchListener false
-                    }
-                }
-            }
-
-        }
-        rootView.addView(overlayView)
 
         viewModel.pendingToolApproval.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandled()?.let { pending ->
@@ -956,7 +883,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     scrollToBottomButton.visibility = if (canScrollDown) View.VISIBLE else View.INVISIBLE
                 }
             }
-            updateMenuRowVisibilities()
             // NEW: consume pending reader-mode request from notification
             if (pendingReaderMode) {
                 pendingReaderMode = false
@@ -1488,10 +1414,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         val rowParams = chatInputRow.layoutParams as LinearLayout.LayoutParams   // ← NEW
 
         val expandedOrder = listOf(
-            menuButton, attachButton, speechButton, clearButton,
+            attachButton, speechButton, clearButton,
             utilityButton, sendChatButton
         )
-        val leftCollapsed = listOf(menuButton, speechButton, clearButton, attachButton)
+        val leftCollapsed = listOf(speechButton, clearButton, attachButton)
         val rightCollapsed = listOf(sendChatButton, utilityButton)
 
         if (expanded) {
@@ -1623,7 +1549,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                         viewModel.truncateHistory(position)
                         chatEditText.setText(text)
                         chatEditText.setSelection(text.length)
-                        hideMenu()
                     //    chatEditText.requestFocus()
                         chatEditText.showKeyboard()
                     }
@@ -1662,7 +1587,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                             ForegroundService.updateNotificationStatusSilently(displayName, "Prompt resent. Awaiting Response.")
                         }*/
                         // UI polish: Hide menu, scroll to bottom (after resend starts)
-                        hideMenu()
                         // Scroll to the kept user message + new thinking
                         chatRecyclerView.post {
                             if (chatAdapter.itemCount > 0) {
@@ -1682,7 +1606,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     }
                     .setPositiveButton("Delete") { _, _ ->
                         viewModel.deleteMessageAt(position)
-                        hideMenu()
                         chatRecyclerView.post {
                             if (chatAdapter.itemCount > 0) {
                                 layoutManager.scrollToPosition(chatAdapter.itemCount - 1)
@@ -1956,7 +1879,6 @@ $cleanContent
                     //   viewModel.sendUserMessage(userContent, systemMessage.prompt) //#subpromptcode replaced
                     viewModel.sendUserMessage(userContent, substitutedSystemPrompt) //#subpromptcode
                   //  chatEditText.clearFocus()
-                    hideMenu()
                     selectedImageBytes = null
                     selectedImageMime = null
                     attachmentPreviewContainer.visibility = View.GONE
@@ -2110,86 +2032,6 @@ $cleanContent
             parentFragmentManager.showChatList()
         }
 
-        pdfChatButton.setOnClickListener {
-            val messages = viewModel.chatMessages.value ?: emptyList()
-
-            if (messages.isEmpty()) {
-                Toast.makeText(requireContext(), "No chat history to export", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            pdfChatButton.setIconResource(R.drawable.ic_check)
-            Handler(Looper.getMainLooper()).postDelayed({
-                hideMenu()
-                pdfChatButton.setIconResource(R.drawable.ic_pdfnew)
-            }, 500)
-
-            lifecycleScope.launch {
-                val modelIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-                val modelName = viewModel.getModelDisplayName(modelIdentifier)
-
-                val filePath = withContext(Dispatchers.IO) {
-                    try {
-                        val messages = viewModel.chatMessages.value ?: emptyList()
-                        val generatedImagesMap = mutableMapOf<Int, String>()
-                        messages.forEachIndexed { index, message ->
-                            if (message.role == "assistant" && !message.imageUri.isNullOrEmpty()) {
-                                generatedImagesMap[index] = message.imageUri
-                            }
-                        }
-                        when {
-                            generatedImagesMap.isNotEmpty() -> {
-                                pdfGenerator.generateStyledChatPdfWithGeneratedImages(requireContext(), messages, modelName, generatedImagesMap)
-                            }
-                            viewModel.hasImagesInChat() -> {
-                                pdfGenerator.generateStyledChatPdfWithImages(requireContext(), messages, modelName)
-                            }
-                            else -> {
-                                val markdownText = viewModel.getFormattedChatHistory()
-                                pdfGenerator.generateStyledChatPdf(requireContext(), markdownText, modelName)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-
-                withContext(Dispatchers.Main) {
-                    if (filePath != null) {
-                        val rootView = requireView()
-                        val context = rootView.context
-
-                        // Disable StrictMode check for file:// URI
-                        try {
-                            val m = StrictMode::class.java.getMethod("disableDeathOnFileUriExposure")
-                            m.invoke(null)
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
-
-                        // Define the target folder path (keeping 'oxproxion')
-                        val path = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
-
-                        // Create intent to view the folder
-                        val intent = Intent(Intent.ACTION_VIEW)
-                        intent.setDataAndType("file://${path.absolutePath}".toUri(), "resource/folder")
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-                        // Create the system chooser intent
-                        val chooserIntent = Intent.createChooser(intent, "Open Folder")
-
-                        // Show Snackbar with the action
-                        Snackbar.make(rootView, "PDF saved to Downloads", Snackbar.LENGTH_LONG)
-                            .setAction("Open Folder") {
-                                context.startActivity(chooserIntent)
-                            }
-                            .show()
-                    } else {
-                        Toast.makeText(requireContext(), "PDF Failed", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        }
         chatEditText.setOnReceiveContentListener(
             arrayOf("text/*")
         ) { view, payload ->
@@ -2203,31 +2045,7 @@ $cleanContent
             }
         }
 
-        copyChatButton.setOnLongClickListener {
-            val chatText = viewModel.getFormattedChatHistory()  // Raw Markdown
-            if (chatText.isNotBlank()) {
-                val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Chat History (Markdown)", chatText)
-                clipboard.setPrimaryClip(clip)
-                requireContext().toastCopied("Chat copied as Markdown!")
-                true  // Consume the long press
-            } else {
-                Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
-                true
-            }
-        }
 
-        copyChatButton.setOnClickListener {
-            val chatText = viewModel.getFormattedChatHistoryPlainText()  // Use the new plain-text function
-            if (chatText.isNotBlank()) {
-                val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Chat History", chatText)
-                clipboard.setPrimaryClip(clip)
-                requireContext().toastCopied("Chat Copied!")
-            } else {
-                Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
-            }
-        }
         backcopyButton.setOnClickListener {
             copyLatestMessage()
             backButton.visibility = View.GONE
@@ -2242,17 +2060,6 @@ $cleanContent
             updateHomeButtonVisibility()
             activity?.moveTaskToBack(true) ?: false
         }
-        printButton.setOnClickListener {
-            hideMenu()
-            lifecycleScope.launch {
-                val chatHtml = viewModel.getFormattedChatHistoryStyledHtml()
-                if (chatHtml.isNotBlank()) {
-                    printChatHtml(chatHtml)
-                } else {
-                    Toast.makeText(requireContext(), "Nothing to print", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
         homeButton.setOnClickListener {
             val homeIntent = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
@@ -2261,86 +2068,10 @@ $cleanContent
             startActivity(homeIntent)
         }
 
-        saveMarkdownFileButton.setOnClickListener {
-            hideMenu()
-            val chatText = viewModel.getFormattedChatHistoryMarkdownandPrint()
-            if (chatText.isNotBlank()) {
-                viewModel.saveMarkdownToDownloads(chatText)
-                // No need for local Toast - ViewModel handles UI event via _toolUiEvent
-            } else {
-                Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-            }
-        }
-        saveEpubButton.setOnClickListener {
-            hideMenu()
-            lifecycleScope.launch {
-                // Reuse your existing HTML generation logic
-                val innerHtml = viewModel.getFormattedChatHistoryEpubHtml()
 
-                if (innerHtml.isNotBlank()) {
-                    // Call the new ViewModel function
-                    viewModel.saveEpubToDownloads(innerHtml)
-                } else {
-                    Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        saveMarkdownFileButton.setOnLongClickListener {
-            hideMenu()
-            val chatText = viewModel.getFormattedChatHistoryTxt()
-            if (chatText.isNotBlank()) {
-                viewModel.saveTxtToDownloads(chatText)
-            } else {
-                Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-            }
-            true  // Required for onLongClickListener
-        }
-        saveHtmlButton.setOnClickListener {
-            hideMenu()
-            lifecycleScope.launch {
-                val innerHtml = viewModel.getFormattedChatHistoryStyledHtml()
-                if (innerHtml.isNotBlank()) {
-                    viewModel.saveHtmlToDownloads(innerHtml)
-                    // VM handles success Toast via _toolUiEvent
-                } else {
-                    Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
 
-        magicCorrectButton.setOnClickListener {
-            hideMenu()
-            correctInputText()
-        }
 
-        menuButton.setOnClickListener {
-            hideTempCopyButton()
-            if (headerContainer.isVisible) {
-                hideMenu()
-            } else {
-                hideKeyboard()
-                showMenu()
-            }
-        }
-        menuButton.setOnLongClickListener {
-            correctInputText()
-            true
-        }
 
-        fullReaderButton.setOnClickListener {
-            hideMenu()
-            toggleReadingMode()   // no focus position → full, non-dimmed reader mode
-        }
-
-        settingsButton.setOnClickListener {
-            hideKeyboard()
-            hideMenu()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, SettingsFragment())
-                .addToBackStack(null)
-                .commit()
-        }
         modelNameTextView.setOnLongClickListener {
             try {
                 val intent = Intent(Intent.ACTION_VIEW, "https://openrouter.ai/models".toUri())
@@ -2358,9 +2089,6 @@ $cleanContent
             val lastPos = chatAdapter.itemCount - 1
             if (lastPos >= 0) {
                 layoutManager.scrollToPositionWithOffset(lastPos, -12)
-            }
-            else{
-                showMenu()
             }
             true
         }
@@ -2498,27 +2226,6 @@ $cleanContent
     fun Context.hideKeyboard(view: View) {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.hideSoftInputFromWindow(view.windowToken, 0)
-    }
-    private fun isTouchOutsideHeader(x: Float, y: Float): Boolean {
-        val location = IntArray(2)
-        headerContainer.getLocationOnScreen(location)
-        val headerLeft = location[0].toFloat()
-        val headerTop = location[1].toFloat()
-        val headerRight = headerLeft + headerContainer.width
-        val headerBottom = headerTop + headerContainer.height
-
-        return x < headerLeft || x > headerRight || y < headerTop || y > headerBottom
-    }
-    private fun isTouchOnMenuButton(x: Float, y: Float): Boolean {
-        val location = IntArray(2)
-        menuButton.getLocationOnScreen(location)
-        val buttonLeft = location[0].toFloat()
-        val buttonTop = location[1].toFloat()
-        val buttonRight = buttonLeft + menuButton.width
-        val buttonBottom = buttonTop + menuButton.height
-
-        // Return true if the touch is INSIDE the button's bounds
-        return x >= buttonLeft && x <= buttonRight && y >= buttonTop && y <= buttonBottom
     }
     private fun updateInitialUI() {
         val isExtended = sharedPreferencesHelper.getExtPreference()
@@ -2847,28 +2554,197 @@ $cleanContent
         }
         return false // Event not handled by this fragment
     }
-    private fun showMenu() {
-        liftHeaderAboveDim()                    // menu popup above the dim layer
-        overlayView?.visibility = View.VISIBLE
-        headerContainer.visibility = View.VISIBLE
-        updateMenuRowVisibilities()
-        centerWatermarkIcon.animate().alpha(0f).setDuration(300).start()
-        updateBackCallback()
+
+
+
+    /** Whole-chat actions that are not settings: copy, export, print, plus app settings. */
+    private fun showOverflowMenu() {
+        hideKeyboard()
+        val hasMessages = !viewModel.chatMessages.value.isNullOrEmpty()
+        PopupMenu(requireContext(), overflowButton).apply {
+            fun item(title: String, enabled: Boolean = true, action: () -> Unit) {
+                menu.add(title).apply {
+                    isEnabled = enabled
+                    setOnMenuItemClickListener { action(); true }
+                }
+            }
+            item("Copy chat", hasMessages) { copyChat() }
+            item("Copy chat as Markdown", hasMessages) { copyChatAsMarkdown() }
+            item("Save as Markdown", hasMessages) { saveChatMarkdown() }
+            item("Save as text", hasMessages) { saveChatText() }
+            item("Save as HTML", hasMessages) { saveChatHtml() }
+            item("Save as EPUB", hasMessages) { saveChatEpub() }
+            item("Save as PDF", hasMessages) { exportChatPdf() }
+            item("Print", hasMessages) { printChat() }
+            item("Correct typed text", !chatEditText.text.isNullOrBlank()) { correctInputText() }
+            item("Settings") { openAppSettings() }
+        }.show()
     }
 
-    private fun hideMenu() {
-        overlayView?.visibility = View.GONE
-        headerContainer.visibility = View.GONE
-        returnHeaderToChatFrame()
-        updateBackCallback()
+    private fun exportChatPdf() {
+        val messages = viewModel.chatMessages.value ?: emptyList()
 
-        val hasMessages = !(viewModel.chatMessages.value.isNullOrEmpty())
-        if (!hasMessages) {
-            centerWatermarkIcon.visibility = View.VISIBLE
-            centerWatermarkIcon.animate().alpha(0.50f).setDuration(300).start()
+        if (messages.isEmpty()) {
+            Toast.makeText(requireContext(), "No chat history to export", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+
+        lifecycleScope.launch {
+            val modelIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
+            val modelName = viewModel.getModelDisplayName(modelIdentifier)
+
+            val filePath = withContext(Dispatchers.IO) {
+                try {
+                    val messages = viewModel.chatMessages.value ?: emptyList()
+                    val generatedImagesMap = mutableMapOf<Int, String>()
+                    messages.forEachIndexed { index, message ->
+                        if (message.role == "assistant" && !message.imageUri.isNullOrEmpty()) {
+                            generatedImagesMap[index] = message.imageUri
+                        }
+                    }
+                    when {
+                        generatedImagesMap.isNotEmpty() -> {
+                            pdfGenerator.generateStyledChatPdfWithGeneratedImages(requireContext(), messages, modelName, generatedImagesMap)
+                        }
+                        viewModel.hasImagesInChat() -> {
+                            pdfGenerator.generateStyledChatPdfWithImages(requireContext(), messages, modelName)
+                        }
+                        else -> {
+                            val markdownText = viewModel.getFormattedChatHistory()
+                            pdfGenerator.generateStyledChatPdf(requireContext(), markdownText, modelName)
+                        }
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+                if (filePath != null) {
+                    val rootView = requireView()
+                    val context = rootView.context
+
+                    // Disable StrictMode check for file:// URI
+                    try {
+                        val m = StrictMode::class.java.getMethod("disableDeathOnFileUriExposure")
+                        m.invoke(null)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+
+                    // Define the target folder path (keeping 'oxproxion')
+                    val path = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
+
+                    // Create intent to view the folder
+                    val intent = Intent(Intent.ACTION_VIEW)
+                    intent.setDataAndType("file://${path.absolutePath}".toUri(), "resource/folder")
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+                    // Create the system chooser intent
+                    val chooserIntent = Intent.createChooser(intent, "Open Folder")
+
+                    // Show Snackbar with the action
+                    Snackbar.make(rootView, "PDF saved to Downloads", Snackbar.LENGTH_LONG)
+                        .setAction("Open Folder") {
+                            context.startActivity(chooserIntent)
+                        }
+                        .show()
+                } else {
+                    Toast.makeText(requireContext(), "PDF Failed", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
+    private fun copyChatAsMarkdown() {
+        val chatText = viewModel.getFormattedChatHistory()  // Raw Markdown
+        if (chatText.isNotBlank()) {
+            val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = ClipData.newPlainText("Chat History (Markdown)", chatText)
+            clipboard.setPrimaryClip(clip)
+            requireContext().toastCopied("Chat copied as Markdown!")
+        } else {
+            Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun copyChat() {
+        val chatText = viewModel.getFormattedChatHistoryPlainText()  // Use the new plain-text function
+        if (chatText.isNotBlank()) {
+            val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = ClipData.newPlainText("Chat History", chatText)
+            clipboard.setPrimaryClip(clip)
+            requireContext().toastCopied("Chat Copied!")
+        } else {
+            Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun printChat() {
+        lifecycleScope.launch {
+            val chatHtml = viewModel.getFormattedChatHistoryStyledHtml()
+            if (chatHtml.isNotBlank()) {
+                printChatHtml(chatHtml)
+            } else {
+                Toast.makeText(requireContext(), "Nothing to print", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun saveChatMarkdown() {
+        val chatText = viewModel.getFormattedChatHistoryMarkdownandPrint()
+        if (chatText.isNotBlank()) {
+            viewModel.saveMarkdownToDownloads(chatText)
+            // No need for local Toast - ViewModel handles UI event via _toolUiEvent
+        } else {
+            Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun saveChatEpub() {
+        lifecycleScope.launch {
+            // Reuse your existing HTML generation logic
+            val innerHtml = viewModel.getFormattedChatHistoryEpubHtml()
+
+            if (innerHtml.isNotBlank()) {
+                // Call the new ViewModel function
+                viewModel.saveEpubToDownloads(innerHtml)
+            } else {
+                Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun saveChatText() {
+        val chatText = viewModel.getFormattedChatHistoryTxt()
+        if (chatText.isNotBlank()) {
+            viewModel.saveTxtToDownloads(chatText)
+        } else {
+            Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun saveChatHtml() {
+        lifecycleScope.launch {
+            val innerHtml = viewModel.getFormattedChatHistoryStyledHtml()
+            if (innerHtml.isNotBlank()) {
+                viewModel.saveHtmlToDownloads(innerHtml)
+                // VM handles success Toast via _toolUiEvent
+            } else {
+                Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun openAppSettings() {
+        hideKeyboard()
+        parentFragmentManager.beginTransaction()
+            .hide(this)
+            .add(R.id.fragment_container, SettingsFragment())
+            .addToBackStack(null)
+            .commit()
+    }
 
     private fun applyPttRestIconSize() {
         pttButton.post {
@@ -2886,7 +2762,6 @@ $cleanContent
             viewModel.activeChatApiKey.isBlank() ->
                 Toast.makeText(requireContext(), "API Key is not set.", Toast.LENGTH_SHORT).show()
             else -> {
-                magicCorrectButton.isSelected = true
                 lifecycleScope.launch {
                     val corrected = viewModel.correctText(inputText)
                     if (!corrected.isNullOrBlank()) {
@@ -2895,7 +2770,6 @@ $cleanContent
                     } else {
                         Toast.makeText(requireContext(), "Correction failed", Toast.LENGTH_SHORT).show()
                     }
-                    magicCorrectButton.isSelected = false
                 }
             }
         }
@@ -3311,10 +3185,6 @@ $cleanContent
 
         }
         chatEditText.clearFocus()
-        if (headerContainer.isVisible) {
-            hideMenu()
-            return true
-        }
         updateBackCallback()
         return false
     }
@@ -3793,7 +3663,6 @@ $cleanContent
             if (isReadingMode && sharedPreferencesHelper.getPreferFullscreenChat()) View.VISIBLE else View.GONE
         topBarLayout.visibility = if (isReadingMode) View.GONE else View.VISIBLE
         chatInputContainer.visibility = if (isReadingMode) View.GONE else View.VISIBLE
-        hideMenu()
 
         val window = requireActivity().window
         val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -3880,7 +3749,6 @@ $cleanContent
     /** The quick toggles that lived here are in Chat Settings now; only the Home button is left. */
     private fun updateExtendedTopBarVisibility(extendedEnabled: Boolean) {
         homeButton.visibility = if (extendedEnabled) View.VISIBLE else View.GONE
-        updateMenuRowVisibilities()
     }
     private fun updateHomeButtonVisibility() {
         val extendedEnabled = sharedPreferencesHelper.getExtendedTopBarEnabled()
@@ -3991,61 +3859,8 @@ $cleanContent
         backButton.visibility = View.VISIBLE
         backcopyButton.visibility = View.VISIBLE
     }
-    private fun updateMenuRowVisibilities() {
-        val root = view ?: return
-        val hasMessages = !viewModel.chatMessages.value.isNullOrEmpty()
 
-        val row1   = root.findViewById<LinearLayout>(R.id.buttonsRow1)
-        val row3   = root.findViewById<LinearLayout>(R.id.buttonsRow3)
-        val row2   = root.findViewById<LinearLayout>(R.id.buttonsRow2)
 
-        val density = resources.displayMetrics.density
-        val rowGap  = (12 * density).toInt()
-        val btnGap  = (14 * density).toInt()
-
-        // 1) Chat-content gated items — OWNED here, so they can't go stale
-        fullReaderButton.isVisible = hasMessages
-        row2?.isVisible = hasMessages
-
-        // 2) Content rows: derive visibility from children (safe for row1/row3/aux only)
-        for (row in listOfNotNull(row1, row3)) {
-            row.isVisible = hasVisibleChild(row)
-        }
-
-        // 3) Vertical spacing — kills the "0-height VISIBLE row keeps its 12dp margin" ghost
-        var firstSeen = false
-        for (row in listOfNotNull(row1, row3, row2)) {
-            if (!row.isVisible) continue   // GONE rows contribute nothing
-            val lp = row.layoutParams as? LinearLayout.LayoutParams ?: continue
-            val wantTop = if (firstSeen) rowGap else 0
-            if (lp.topMargin != wantTop) {
-                lp.topMargin = wantTop
-                row.layoutParams = lp
-            }
-            firstSeen = true
-            normalizeRowMargins(row, btnGap)
-        }
-    }
-
-    private fun hasVisibleChild(row: LinearLayout): Boolean {
-        for (i in 0 until row.childCount) if (row.getChildAt(i).isVisible) return true
-        return false
-    }
-
-    // Gap *between* buttons, never after the last one (keeps wrap_content rows optically centered)
-    private fun normalizeRowMargins(row: LinearLayout, btnGap: Int) {
-        var lastVisible = -1
-        for (i in 0 until row.childCount) if (row.getChildAt(i).isVisible) lastVisible = i
-        for (i in 0 until row.childCount) {
-            val child = row.getChildAt(i)
-            val lp = child.layoutParams as? LinearLayout.LayoutParams ?: continue
-            val want = if (i == lastVisible) 0 else btnGap
-            if (lp.marginEnd != want) {
-                lp.marginEnd = want
-                child.layoutParams = lp
-            }
-        }
-    }
 
 
 
@@ -4362,11 +4177,9 @@ $cleanContent
             .show()
     }
     private fun showFontSizeControls() {
-        hideMenu()
         fontSizeControlsContainer.visibility = View.VISIBLE
     }
     private fun showFontPickerDialog() {
-        hideMenu()
 
         // Define font options (display name, font res ID or null for system default, style res ID)
         val fontOptions = listOf(
@@ -4715,57 +4528,13 @@ $cleanContent
             loadDataWithBaseURL(null, fullHtml, "text/html", "UTF-8", null)
         }
     }
-    private fun liftHeaderAboveDim() {
-        val root = view as? FrameLayout ?: return
-        if (headerContainer.parent === root) return
-        (headerContainer.parent as? ViewGroup)?.removeView(headerContainer)
-        root.addView(headerContainer, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER
-        ))
-        headerContainer.elevation = 10f   // above the dim overlay (9f)
-    }
 
-    private fun returnHeaderToChatFrame() {
-        val frame = chatFrameView as? FrameLayout ?: return
-        if (headerContainer.parent === frame) return
-        (headerContainer.parent as? ViewGroup)?.removeView(headerContainer)
-        frame.addView(headerContainer, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER
-        ))
-        headerContainer.elevation = 0f
-    }
 
     private fun isTouchInside(v: View, x: Float, y: Float): Boolean {
         val loc = IntArray(2)
         v.getLocationOnScreen(loc)
         return x >= loc[0] && x <= loc[0] + v.width &&
                 y >= loc[1] && y <= loc[1] + v.height
-    }
-    // AMOLED: outline all header buttons; otherwise only the chat-memory button
-    private fun applyHeaderButtonStrokes(amoled: Boolean) {
-        val chestnut = ContextCompat.getColor(requireContext(), R.color.chestnut)
-        val strokePx = (1 * resources.displayMetrics.density).toInt()  // 1dp
-
-        fun walk(view: View) {
-            when (view) {
-                is MaterialButton -> {
-                    if (amoled) {
-                        view.strokeColor = ColorStateList.valueOf(chestnut)
-                        view.strokeWidth = strokePx
-                    } else {
-                        view.strokeWidth = 0
-                    }
-                }
-                is ViewGroup -> {
-                    for (i in 0 until view.childCount) walk(view.getChildAt(i))
-                }
-            }
-        }
-        walk(headerContainer)
     }
     private fun buildMarkwon(): Markwon {
 

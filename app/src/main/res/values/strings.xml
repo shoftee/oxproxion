@@ -13,6 +13,7 @@
     <string name="cd_attach_file">Attach file</string>
     <string name="cd_image_aspect_ratio">Image aspect ratio</string>
     <string name="cd_attach_image">Attach image</string>
+    <string name="cd_more">More actions</string>
     <string name="cd_chat_settings">Chat settings</string>
     <string name="cd_go_home">Go to home screen</string>
     <string name="cd_reasoning">Reasoning</string>
