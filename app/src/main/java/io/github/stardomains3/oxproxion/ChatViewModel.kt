@@ -5141,18 +5141,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         //    Log.e("ChatViewModel", "Error metadata: $meta")
         }
 
-        // Update the UI with the detailed message (similar to handleError)
-        val errorMessage = FlexibleMessage(role = "assistant", content = JsonPrimitive(detailedMsg))
-        updateMessages { list ->
-            if (thinkingMessage != null) {
-               // val index = list.indexOf(thinkingMessage)
-                val index = indexOfMessage(list, thinkingMessage)
-
-                if (index != -1) list[index] = errorMessage
-            } else {
-                list.add(errorMessage)
-            }
-        }
+        reportChatError(detailedMsg, thinkingMessage)
         if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
             val apiIdentifier = activeChatModel.value ?: "Unknown Model"
             val displayName = getModelDisplayName(apiIdentifier)
@@ -5173,18 +5162,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     } catch (parseError: Exception) {
                         // Keep the default error text
                     }
-                    // Update the UI with the final error message
-                    val finalErrorMessage = FlexibleMessage(role = "assistant", content = JsonPrimitive(errorText))
-                    updateMessages { list ->
-                        if (thinkingMessage != null) {
-                           // val index = list.indexOf(thinkingMessage)
-                            val index = indexOfMessage(list, thinkingMessage)
-
-                            if (index != -1) list[index] = finalErrorMessage
-                        } else {
-                            list.add(finalErrorMessage)
-                        }
-                    }
+                    // Replace the provisional text with what the server actually said.
+                    reportChatError(errorText, thinkingMessage)
                 }
                 errorText // Return initial message for immediate display
             }
@@ -5211,19 +5190,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     } catch (parseError: Exception) {
                         // Keep the default error text
                     }
-                    // Update the UI with the final error message
-                    val finalErrorMessage = FlexibleMessage(role = "assistant", content = JsonPrimitive(errorText))
-                    updateMessages { list ->
-                        if (thinkingMessage != null) {
-                          //  val index = list.indexOf(thinkingMessage)
-                            val index = indexOfMessage(list, thinkingMessage)
-
-
-                            if (index != -1) list[index] = finalErrorMessage
-                        } else {
-                            list.add(finalErrorMessage)
-                        }
-                    }
+                    // Replace the provisional text with what the server actually said.
+                    reportChatError(errorText, thinkingMessage)
                 }
                 errorText // Return initial message for immediate display
             }
@@ -5237,21 +5205,41 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             """.trimIndent()
         }
 
-        // For non-suspend errors, update immediately
-        if (e !is ClientRequestException && e !is ServerResponseException) {
-            val errorMessage = FlexibleMessage(role = "assistant", content = JsonPrimitive(errorMsg))
-            updateMessages { list ->
-                if (thinkingMessage != null) {
-                  //  val index = list.indexOf(thinkingMessage)
-                    val index = indexOfMessage(list, thinkingMessage)
+        reportChatError(errorMsg, thinkingMessage)
+    }
 
-                    if (index != -1) list[index] = errorMessage
-                } else {
-                    list.add(errorMessage)
-                }
+    // ---- Request errors are shown above the input, not stored as chat messages ----
+
+    private val _chatError = MutableLiveData<String?>(null)
+    /** The error of the last failed request, until it is dismissed or another request starts. */
+    val chatError: LiveData<String?> = _chatError
+
+    fun clearChatError() {
+        if (_chatError.value != null) _chatError.value = null
+    }
+
+    /**
+     * A request failed: drop its "working..." placeholder and surface the error. It is not
+     * added to the conversation, so it is neither saved with the chat nor sent back to the
+     * model as if the assistant had said it.
+     */
+    private fun reportChatError(text: String, thinkingMessage: FlexibleMessage?) {
+        val message = text.lineSequence()
+            .map { it.trim().removePrefix("**Error:**").trim() }
+            .filter { it.isNotEmpty() && it != "---" }
+            .joinToString("\n")
+        updateMessages { list ->
+            if (thinkingMessage != null) {
+                val index = indexOfMessage(list, thinkingMessage)
+                if (index != -1) list.removeAt(index)
             }
         }
+        _chatError.value = message.ifBlank { "Something went wrong." }
     }
+
+    /** Index of the last user message, for retrying after an error; null if there is none. */
+    fun lastUserMessageIndex(): Int? =
+        _chatMessages.value?.indexOfLast { it.role == "user" }?.takeIf { it >= 0 }
 
     /**
      * Identity-based lookup. FlexibleMessage is a data class, so indexOf() matches by
@@ -5342,6 +5330,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         chatGeneration++
         persistedMessages = null
         persistedSettings = null
+        clearChatError()
     }
 
     /** The list deleted a chat; if it is the open one, drop it instead of saving it back. */

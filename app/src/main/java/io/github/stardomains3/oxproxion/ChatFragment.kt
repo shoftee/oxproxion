@@ -894,7 +894,36 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
+        // A failed request is shown in a banner above the input instead of as a chat message.
+        val errorBanner = view.findViewById<View>(R.id.chatErrorBanner)
+        val errorText = view.findViewById<TextView>(R.id.chatErrorText)
+        viewModel.chatError.observe(viewLifecycleOwner) { error ->
+            errorBanner.visibility = if (error == null) View.GONE else View.VISIBLE
+            errorText.text = error
+            // Nothing to retry if the failed turn's message is gone.
+            view.findViewById<View>(R.id.chatErrorRetry).visibility =
+                if (viewModel.lastUserMessageIndex() == null) View.GONE else View.VISIBLE
+        }
+        errorText.setOnClickListener {
+            // The banner shows three lines; server errors can be longer.
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Error")
+                .setMessage(viewModel.chatError.value)
+                .setPositiveButton("Close", null)
+                .show()
+        }
+        view.findViewById<View>(R.id.chatErrorDismiss).setOnClickListener { viewModel.clearChatError() }
+        view.findViewById<View>(R.id.chatErrorRetry).setOnClickListener {
+            val index = viewModel.lastUserMessageIndex() ?: return@setOnClickListener
+            viewModel.clearChatError()
+            viewModel.truncateHistory(index + 1)
+            val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt
+                .trim().takeIf { it.isNotBlank() }
+            viewModel.resendExistingPrompt(index, systemMessage)
+        }
+
         viewModel.isAwaitingResponse.observe(viewLifecycleOwner) { isAwaiting ->
+            if (isAwaiting) viewModel.clearChatError()   // a new attempt supersedes the old error
             if (isAwaiting) {
             }
             // If the request chain died (stop button, timeout) while the

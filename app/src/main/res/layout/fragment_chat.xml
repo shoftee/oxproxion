@@ -430,6 +430,49 @@
             android:paddingBottom="6dp"
             android:background="@color/chat_chrome">
 
+            <!-- A failed request is reported here, not as a message in the conversation. -->
+            <LinearLayout
+                android:id="@+id/chatErrorBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_error_banner"
+                android:paddingStart="16dp"
+                android:paddingEnd="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/chatErrorText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingVertical="12dp"
+                    android:maxLines="3"
+                    android:ellipsize="end"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnErrorContainer" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/chatErrorRetry"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Retry"
+                    android:textColor="?attr/colorOnErrorContainer" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/chatErrorDismiss"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="Dismiss error"
+                    android:tooltipText="Dismiss error"
+                    app:icon="@drawable/ic_close"
+                    app:iconTint="?attr/colorOnErrorContainer" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/inputFieldBox"
                 android:layout_width="match_parent"
