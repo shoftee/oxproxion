@@ -6,91 +6,84 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="?attr/colorSurface"
-    android:padding="16dp"
-    tools:context=".InferenceParametersFragment">
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="Inference Parameters"
-        app:titleTextColor="?android:attr/textColorPrimary"
-        android:background="?attr/colorSurface"
-        app:navigationIconTint="?attr/colorOnSurfaceVariant"
-        app:navigationIcon="@drawable/is_backarrow" />
+        style="@style/Settings.Toolbar"
+        app:title="Inference Parameters" />
 
     <ScrollView
         android:id="@+id/inferenceScrollView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="8dp">
-            <!-- Max Tokens -->
+            android:orientation="vertical">
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="16dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Max Tokens"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Max Tokens" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/maxTokensSwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/maxTokensInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 12000 (0 = provider default)"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 12000 (0 = provider default)">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/maxTokensEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
-            <!-- Temperature -->
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="16dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Temperature"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Temperature" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/tempSwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tempInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 1.0"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 1.0">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/tempEdit"
                     android:layout_width="match_parent"
@@ -98,34 +91,32 @@
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Top P -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Top P"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Top P" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/topPSwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/topPInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 1.0"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 1.0">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/topPEdit"
                     android:layout_width="match_parent"
@@ -133,34 +124,32 @@
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Top K -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Top K"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Top K" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/topKSwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/topKInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 40"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 40">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/topKEdit"
                     android:layout_width="match_parent"
@@ -168,34 +157,32 @@
                     android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Min P -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Min P"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Min P" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/minPSwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/minPInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 0.0"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 0.0">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/minPEdit"
                     android:layout_width="match_parent"
@@ -203,34 +190,32 @@
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Repetition Penalty -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Repetition Penalty"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Repetition Penalty" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/repPenaltySwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/repPenaltyInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 1.0"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 1.0">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/repPenaltyEdit"
                     android:layout_width="match_parent"
@@ -238,41 +223,38 @@
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Presence Penalty -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Presence Penalty"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Presence Penalty" />
+                </LinearLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/presPenaltySwitch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:useMaterialThemeColors="true" />
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
             </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/presPenaltyInputLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="e.g., 0.0"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="e.g., 0.0">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/presPenaltyEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
-
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

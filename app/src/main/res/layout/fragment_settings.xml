@@ -43,6 +43,8 @@
                         style="@style/Settings.Summary"
                         android:text="LAN, API keys, timeout, credits" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -64,6 +66,8 @@
                         style="@style/Settings.Summary"
                         android:text="Inference, memory, prompts, tools" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -85,6 +89,8 @@
                         style="@style/Settings.Summary"
                         android:text="Speech-to-text model &amp; provider" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -106,6 +112,8 @@
                         style="@style/Settings.Summary"
                         android:text="Streaming, bars, docks, scrolling" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -127,6 +135,8 @@
                         style="@style/Settings.Summary"
                         android:text="Theme mode, fullscreen, screen on" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -148,6 +158,8 @@
                         style="@style/Settings.Summary"
                         android:text="Notification toggles &amp; buttons" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -169,6 +181,8 @@
                         style="@style/Settings.Summary"
                         android:text="Biometric lock" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -190,6 +204,8 @@
                         style="@style/Settings.Summary"
                         android:text="Grant, fix &amp; troubleshoot access" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout
@@ -211,6 +227,8 @@
                         style="@style/Settings.Summary"
                         android:text="Help screen &amp; info" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

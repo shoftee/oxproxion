@@ -64,6 +64,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
         // 👇 NEW: Ensure the oxproxion folder exists when fragment opens
@@ -205,6 +206,8 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
 
             container.addView(row)
         }
+        // Switches start in their saved state instead of animating into it.
+        container.jumpDrawablesToCurrentState()
     }
 
     // 👇 UPDATED: Oxproxion-specific folder permission check
