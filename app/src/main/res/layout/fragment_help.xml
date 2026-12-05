@@ -18,6 +18,7 @@
         app:navigationIcon="@drawable/is_backarrow" />
 
     <ScrollView
+        android:id="@+id/helpScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:padding="16dp"> <!-- Added padding so text doesn't touch edges -->

@@ -17,6 +17,7 @@
         app:navigationIcon="@drawable/is_backarrow" />
 
     <ScrollView
+        android:id="@+id/toolsScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
