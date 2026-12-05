@@ -190,8 +190,7 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         // We're now one level deeper (settings → Network), so pop TWICE:
         // Network → Settings → Chat.
         creditsButton.setOnClickListener {
-            parentFragmentManager.popBackStack() // Network → Settings
-            parentFragmentManager.popBackStack() // Settings → Chat
+            parentFragmentManager.openChat() // the balance is reported in the chat
             viewModel.checkRemainingCredits()
         }
         childFragmentManager.setFragmentResultListener(

@@ -224,8 +224,8 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             ChatFragment.UI_REQUEST_KEY,
             Bundle().apply { putString("action", action) }
         )
-        parentFragmentManager.popBackStack() // Display → Settings
-        parentFragmentManager.popBackStack() // Settings → Chat
+        // Settings can be opened from the chat or from the chat list; either way end up in the chat.
+        parentFragmentManager.openChat()
     }
     /** Each colour row shows its value (hex and swatch) and offers Reset only when customised. */
     private fun updateColorRows() {

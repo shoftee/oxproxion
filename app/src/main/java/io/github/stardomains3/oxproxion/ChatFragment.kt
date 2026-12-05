@@ -2293,14 +2293,6 @@ $cleanContent
         btnDoneFont.setOnClickListener {
             fontSizeControlsContainer.visibility = View.GONE
         }
-        saveChatButton.setOnClickListener {
-            if (viewModel.chatMessages.value.isNullOrEmpty()) {
-                return@setOnClickListener
-            }
-            else {
-                showSaveChatDialogWithResultApi()
-            }
-        }
         topWebSearchButton.setOnLongClickListener {
             showWebSearchEngineDialog()
             true
@@ -2317,14 +2309,10 @@ $cleanContent
             return@setOnLongClickListener true
         }
 
+        // Up: back to the chat list (the chat itself is saved automatically).
         openSavedChatsButton.setOnClickListener {
             hideKeyboard()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, SavedChatsFragment())
-                .addToBackStack(null)
-                .commit()
-
+            parentFragmentManager.showChatList()
         }
 
         pdfChatButton.setOnClickListener {
@@ -3259,32 +3247,6 @@ $cleanContent
             scrollToBottomButton.visibility = if (canScrollDown) View.VISIBLE else View.INVISIBLE
         }
     }
-    private fun showSaveChatDialogWithResultApi() {
-        val dialog = SaveChatDialogFragment()
-        childFragmentManager.setFragmentResultListener(SaveChatDialogFragment.REQUEST_KEY, viewLifecycleOwner) { key, bundle ->
-            if (key == SaveChatDialogFragment.REQUEST_KEY) {
-                val title = bundle.getString(SaveChatDialogFragment.BUNDLE_KEY_TITLE)
-                if (!title.isNullOrBlank()) {
-                    // UPDATED: Extract saveAsNew and pass to ViewModel
-                    val saveAsNew = bundle.getBoolean("save_as_new", false)
-                    viewModel.saveCurrentChat(title, saveAsNew)
-
-                    // Optional: Feedback
-                   // val sessionId = bundle.getLong("session_id", -1L)  // Still available for toasts if needed
-                    if (saveAsNew) {
-                        // e.g., Toast.makeText(context, "Chat saved as new!", Toast.LENGTH_SHORT).show()
-                    } else {
-                        // e.g., Toast.makeText(context, "Chat updated!", Toast.LENGTH_SHORT).show()
-                    }
-                    // buttonsContainer.visibility = View.GONE
-                    // modelNameTextView.isVisible = false
-                }
-            }
-        }
-
-        dialog.show(childFragmentManager, SaveChatDialogFragment.TAG)
-    }
-
     private fun formatModelName(modelString: String): String {
         return modelString.substringAfterLast("/")
             .substringBefore("@")

@@ -194,23 +194,25 @@ class MainActivity : AppCompatActivity() {
             prefs.setMigratedMaverick()
         }
 
-        if (supportFragmentManager.findFragmentById(R.id.fragment_container) == null) {
-            val chatFragment = ChatFragment().apply {
-                arguments = Bundle().apply {
-                    if (intent?.action == Intent.ACTION_SEND && "text/plain" == intent.type) {
-                        putString("shared_text", intent.getStringExtra(Intent.EXTRA_TEXT))
-                    }
-                    if (intent?.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)) {
-                        putBoolean("start_stt_on_launch", true)
-                    }
-                }
-            }
+        if (supportFragmentManager.findFragmentByTag(ChatNavigation.TAG_CHAT_LIST) == null) {
+            // The chat list is the root screen. On launch the last chat is reopened on top
+            // of it (the view model restores its messages), so Back leads to the list.
             supportFragmentManager.beginTransaction()
-                .add(R.id.fragment_container, chatFragment, "ChatFragment")
+                .add(R.id.fragment_container, SavedChatsFragment(), ChatNavigation.TAG_CHAT_LIST)
                 .commitNow()
+            supportFragmentManager.openChat(Bundle().apply {
+                putBoolean(ChatNavigation.ARG_COLD_START, true)
+                if (intent?.action == Intent.ACTION_SEND && "text/plain" == intent.type) {
+                    putString("shared_text", intent.getStringExtra(Intent.EXTRA_TEXT))
+                }
+                if (intent?.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)) {
+                    putBoolean("start_stt_on_launch", true)
+                }
+            })
+            supportFragmentManager.executePendingTransactions()
 
             if (intent?.getBooleanExtra("open_reader_mode", false) == true) {
-                chatFragment.enterReaderModeFromNotification()
+                chatFragment()?.enterReaderModeFromNotification()
             }
         }
 
@@ -275,8 +277,20 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        // Everything an incoming intent can ask for happens in the chat; if the user is on
+        // the chat list (or in settings), bring the chat back first.
+        val targetsChat = intent.getBooleanExtra("from_notification", false) ||
+                intent.getBooleanExtra("apply_preset", false) ||
+                intent.getBooleanExtra("autosend", false) ||
+                intent.getBooleanExtra("input_only", false) ||
+                intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
+        if (targetsChat) {
+            supportFragmentManager.openChat()
+            supportFragmentManager.executePendingTransactions()
+        }
+
         if (intent.getBooleanExtra("from_notification", false)) {
-            val chatFragment = supportFragmentManager.findFragmentById(R.id.fragment_container) as? ChatFragment
+            val chatFragment = chatFragment()
             if (intent.getBooleanExtra("open_reader_mode", false)) {
                 chatFragment?.enterReaderModeFromNotification()
             } else {
@@ -316,10 +330,12 @@ class MainActivity : AppCompatActivity() {
                 PresetManager.applyPreset(this, assistVm, digitalAssistantPreset)
                 assistVm.signalPresetApplied()
             }
-            val fragment = supportFragmentManager.findFragmentById(R.id.fragment_container) as? ChatFragment
-            fragment?.startSpeechRecognitionSafely()
+            chatFragment()?.startSpeechRecognitionSafely()
         }
     }
+
+    private fun chatFragment(): ChatFragment? =
+        supportFragmentManager.findFragmentByTag(ChatNavigation.TAG_CHAT) as? ChatFragment
 
     private fun findDigitalAssistantPreset(): Preset? {
         val repository = PresetRepository(this)

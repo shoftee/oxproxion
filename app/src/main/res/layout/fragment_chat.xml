@@ -27,7 +27,7 @@
                 android:contentDescription="@string/cd_saved_chats"
                 android:tooltipText="@string/cd_saved_chats"
                 style="@style/Widget.Material3.Button.IconButton"
-                app:icon="@drawable/ic_schats"
+                app:icon="@drawable/is_backarrow"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 app:iconGravity="textStart"
@@ -175,6 +175,7 @@
             <!-- Right Column -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/saveChatButton"
+                android:visibility="gone"
                 android:contentDescription="@string/cd_save_chat"
                 android:tooltipText="@string/cd_save_chat"
                 style="@style/Widget.Material3.Button.IconButton"

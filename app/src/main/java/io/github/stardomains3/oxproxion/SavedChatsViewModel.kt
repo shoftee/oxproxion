@@ -25,6 +25,12 @@ class SavedChatsViewModel(application: Application) : AndroidViewModel(applicati
         repository.deleteSession(sessionId)
     }
 
+    fun setPinned(sessionId: Long, pinned: Boolean) = viewModelScope.launch {
+        repository.setPinned(sessionId, pinned)
+    }
+    fun setArchived(sessionId: Long, archived: Boolean) = viewModelScope.launch {
+        repository.setArchived(sessionId, archived)
+    }
     fun updateSessionTitle(sessionId: Long, newTitle: String) = viewModelScope.launch {
         repository.updateSessionTitle(sessionId, newTitle)
     }

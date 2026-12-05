@@ -2,37 +2,45 @@ package io.github.stardomains3.oxproxion
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
-import androidx.core.graphics.drawable.toDrawable
-import androidx.appcompat.widget.SearchView  // NEW: For search functionality
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+/**
+ * Home screen: every chat, most recently active first with pinned chats on top.
+ * Chats are saved automatically, so this is simply where they live.
+ */
 class SavedChatsFragment : Fragment() {
 
     private val viewModel: ChatViewModel by activityViewModels()
     private val savedChatsViewModel: SavedChatsViewModel by viewModels()
     private lateinit var savedChatsAdapter: SavedChatsAdapter
-    private lateinit var searchView: SearchView  // NEW: Reference to SearchView
-    private var allSessions: List<ChatSession> = emptyList()  // NEW: Store the full list for filtering
+    private lateinit var searchView: SearchView
+    private lateinit var toolbar: MaterialToolbar
+    private lateinit var emptyText: TextView
+    private var allSessions: List<ChatSession> = emptyList()
+    /** The list shows either the active chats or the archive, never both. */
+    private var showingArchived = false
+    private var query = ""
+    private var searchJob: Job? = null
 
     private val exportChatsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -82,99 +90,129 @@ class SavedChatsFragment : Fragment() {
         return inflater.inflate(R.layout.fragment_saved_chats, container, false)
     }
 
+    /** Back leaves the archive for the main list before it leaves the app. */
+    private val leaveArchiveOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = setShowingArchived(false)
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
 
         val recyclerView = view.findViewById<RecyclerView>(R.id.savedChatsRecyclerView)
-        val toolbar = view.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
+        toolbar = view.findViewById(R.id.toolbar)
+        emptyText = view.findViewById(R.id.emptyText)
+        showingArchived = savedInstanceState?.getBoolean(STATE_ARCHIVED) ?: false
 
-        toolbar.setNavigationOnClickListener {
-            parentFragmentManager.popBackStack()
-        }
-
+        toolbar.setNavigationOnClickListener { setShowingArchived(false) }
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
-                R.id.action_import -> {
-                    importChats()
-                    true
-                }
-                R.id.action_export -> {
-                    exportChats()
-                    true
-                }
-                R.id.action_search -> {
-                    // NEW: Handle search expansion (if needed)
-                    true
-                }
-                else -> false
+                R.id.action_archived -> setShowingArchived(true)
+                R.id.action_import -> importChats()
+                R.id.action_export -> exportChats()
+                R.id.action_settings -> parentFragmentManager.beginTransaction()
+                    .hide(this)
+                    .add(R.id.fragment_container, SettingsFragment())
+                    .addToBackStack(null)
+                    .commit()
+                else -> return@setOnMenuItemClickListener false
             }
+            true
         }
 
+        searchView = toolbar.menu.findItem(R.id.action_search).actionView as SearchView
+        searchView.queryHint = "Search chats"
+        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean = true
 
-        // NEW: Setup SearchView
-        val searchItem = toolbar.menu.findItem(R.id.action_search)
-        if (searchItem != null) {
-            searchView = searchItem.actionView as SearchView
-            searchView.queryHint = "Search chats..."
-
-            // NEW: For debouncing
-            var searchJob: Job? = null
-
-            searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-                override fun onQueryTextSubmit(query: String?): Boolean {
-                    return true
+            override fun onQueryTextChange(newText: String?): Boolean {
+                searchJob?.cancel()
+                searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                    delay(300)
+                    query = newText.orEmpty()
+                    refreshList()
                 }
-
-                override fun onQueryTextChange(newText: String?): Boolean {
-                    // NEW: Cancel previous job and start a new one with delay
-                    searchJob?.cancel()
-                    searchJob = viewLifecycleOwner.lifecycleScope.launch {
-                        delay(400)  // Wait 300ms
-                        filterSessions(newText ?: "")
-                    }
-                    return true
-                }
-            })
-        } else {
-            Toast.makeText(requireContext(), "Search not available", Toast.LENGTH_SHORT).show()
-        }
-
+                return true
+            }
+        })
 
         savedChatsAdapter = SavedChatsAdapter(
-            onClick = { session ->
-                viewModel.loadChat(session.id)
-                parentFragmentManager.popBackStack()
-            },
-            onLongClick = { session, view ->  // ← Now you get the view!
-                showOptionsDialog(session, view)  // ← Pass the view to your dialog
-            }
+            onClick = { session -> openSession(session) },
+            onOptions = { session, anchor -> showOptionsMenu(session, anchor) }
         )
-
         recyclerView.adapter = savedChatsAdapter
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
-        // UPDATED: Observe allSessions and apply current search filter
-        savedChatsViewModel.allSessions.observe(viewLifecycleOwner) { sessions ->
-            allSessions = sessions ?: emptyList()  // NEW: Store full list
-            filterSessions(searchView.query.toString())  // NEW: Apply current search
+        view.findViewById<View>(R.id.newChatFab).setOnClickListener {
+            viewModel.startNewChat()
+            parentFragmentManager.openChat()
         }
+
+        savedChatsViewModel.allSessions.observe(viewLifecycleOwner) { sessions ->
+            allSessions = sessions ?: emptyList()
+            refreshList()
+        }
+
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, leaveArchiveOnBack)
+        applyMode()
     }
 
-    // NEW: Function to filter sessions based on search query
-    private fun filterSessions(query: String) {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_ARCHIVED, showingArchived)
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        // While another screen covers the list, Back belongs to that screen.
+        leaveArchiveOnBack.isEnabled = !hidden && showingArchived
+        // Relative times ("5 min. ago") go stale while a chat is open.
+        if (!hidden) savedChatsAdapter.notifyItemRangeChanged(0, savedChatsAdapter.itemCount)
+    }
+
+    private fun openSession(session: ChatSession) {
+        // The open chat may hold changes not written yet; reloading it would drop them.
+        if (session.id != viewModel.getCurrentSessionId()) viewModel.loadChat(session.id)
+        parentFragmentManager.openChat()
+    }
+
+    private fun setShowingArchived(archived: Boolean) {
+        showingArchived = archived
+        applyMode()
+        refreshList()
+    }
+
+    private fun applyMode() {
+        toolbar.title = if (showingArchived) "Archived" else "Chats"
+        if (showingArchived) toolbar.setNavigationIcon(R.drawable.is_backarrow)
+        else toolbar.navigationIcon = null
+        toolbar.menu.findItem(R.id.action_archived).isVisible = !showingArchived
+        leaveArchiveOnBack.isEnabled = showingArchived && !isHidden
+        view?.findViewById<View>(R.id.newChatFab)?.visibility =
+            if (showingArchived) View.GONE else View.VISIBLE
+    }
+
+    private fun refreshList() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val filteredSessions = if (query.isEmpty()) {
-                allSessions  // Show all sessions
+            val matches = if (query.isBlank()) {
+                allSessions
             } else {
-                savedChatsViewModel.searchSessions(query)  // NEW: Use optimized search
+                // Title and message text; keep the list's own ordering.
+                val ids = savedChatsViewModel.searchSessions(query).map { it.id }.toSet()
+                allSessions.filter { it.id in ids }
             }
-            savedChatsAdapter.submitList(filteredSessions)
+            val visible = matches.filter { it.archived == showingArchived }
+            savedChatsAdapter.submitList(visible)
+            emptyText.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
+            emptyText.text = when {
+                query.isNotBlank() -> "No chats match \"$query\""
+                showingArchived -> "No archived chats"
+                else -> "No chats yet.\nTap + to start one."
+            }
         }
     }
 
     private fun exportChats() {
-        if (savedChatsAdapter.itemCount == 0) {
+        if (allSessions.isEmpty()) {
             Toast.makeText(requireContext(), "No chats to export.", Toast.LENGTH_SHORT).show()
             return
         }
@@ -194,125 +232,50 @@ class SavedChatsFragment : Fragment() {
         importChatsLauncher.launch(intent)
     }
 
-    private fun showOptionsDialog(session: ChatSession, anchorView: View) {
-        val inflater = LayoutInflater.from(requireContext())
-        val menuView = inflater.inflate(R.layout.saved_popup_layout, null)
-
-        val popupWindow = PopupWindow(
-            menuView,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            true
-        )
-
-        // Setup background and positioning
-        popupWindow.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        popupWindow.isOutsideTouchable = true
-
-        val rootView = requireActivity().window.decorView.findViewById<ViewGroup>(android.R.id.content)
-        val dimView = View(requireContext()).apply {
-            setBackgroundColor(Color.argb(204, 0, 0, 0))
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        rootView.addView(dimView)
-
-        popupWindow.setOnDismissListener {
-            rootView.removeView(dimView)
-        }
-
-        val renameOption = menuView.findViewById<TextView>(R.id.menu_edit)
-        val deleteOption = menuView.findViewById<TextView>(R.id.menu_delete)
-
-        renameOption.setOnClickListener {
-            popupWindow.dismiss()
-            showRenameDialog(session)
-        }
-
-        deleteOption.setOnClickListener {
-            popupWindow.dismiss()
-            showDeleteConfirmationDialog(session)
-        }
-
-        // Measure the popup content to get its dimensions
-        menuView.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        val popupWidth = menuView.measuredWidth
-        val popupHeight = menuView.measuredHeight
-
-        // Get the location of the anchor view on screen
-        val location = IntArray(2)
-        anchorView.getLocationOnScreen(location)
-        val anchorX = location[0]
-        val anchorY = location[1]
-        val anchorWidth = anchorView.width
-        val anchorHeight = anchorView.height
-
-        // Get screen dimensions
-        val displayMetrics = resources.displayMetrics
-        val screenWidth = displayMetrics.widthPixels
-        val screenHeight = displayMetrics.heightPixels
-
-        // Calculate available space
-        val spaceBelow = screenHeight - anchorY - anchorHeight
-        val spaceAbove = anchorY
-        val spaceRight = screenWidth - anchorX - anchorWidth
-        val spaceLeft = anchorX
-
-        // Determine vertical position (above or below anchor)
-        val showAbove = spaceBelow < popupHeight && spaceAbove >= popupHeight
-        val yOffset = if (showAbove) {
-            -anchorHeight - popupHeight
-        } else {
-            0
-        }
-
-        // Determine horizontal position (left or right of anchor)
-        val showLeft = spaceRight < popupWidth && spaceLeft >= popupWidth
-        val xOffset = if (showLeft) {
-            -popupWidth + anchorWidth
-        } else {
-            0
-        }
-
-        // Show the popup with calculated offsets
-        popupWindow.showAsDropDown(anchorView, xOffset, yOffset)
+    private fun showOptionsMenu(session: ChatSession, anchor: View) {
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(if (session.pinned) "Unpin" else "Pin").setOnMenuItemClickListener {
+                savedChatsViewModel.setPinned(session.id, !session.pinned); true
+            }
+            menu.add("Rename").setOnMenuItemClickListener { showRenameDialog(session); true }
+            menu.add(if (session.archived) "Unarchive" else "Archive").setOnMenuItemClickListener {
+                savedChatsViewModel.setArchived(session.id, !session.archived); true
+            }
+            menu.add("Delete").setOnMenuItemClickListener { showDeleteConfirmationDialog(session); true }
+        }.show()
     }
 
     private fun showRenameDialog(session: ChatSession) {
-        val editText = EditText(requireContext()).apply {  //, R.style.MyEditTextTheme
-            setText(session.title)
-            setSelection(session.title.length)
-        }
-        // AlertDialog.Builder(requireContext())
-        // MaterialAlertDialogBuilder(requireContext(), R.style.MyCustomAlertDialogTheme)
-        MaterialAlertDialogBuilder(requireContext())// R.style.CustomMaterialAlertDialogTheme)
-            .setTitle("Rename Chat")
-            .setView(editText)
+        val content = layoutInflater.inflate(R.layout.dialog_rename_chat, null)
+        val edit = content.findViewById<TextInputEditText>(R.id.renameEdit)
+        edit.setText(session.title)
+        edit.setSelection(session.title.length)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Rename chat")
+            .setView(content)
             .setPositiveButton("Rename") { _, _ ->
-                val newTitle = editText.text.toString()
-                if (newTitle.isNotBlank()) {
-                    savedChatsViewModel.updateSessionTitle(session.id, newTitle)
-                }
+                val newTitle = edit.text?.toString()?.trim().orEmpty()
+                if (newTitle.isNotBlank()) savedChatsViewModel.updateSessionTitle(session.id, newTitle)
             }
             .setNegativeButton("Cancel", null)
             .show()
+        edit.requestFocus()
     }
 
     private fun showDeleteConfirmationDialog(session: ChatSession) {
-        //  AlertDialog.Builder(requireContext())
-        //  MaterialAlertDialogBuilder(requireContext(), R.style.MyCustomAlertDialogTheme)
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Delete Chat")
-            .setMessage("Are you sure you want to delete this chat session?")
+            .setTitle("Delete chat?")
+            .setMessage("\"${session.title}\" will be deleted permanently.")
             .setPositiveButton("Delete") { _, _ ->
+                // If it is the open chat, stop auto-save from writing it back.
+                viewModel.onSessionDeleted(session.id)
                 savedChatsViewModel.deleteSession(session.id)
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private companion object {
+        const val STATE_ARCHIVED = "showing_archived"
     }
 }

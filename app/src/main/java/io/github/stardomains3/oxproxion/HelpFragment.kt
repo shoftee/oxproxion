@@ -231,7 +231,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ## ✨ Core Features
 
             *   **Multi-Model Support**: Easily switch between different LLM models.
-            *   **Save & Load Chats**: Save sessions and continue conversations later.
+            *   **Chats**: Every conversation is kept automatically and can be continued later.
             *   **Import & Export**: Manage your chat histories.
             *   **Streaming Responses**: Choose between real-time streaming or full responses.
             *   **Chat with Images**: Use models that support vision.
@@ -269,8 +269,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ### Other Buttons
             *   **Clear Chat**(button on bottom left) {{ic_rechat}} : Starts a new chat with the current model. Long-press to start a new chat without a warning alert.
             *   **System Message Button** {{ic_tune}} : Opens your library of system messages. If you currently are on a non-default System Message you can long-press and it will auto switch to your default.
-            *   **Saved Chats** {{ic_schats}} : Opens a list of your saved conversations.
-            *   **Save Chat** {{ic_savechat}} : Saves the chat. Only text chats can be saved. You can name it yourself or let an AI generate a title(google/gemma-4-26b-a4b-it is used and the entire chat is sent to it for this function.)
+            *   **Chats** : Back arrow at the top left returns to the list of your chats.
+            *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
             
             ---
 
