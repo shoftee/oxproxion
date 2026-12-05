@@ -24,8 +24,8 @@
         app:boxStrokeColor="#C2C2C2"
         app:hintTextColor="#C2C2C2"
         android:id="@+id/edit_text_lay"
-
-
+        app:endIconMode="password_toggle"
+        app:endIconTint="#C2C2C2"
         app:boxBackgroundMode="outline">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -33,7 +33,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="20sp"
-            android:inputType="textCapSentences"
+            android:inputType="textPassword"
 
 
             android:textColor="#ffffff"
@@ -51,7 +51,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_cancelapi"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="#C2C2C2"
@@ -59,7 +59,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_saveapi"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="#C2C2C2"

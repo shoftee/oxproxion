@@ -7,10 +7,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 class SaveApiDialogFragment : DialogFragment() {
 
@@ -36,6 +38,10 @@ class SaveApiDialogFragment : DialogFragment() {
         val buttonSave = view.findViewById<MaterialButton>(R.id.button_saveapi)
         val buttonCancel = view.findViewById<MaterialButton>(R.id.button_cancelapi)
 
+        val keyLayout = view.findViewById<TextInputLayout>(R.id.edit_text_lay)
+        // Clear the error as soon as the user starts typing again.
+        editTextApiKey.doAfterTextChanged { keyLayout.error = null }
+
         buttonSave.setOnClickListener {
             val apiKey = editTextApiKey.text.toString().trim()
             if (apiKey.isNotBlank()) {
@@ -44,7 +50,7 @@ class SaveApiDialogFragment : DialogFragment() {
                 Toast.makeText(requireContext(), "API Key saved.", Toast.LENGTH_SHORT).show()
                 dismiss()
             } else {
-                editTextApiKey.error = "API Key cannot be empty"
+                keyLayout.error = "API Key cannot be empty"
             }
         }
 
