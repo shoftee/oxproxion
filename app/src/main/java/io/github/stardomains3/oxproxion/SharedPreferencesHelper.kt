@@ -346,6 +346,11 @@ class SharedPreferencesHelper(context: Context) {
     fun saveBiometricEnabled(enabled: Boolean) = mainPrefs.edit { putBoolean(KEY_BIOMETRIC_ENABLED, enabled) }
     fun getBiometricEnabled(): Boolean = mainPrefs.getBoolean(KEY_BIOMETRIC_ENABLED, false)
 
+    /** The saved chat that is open, so a cold start resumes it instead of duplicating it. */
+    fun getCurrentSessionId(): Long? =
+        mainPrefs.getLong("current_session_id", -1L).takeIf { it > 0 }
+    fun saveCurrentSessionId(id: Long?) = mainPrefs.edit { putLong("current_session_id", id ?: -1L) }
+
     fun getAdvancedReasoningEnabled(): Boolean = mainPrefs.getBoolean("advanced_reasoning_enabled", false)
     fun saveAdvancedReasoningEnabled(enabled: Boolean) = mainPrefs.edit {
         putBoolean(

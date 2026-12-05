@@ -27,8 +27,27 @@ interface ChatDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessages(messages: List<ChatMessage>)
 
-    @Query("SELECT * FROM chat_sessions ORDER BY timestamp DESC")
+    @Query("SELECT * FROM chat_sessions ORDER BY pinned DESC, timestamp DESC")
     fun getAllSessions(): LiveData<List<ChatSession>>
+
+    @Query("DELETE FROM chat_messages WHERE sessionId = :sessionId")
+    suspend fun deleteMessagesForSession(sessionId: Long)
+
+    /** Swaps a chat's messages without touching its session row (title, pin, archive). */
+    @Transaction
+    suspend fun replaceMessages(sessionId: Long, messages: List<ChatMessage>) {
+        deleteMessagesForSession(sessionId)
+        insertMessages(messages.map { it.copy(sessionId = sessionId) })
+    }
+
+    @Query("UPDATE chat_sessions SET modelUsed = :modelUsed, timestamp = :timestamp WHERE id = :sessionId")
+    suspend fun touchSession(sessionId: Long, modelUsed: String, timestamp: Long)
+
+    @Query("UPDATE chat_sessions SET pinned = :pinned WHERE id = :sessionId")
+    suspend fun setPinned(sessionId: Long, pinned: Boolean)
+
+    @Query("UPDATE chat_sessions SET archived = :archived WHERE id = :sessionId")
+    suspend fun setArchived(sessionId: Long, archived: Boolean)
     @Query("""
     SELECT DISTINCT s.id 
     FROM chat_sessions s 

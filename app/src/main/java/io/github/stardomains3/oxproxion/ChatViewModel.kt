@@ -79,6 +79,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerialName
@@ -371,6 +373,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: ChatRepository
     private var currentSessionId: Long? = null
+        set(value) {
+            field = value
+            sharedPreferencesHelper.saveCurrentSessionId(value)
+        }
 
     // State Management
     private val _chatMessages = MutableLiveData<List<FlexibleMessage>>(emptyList())
@@ -427,7 +433,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val draftFile: File
         get() = File(getApplication<Application>().filesDir, "draft_chat.json")
     private val draftObserver = androidx.lifecycle.Observer<List<FlexibleMessage>> { messages ->
-        if (messages != null) draftUpdates.tryEmit(messages)
+        if (messages != null) {
+            draftUpdates.tryEmit(messages)
+            scheduleAutosave()
+        }
     }
 
     // Conflated channel: if the writer is busy, new values replace the buffered one.
@@ -523,6 +532,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // cached list get one automatic refresh, then never again.
         private const val MODEL_LIST_SCHEMA_VERSION = 3
         private const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
+        private const val AUTOSAVE_DELAY_MS = 1000L
 
         // --- Suggested-title context budgeting ---
         // Overall excerpt cap (~1.5k tokens). Plenty for a title, small enough
@@ -592,6 +602,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             sharedPreferencesHelper.saveModelListSchemaVersion(MODEL_LIST_SCHEMA_VERSION)
             fetchOpenRouterModels()
         }
+
+        // The draft below belongs to this saved chat (if any); auto-save continues into it.
+        currentSessionId = sharedPreferencesHelper.getCurrentSessionId()
 
         // 1. Restore draft on cold start
         if (draftFile.exists()) {
@@ -768,6 +781,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun loadChat(sessionId: Long) {
       //  generatedImages.clear()
+        leaveCurrentChat()
         _isChatLoading.value = true
         viewModelScope.launch {
             try {
@@ -778,7 +792,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 val session = sessionDeferred.await()
                 val messages = messagesDeferred.await()
 
-                _chatMessages.postValue(messages.map {
+                val loaded = messages.map {
                     FlexibleMessage(
                         role = it.role,
                         content = try {
@@ -796,7 +810,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         },
                         toolCallId = it.toolCallId   // ← ADD
                     )
-                })
+                }
+                // Already in the database: opening a chat is not a change to save.
+                persistedMessages = loaded
+                _chatMessages.value = loaded
                 currentSessionId = sessionId
 
                 session?.let {
@@ -5348,10 +5365,146 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startNewChat() {
+        leaveCurrentChat()
         _isChatLoading.value = true
         _chatMessages.value = emptyList()
         pendingUserImageUri = null
         currentSessionId = null
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Auto-save: every chat is kept in the database as it changes; there is no Save step.
+    // ---------------------------------------------------------------------------------
+
+    /** The open chat at one moment, captured on the main thread and written in the background. */
+    private class ChatSnapshot(
+        val generation: Int,
+        val sessionId: Long?,
+        val messages: List<FlexibleMessage>,
+        val model: String,
+        val awaitingResponse: Boolean,
+    )
+
+    /** Bumped whenever a different chat becomes the open one. */
+    private var chatGeneration = 0
+    /** Session created for a generation whose chat had no id yet when it was captured. */
+    private val generationSessionIds = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    /** What the database is known to hold for the open chat; lets unchanged emissions be skipped. */
+    private var persistedMessages: List<FlexibleMessage>? = null
+    private var autosaveJob: Job? = null
+    private val autosaveMutex = Mutex()
+    private val titleRequested = java.util.Collections.synchronizedSet(mutableSetOf<Long>())
+
+    private fun snapshotChat() = ChatSnapshot(
+        generation = chatGeneration,
+        sessionId = currentSessionId,
+        messages = (_chatMessages.value ?: emptyList()).filter { it != THINKING_MESSAGE },
+        model = _activeChatModel.value ?: "",
+        awaitingResponse = _isAwaitingResponse.value == true,
+    )
+
+    /** Called on every change to the messages; writes once the chat has been quiet for a moment. */
+    private fun scheduleAutosave() {
+        autosaveJob?.cancel()
+        autosaveJob = viewModelScope.launch {
+            delay(AUTOSAVE_DELAY_MS)
+            val snapshot = snapshotChat()
+            if (snapshot.messages != persistedMessages) persistChat(snapshot)
+        }
+    }
+
+    /** Writes any pending change of the open chat now; called before another chat replaces it. */
+    private fun leaveCurrentChat() {
+        autosaveJob?.cancel()
+        val snapshot = snapshotChat()
+        if (snapshot.messages != persistedMessages) {
+            viewModelScope.launch { persistChat(snapshot) }
+        }
+        chatGeneration++
+        persistedMessages = null
+    }
+
+    /** The list deleted a chat; if it is the open one, drop it instead of saving it back. */
+    fun onSessionDeleted(sessionId: Long) {
+        if (sessionId != currentSessionId) return
+        autosaveJob?.cancel()
+        chatGeneration++
+        persistedMessages = null
+        currentSessionId = null
+        pendingUserImageUri = null
+        _chatMessages.value = emptyList()
+    }
+
+    private suspend fun persistChat(snapshot: ChatSnapshot) {
+        if (snapshot.messages.isEmpty()) return
+        val rows = snapshot.messages.map {
+            ChatMessage(
+                sessionId = 0,
+                role = it.role,
+                // Images are not stored, as before.
+                content = json.encodeToString(JsonElement.serializer(), removeImagesFromJsonElement(it.content)),
+                reasoning = it.reasoning,
+                toolCalls = it.toolCalls?.let { tc ->
+                    json.encodeToString(ListSerializer(ToolCall.serializer()), tc)
+                },
+                toolCallId = it.toolCallId
+            )
+        }
+        val placeholderTitle = placeholderTitle(snapshot.messages)
+
+        val (sessionId, title) = withContext(Dispatchers.IO) {
+            autosaveMutex.withLock {
+                var id = snapshot.sessionId ?: generationSessionIds[snapshot.generation]
+                val existing = id?.let { repository.getSessionById(it) }
+                if (existing == null) {
+                    id = repository.insertSession(
+                        ChatSession(title = placeholderTitle, modelUsed = snapshot.model)
+                    )
+                    generationSessionIds[snapshot.generation] = id
+                    repository.replaceMessages(id, rows)
+                } else {
+                    val stored = repository.getMessagesForSession(existing.id)
+                        .map { it.copy(id = 0, sessionId = 0) }
+                    // Reopening or restoring a chat must not count as activity.
+                    if (stored != rows) {
+                        repository.replaceMessages(existing.id, rows)
+                        repository.touchSession(existing.id, snapshot.model, System.currentTimeMillis())
+                    }
+                }
+                id!! to (existing?.title ?: placeholderTitle)
+            }
+        }
+
+        if (snapshot.generation != chatGeneration) return
+        if (currentSessionId != sessionId) currentSessionId = sessionId
+        persistedMessages = snapshot.messages
+
+        // Replace the first-message placeholder with a generated title, once, after the
+        // first reply has arrived. A title the user typed is never overwritten.
+        val hasReply = snapshot.messages.any {
+            it.role == "assistant" && getMessageText(it.content).isNotBlank()
+        }
+        if (title == placeholderTitle && hasReply && !snapshot.awaitingResponse && titleRequested.add(sessionId)) {
+            viewModelScope.launch {
+                val suggested = runCatching { getSuggestedChatTitle() }.getOrNull()
+                if (!suggested.isNullOrBlank() && suggested != "Untitled Chat" &&
+                    snapshot.generation == chatGeneration
+                ) {
+                    withContext(Dispatchers.IO) { repository.updateSessionTitle(sessionId, suggested) }
+                }
+            }
+        }
+    }
+
+    /** First line of the first user message, until a generated or typed title replaces it. */
+    private fun placeholderTitle(messages: List<FlexibleMessage>): String {
+        val firstUser = messages.firstOrNull { it.role == "user" } ?: messages.first()
+        val text = getMessageText(firstUser.content).trim().lineSequence().firstOrNull().orEmpty()
+        return when {
+            text.isBlank() -> "New chat"
+            text.length > 48 -> text.take(48).trimEnd() + "…"
+            else -> text
+        }
     }
     fun truncateHistory(startIndex: Int) {
         val current = _chatMessages.value?.toMutableList() ?: return

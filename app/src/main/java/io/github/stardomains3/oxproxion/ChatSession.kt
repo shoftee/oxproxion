@@ -1,5 +1,6 @@
 package io.github.stardomains3.oxproxion
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -9,5 +10,8 @@ data class ChatSession(
     val id: Long = 0,
     val title: String,
     val modelUsed: String,
-    val timestamp: Long = System.currentTimeMillis()
+    /** Last time the chat's content changed; the list is ordered by it. */
+    val timestamp: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false
 )
