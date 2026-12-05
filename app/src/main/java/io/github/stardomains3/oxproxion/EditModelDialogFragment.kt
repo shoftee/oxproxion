@@ -61,8 +61,10 @@ class EditModelDialogFragment : DialogFragment() {
             switchImage.isChecked         = m.isImageGenerationCapable
             switchTranscription.isChecked = m.isTranscription
             switchIsFree.isChecked        = m.isFree
-            builder.setTitle("Edit Model")
-        } ?: builder.setTitle("Add Model")
+        }
+        // "isNew": a prefilled model that is only added once the user saves.
+        val isNew = existingModel == null || arguments?.getBoolean("isNew") == true
+        builder.setTitle(if (isNew) "Add Model" else "Edit Model")
 
         /* ----------  buttons  ---------- */
         builder.setView(view)
@@ -79,7 +81,8 @@ class EditModelDialogFragment : DialogFragment() {
                 val isTranscription = switchTranscription.isChecked
                 val isFree          = switchIsFree.isChecked
 
-                val createdTimestamp = existingModel?.created ?: (System.currentTimeMillis() / 1000)
+                val createdTimestamp = existingModel?.created?.takeIf { it != 0L }
+                    ?: (System.currentTimeMillis() / 1000)
 
                 val newModel = LlmModel(
                     displayName              = name,
@@ -93,8 +96,9 @@ class EditModelDialogFragment : DialogFragment() {
                     isFree                   = isFree
                 )
 
-                existingModel?.let { old -> onModelUpdated?.invoke(old, newModel) }
-                    ?: onModelAdded?.invoke(newModel)
+                val old = existingModel
+                if (isNew || old == null) onModelAdded?.invoke(newModel)
+                else onModelUpdated?.invoke(old, newModel)
             }
             .setNegativeButton("Cancel", null)
 

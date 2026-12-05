@@ -197,24 +197,20 @@ class LanModelsFragment : Fragment() {
         if (viewModel.modelExists(model.apiIdentifier)) {
             Toast.makeText(context, "Model with this API Identifier already exists.", Toast.LENGTH_SHORT).show()
         } else {
-            viewModel.addCustomModel(model)
-            Toast.makeText(context, "LAN Model added: ${model.displayName}", Toast.LENGTH_SHORT).show()
-            showEditCapabilitiesPrompt(model)
+            showAddModelDialog(model)
         }
     }
-    private fun showEditCapabilitiesPrompt(model: LlmModel) {
-        val dialog =  MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Edit Model Capabilities Now?")
-            .setPositiveButton("Yes") { _, _ -> showEditModelDialog(model) }
-            .setNegativeButton("No", null)
-            .create()
-        dialog.show()
-    }
 
-    private fun showEditModelDialog(modelToEdit: LlmModel) {
+    /**
+     * One step instead of "added" toast + "edit capabilities?" prompt + edit dialog: the
+     * Add Model dialog opens prefilled, and the model is added when the user saves it.
+     */
+    private fun showAddModelDialog(modelToEdit: LlmModel) {
         val dialog = EditModelDialogFragment().apply {
             arguments = Bundle().apply {
-                putString("displayName", modelToEdit.displayName)
+                putBoolean("isNew", true)
+                // The list shows "<name> - loaded"; the load state is not part of the name.
+                putString("displayName", modelToEdit.displayName.replace(Regex(" - (loaded|unloaded|loading)$"), ""))
                 putString("apiIdentifier", modelToEdit.apiIdentifier)
                 putBoolean("isVisionCapable", modelToEdit.isVisionCapable)
                 putBoolean("isReasoningCapable", modelToEdit.isReasoningCapable)
@@ -225,8 +221,12 @@ class LanModelsFragment : Fragment() {
                 putBoolean("isFree", modelToEdit.isFree)
             }
         }
-        dialog.onModelUpdated = { old, new -> viewModel.updateCustomModel(old, new) }
-        dialog.show(parentFragmentManager, "edit_model_dialog")
+        dialog.onModelAdded = { new ->
+            viewModel.addCustomModel(new)
+            // Back to "Your Models", where the new model now appears.
+            parentFragmentManager.popBackStack()
+        }
+        dialog.show(parentFragmentManager, "add_model_dialog")
     }
     private fun loadNativFromStatusIcon(model: LlmModel) {
         adapter.setLoadingState(model.apiIdentifier, true)
