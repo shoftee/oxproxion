@@ -13,11 +13,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -56,13 +54,11 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.ColorInt
@@ -1777,20 +1773,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             showWebSearchEngineDialog()
             true
         }
-       /* toolsButton.setOnLongClickListener {
-            if (!hasFolderPermission()) {
-                val folderPath = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
-                if (!folderPath.exists()) folderPath.mkdirs()
-                android.widget.Toast.makeText(requireContext(), "Please select the Download/oxproxion folder first.", android.widget.Toast.LENGTH_LONG).show()
-                folderPickerLauncher.launch(null)
-            } else {
-                val folderPath = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
-                if (!folderPath.exists()) folderPath.mkdirs()
-                hideMenu()
-                showToolsSelectionDialog()
-            }
-            true   // consume the long‑click
-        }*/
 
         toolsButton.setOnLongClickListener {
             // Simply open the ToolsFragment
@@ -3929,141 +3911,6 @@ $cleanContent
         // Apply dim amount of 0.8f
         dialog.window?.setDimAmount(0.8f)
     }
-    private fun showToolsSelectionDialog() {
-        // 1️⃣ Load current state from SharedPreferences
-        val enabledTools = sharedPreferencesHelper.getEnabledTools()
-        val hasStoredPrefs = sharedPreferencesHelper.hasEnabledToolsStored()
-
-        // 2️⃣ Compute effective enabled set for display
-        val effectiveEnabledSet = if (!hasStoredPrefs) {
-            ToolItem.getAllToolItems(emptySet()).map { it.name }.toSet()
-        } else {
-            enabledTools
-        }
-
-        // 3️⃣ Get ALL items
-        val allItems = ToolItem.getAllToolItems(effectiveEnabledSet)
-
-        // --- NEW LOGIC: FILTERING ---
-        // 4️⃣ Check if Brave API key exists
-        val braveApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("brave_search_api_key")
-        val hasBraveKey = braveApiKey.isNotEmpty()
-
-        // 5️⃣ Filter the list: Keep everything UNLESS it's brave_search and we don't have a key
-        val filteredItems = allItems.filter { item ->
-            if (item.name == "brave_search" || item.name == "find_nearby_places") {
-                hasBraveKey // Only keep Brave tools if key exists
-            } else {
-                true // Keep all other tools
-            }
-        }
-        // ----------------------------
-
-        // 6️⃣ Create a mutable copy of the FILTERED list
-        val mutableItems = filteredItems.toMutableList()
-
-        // 7️⃣ Create the dialog
-        val dialog = MaterialAlertDialogBuilder(requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
-            .setTitle("Enable / Disable Tools")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save") { _, _ ->
-                // Note: We map from the mutableItems which is already filtered
-                val newEnabledSet = mutableItems
-                    .filter { it.isEnabled }
-                    .map { it.name }
-                    .toSet()
-                sharedPreferencesHelper.saveEnabledTools(newEnabledSet)
-            }
-            .create()
-
-        val scrollView = ScrollView(requireContext()).apply {
-            setPadding(1.dpToPx(), 1.dpToPx(), 1.dpToPx(), 1.dpToPx())
-        }
-        val container = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        // 8️⃣ Loop through the FILTERED list
-        for ((index, item) in mutableItems.withIndex()) {
-            val row = LayoutInflater.from(requireContext()).inflate(
-                R.layout.item_tool_toggle,
-                container,
-                false
-            )
-
-            val checkBox = row.findViewById<CheckBox>(R.id.checkbox_tool)
-            val titleTv = row.findViewById<TextView>(R.id.text_tool_title)
-            val descTv = row.findViewById<TextView>(R.id.text_tool_desc)
-
-            titleTv.text = item.displayName
-            descTv.text = item.description
-            checkBox.isChecked = item.isEnabled
-
-            val stableIndex = index
-
-            // Row click
-            row.setOnClickListener {
-                val currentItem = mutableItems[stableIndex]
-                val newState = !currentItem.isEnabled
-
-                // --- INTERCEPT: set_sound_mode ---
-                if (currentItem.name == "set_sound_mode" && newState) {
-                    val notificationManager = requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-                    // Check if we already have permission
-                    if (!notificationManager.isNotificationPolicyAccessGranted) {
-                        // Permission not granted, open settings
-                        val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                        // Using the launcher defined in onCreate
-                        notificationPolicyLauncher.launch(intent)
-                        return@setOnClickListener // Stop here, don't toggle checkbox yet
-                    }
-                }
-                // ---------------------------------
-
-                // --- INTERCEPT: get_location ---
-                if (currentItem.name == "get_location" && newState) {
-                    val hasPermission = ContextCompat.checkSelfPermission(
-                        requireContext(),
-                        Manifest.permission.ACCESS_FINE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                    if (!hasPermission) {
-                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                        return@setOnClickListener
-                    }
-                }
-                // -------------------------------
-
-                // Normal toggle behavior
-                mutableItems[stableIndex] = currentItem.copy(isEnabled = newState)
-                checkBox.isChecked = newState
-            }
-
-            // Checkbox click
-            checkBox.setOnCheckedChangeListener { _, isChecked ->
-                mutableItems[stableIndex] = mutableItems[stableIndex].copy(isEnabled = isChecked)
-            }
-
-            val layoutParams = row.layoutParams as LinearLayout.LayoutParams
-            layoutParams.bottomMargin = 1.dpToPx()
-            row.layoutParams = layoutParams
-
-            container.addView(row)
-        }
-
-        scrollView.addView(container)
-        dialog.setView(scrollView)
-        dialog.window?.setDimAmount(0.8f)
-        dialog.show()
-
-        val titleView = dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
-        titleView?.paintFlags = titleView.paintFlags.or(Paint.UNDERLINE_TEXT_FLAG)
-    }
-
-
     private fun showWebSearchEngineDialog() {
         val engines = listOf(
             "default" to "Default (Native if available, fallback Exa)",
@@ -4156,7 +4003,6 @@ $cleanContent
             else -> String.format("%.1fMB", bytes / 1024f / 1024f)
         }
     }
-    fun Int.dpToPx(): Int = (this * Resources.getSystem().displayMetrics.density).toInt()
     fun TextView.animateColor(from: Int, to: Int, dur: Long): ValueAnimator? =
         ValueAnimator.ofArgb(from, to).apply {
             duration = dur
