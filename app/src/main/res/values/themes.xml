@@ -7,7 +7,7 @@
         <item name="colorOnSurface">#121212</item>
         <item name="colorPrimary">#222f3d</item>
         <item name="colorOnPrimary">@android:color/white</item>
-        <item name="android:textColorHighlight">#007541</item>
+        <item name="android:textColorHighlight">@color/text_highlight</item>
         <item name="colorControlActivated">@color/your_orange_color</item>
         <item name="colorControlNormal">#686868</item>
         <item name="android:colorControlNormal">#686868</item>

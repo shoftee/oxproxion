@@ -630,7 +630,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             .tableBorderColor(Color.LTGRAY)
             .tableBorderWidth(2)
             .tableCellPadding(8)  // Increased for better readability
-            .tableHeaderRowBackgroundColor("#121314".toColorInt())
+            .tableHeaderRowBackgroundColor(requireContext().getColor(R.color.table_header))
             .build()
 
         markwon = Markwon.builder(requireContext())
