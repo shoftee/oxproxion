@@ -1,10 +1,10 @@
 package io.github.stardomains3.oxproxion
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.app.Dialog
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.TextView
@@ -21,23 +21,21 @@ class SaveChatDialogFragment : DialogFragment() {
     private lateinit var chatViewModel: ChatViewModel
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NORMAL, R.style.RoundedCornersDialog)
         chatViewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.dialog_save_chat, container, false)
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_save_chat, null)
+        setupViews(view)
+        return builder.setView(view).create().apply {
+            // The title field is focused on open; show the keyboard with the dialog.
+            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        dialog?.window?.apply {
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        }
+    private fun setupViews(view: View) {
         val editTextTitle = view.findViewById<TextInputEditText>(R.id.edit_text_title)
         val buttonSave = view.findViewById<MaterialButton>(R.id.button_save)
         val buttonCancel = view.findViewById<MaterialButton>(R.id.button_cancel)
@@ -118,7 +116,6 @@ class SaveChatDialogFragment : DialogFragment() {
             }
 
             editTextTitle.requestFocus()
-            dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
     }
 

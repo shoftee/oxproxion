@@ -1,5 +1,6 @@
 package io.github.stardomains3.oxproxion
 
+import com.google.android.material.color.MaterialColors
 import android.Manifest
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
@@ -2668,7 +2669,7 @@ $cleanContent
                     if (isSelected) {
                         textView.setTextColor("#a0610a".toColorInt())  // High contrast for readability
                     } else {
-                        textView.setTextColor(Color.WHITE)  // Default text color
+                        textView.setTextColor(MaterialColors.getColor(textView, com.google.android.material.R.attr.colorOnSurface))
                     }
 
                     // On tap: Save, apply, dismiss (using helper for fontName)

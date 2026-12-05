@@ -1,5 +1,6 @@
 package io.github.stardomains3.oxproxion
 
+import com.google.android.material.color.MaterialColors
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -16,7 +17,7 @@ class PresetDialogAdapter(context: Context, private val titles: Array<String>) :
         )
         val textView = view.findViewById<TextView>(android.R.id.text1)
         textView.text = titles[position]
-        textView.setTextColor(android.graphics.Color.WHITE)
+        textView.setTextColor(MaterialColors.getColor(textView, com.google.android.material.R.attr.colorOnSurface))
         return view
     }
 
@@ -26,7 +27,7 @@ class PresetDialogAdapter(context: Context, private val titles: Array<String>) :
         )
         val textView = view.findViewById<TextView>(android.R.id.text1)
         textView.text = titles[position]
-        textView.setTextColor(android.graphics.Color.WHITE)
+        textView.setTextColor(MaterialColors.getColor(textView, com.google.android.material.R.attr.colorOnSurface))
         return view
     }
 }

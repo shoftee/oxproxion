@@ -1,16 +1,15 @@
 package io.github.stardomains3.oxproxion
 
-import android.graphics.Color
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
-import android.widget.CheckBox
+import android.widget.RadioGroup
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
-import androidx.core.graphics.drawable.toDrawable
 
 class SaveLANDialogFragment : DialogFragment() {
 
@@ -18,30 +17,31 @@ class SaveLANDialogFragment : DialogFragment() {
         const val TAG = "SaveLANDialogFragment"
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.dialog_save_lan, container, false)
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_save_lan, null)
+        setupViews(view)
+        return builder.setView(view).create()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    private fun setupViews(view: View) {
 
-        dialog?.window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        dialog?.window?.setDimAmount(0.8f)
 
         val prefs = SharedPreferencesHelper(requireContext())
         val editTextUrl = view.findViewById<TextInputEditText>(R.id.edit_text_lan_url)
         val editTextApiKey = view.findViewById<TextInputEditText>(R.id.edit_text_lan_api_key)
-        val checkboxOllama = view.findViewById<CheckBox>(R.id.checkbox_ollama)
-        val checkboxLmStudio = view.findViewById<CheckBox>(R.id.checkbox_lm_studio)
-        val checkboxLlamaCpp = view.findViewById<CheckBox>(R.id.checkbox_llama_cpp)
-        val checkboxMlxLm = view.findViewById<CheckBox>(R.id.checkbox_mlx_lm)
-        val checkboxHermesAgent = view.findViewById<CheckBox>(R.id.checkbox_hermes_agent)
-        val checkboxOmlx = view.findViewById<CheckBox>(R.id.checkbox_olmx)
-        val checkboxNativ = view.findViewById<CheckBox>(R.id.checkbox_nativ)
+        val providerGroup = view.findViewById<RadioGroup>(R.id.radio_group_provider)
+        // Radio button id for each provider; the RadioGroup keeps the choice exclusive.
+        val providerIds = mapOf(
+            SharedPreferencesHelper.LAN_PROVIDER_OLLAMA to R.id.radio_ollama,
+            SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO to R.id.radio_lm_studio,
+            SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP to R.id.radio_llama_cpp,
+            SharedPreferencesHelper.LAN_PROVIDER_MLX_LM to R.id.radio_mlx_lm,
+            SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT to R.id.radio_hermes_agent,
+            SharedPreferencesHelper.LAN_PROVIDER_OMLX to R.id.radio_omlx,
+            SharedPreferencesHelper.LAN_PROVIDER_NATIV to R.id.radio_nativ
+        )
         val btnSave = view.findViewById<MaterialButton>(R.id.button_save_lan)
         val btnCancel = view.findViewById<MaterialButton>(R.id.button_cancel_lan)
 
@@ -49,39 +49,7 @@ class SaveLANDialogFragment : DialogFragment() {
         prefs.getLanEndpoint()?.let { editTextUrl.setText(it) }
         editTextApiKey.setText(prefs.getLanApiKey())  // Shows dummy or saved key
 
-        val currentProvider = prefs.getLanProvider()
-        when (currentProvider) {
-            SharedPreferencesHelper.LAN_PROVIDER_OLLAMA -> checkboxOllama.isChecked = true
-            SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO -> checkboxLmStudio.isChecked = true
-            SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP -> checkboxLlamaCpp.isChecked = true
-            SharedPreferencesHelper.LAN_PROVIDER_MLX_LM -> checkboxMlxLm.isChecked = true
-            SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT -> checkboxHermesAgent.isChecked = true
-            SharedPreferencesHelper.LAN_PROVIDER_OMLX -> checkboxOmlx.isChecked = true
-            SharedPreferencesHelper.LAN_PROVIDER_NATIV -> checkboxNativ.isChecked = true
-        }
-
-        // Checkbox mutual exclusion
-        val providerCheckboxes = listOf(
-            checkboxOllama,
-            checkboxLmStudio,
-            checkboxLlamaCpp,
-            checkboxMlxLm,
-            checkboxHermesAgent,
-            checkboxOmlx,
-            checkboxNativ
-        )
-
-        providerCheckboxes.forEach { checkbox ->
-            checkbox.setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked) {
-                    providerCheckboxes
-                        .filter { it != checkbox }
-                        .forEach { it.isChecked = false }
-                }
-            }
-        }
-
-
+        providerIds[prefs.getLanProvider()]?.let { providerGroup.check(it) }
 
         btnSave.setOnClickListener {
             val raw = editTextUrl.text?.toString()?.trim().orEmpty()
@@ -91,24 +59,15 @@ class SaveLANDialogFragment : DialogFragment() {
                 raw.isBlank() -> {
                     editTextUrl.error = "Please enter a LAN endpoint URL"
                 }
-                !checkboxOmlx.isChecked && !checkboxOllama.isChecked && !checkboxLmStudio.isChecked && !checkboxLlamaCpp.isChecked && !checkboxMlxLm.isChecked && !checkboxHermesAgent.isChecked &&
-                        !checkboxNativ.isChecked  -> {
+                providerGroup.checkedRadioButtonId == View.NO_ID -> {
                     Toast.makeText(requireContext(), "Please select a server type", Toast.LENGTH_SHORT).show()
                 }
                 raw.startsWith("http://") || raw.startsWith("https://") || raw.contains("://") -> {
                     prefs.setLanEndpoint(raw)
                     prefs.setLanApiKey(apiKey)  // SIMPLE - stores dummy if blank
 
-                    val provider = when {
-                        checkboxOllama.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
-                        checkboxLmStudio.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO
-                        checkboxLlamaCpp.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP
-                        checkboxMlxLm.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_MLX_LM
-                        checkboxHermesAgent.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT
-                        checkboxOmlx.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_OMLX
-                        checkboxNativ.isChecked -> SharedPreferencesHelper.LAN_PROVIDER_NATIV
-                        else -> SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
-                    }
+                    val provider = providerIds.entries
+                        .first { it.value == providerGroup.checkedRadioButtonId }.key
                     prefs.setLanProvider(provider)
 
                     Toast.makeText(requireContext(), "LAN endpoint, provider, and API key saved", Toast.LENGTH_SHORT).show()
@@ -125,16 +84,6 @@ class SaveLANDialogFragment : DialogFragment() {
         }
 
         editTextUrl.requestFocus()
-    }
-    override fun onStart() {
-        super.onStart()
-        dialog?.window?.let { window ->
-            val metrics = resources.displayMetrics
-            val maxHeight = (metrics.heightPixels * 0.80).toInt() // Max 80% screen height
-            val maxWidth = (metrics.widthPixels * 0.90).toInt()   // 90% screen width
-
-            window.setLayout(maxWidth, maxHeight)
-        }
     }
 
 }

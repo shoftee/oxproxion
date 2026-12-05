@@ -1,7 +1,7 @@
 package io.github.stardomains3.oxproxion
 
+import com.google.android.material.color.MaterialColors
 import android.content.Context
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,7 +21,7 @@ class SystemMessageDialogAdapterCh(
         if (position == currentIndex) {
             textView.setTextColor("#a0610a".toColorInt())  // Orange for current
         } else {
-            textView.setTextColor(Color.WHITE)  // Default color
+            textView.setTextColor(MaterialColors.getColor(textView, com.google.android.material.R.attr.colorOnSurface))
         }
         return view
     }

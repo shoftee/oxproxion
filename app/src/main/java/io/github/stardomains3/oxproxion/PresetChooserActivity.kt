@@ -1,6 +1,7 @@
 package io.github.stardomains3.oxproxion
 
 
+import com.google.android.material.color.MaterialColors
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -11,7 +12,6 @@ import android.widget.CheckBox
 import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.graphics.toColorInt
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 
@@ -82,7 +82,7 @@ class PresetChooserActivity : AppCompatActivity() {
         val titleTextView = TextView(this).apply {
             text = "Choose Preset"
             textSize = 20f
-            setTextColor("#C2C2C2".toColorInt())
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
             gravity = Gravity.CENTER
             setPadding(24, 16, 24, 16)
         }

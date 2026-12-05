@@ -4,16 +4,15 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:background="@drawable/rounded_dialog_bg">
+    android:padding="24dp">
 
     <TextView
         android:id="@+id/dialog_titleapi"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Save OpenRouter API Key"
-        android:textColor="#C2C2C2"
-        android:textAppearance="?attr/textAppearanceHeadline6"
+        android:textColor="?attr/colorOnSurface"
+        android:textAppearance="?attr/textAppearanceHeadlineSmall"
 
         android:layout_marginBottom="16dp" />
 
@@ -21,11 +20,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Enter Key"
-        app:boxStrokeColor="#C2C2C2"
-        app:hintTextColor="#C2C2C2"
         android:id="@+id/edit_text_lay"
         app:endIconMode="password_toggle"
-        app:endIconTint="#C2C2C2"
         app:boxBackgroundMode="outline">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -36,7 +32,6 @@
             android:inputType="textPassword"
 
 
-            android:textColor="#ffffff"
 
             android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
@@ -54,7 +49,6 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#C2C2C2"
             android:text="Cancel" />
 
         <com.google.android.material.button.MaterialButton
@@ -62,7 +56,6 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#C2C2C2"
             android:layout_marginStart="8dp"
             android:text="Save" />
     </LinearLayout>

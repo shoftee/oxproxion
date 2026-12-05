@@ -1,12 +1,11 @@
 package io.github.stardomains3.oxproxion
 
-import android.graphics.Color
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
@@ -22,17 +21,15 @@ class SaveBraveApiDialogFragment : DialogFragment() {
         const val TAG = "SaveBraveApiDialogFragment"
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.dialog_save_brave_api, container, false)
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_save_brave_api, null)
+        setupViews(view)
+        return builder.setView(view).create()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        dialog?.window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        dialog?.window?.setDimAmount(0.8f)
+    private fun setupViews(view: View) {
         val sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
         val editTextApiKey = view.findViewById<TextInputEditText>(R.id.edit_text_brave_api)
         val buttonSave = view.findViewById<MaterialButton>(R.id.button_save_brave_api)

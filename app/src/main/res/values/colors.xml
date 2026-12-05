@@ -33,4 +33,6 @@
     <color name="icon_secondary">#686868</color>
     <!-- Icon on the navy Send button. -->
     <color name="icon_on_send">#FFFFFF</color>
+    <!-- Surface of dialogs and popup menus (matches the Material alert dialogs). -->
+    <color name="dialog_surface">#DEE0E2</color>
 </resources>

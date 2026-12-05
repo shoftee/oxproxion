@@ -4,8 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:background="@drawable/rounded_dialog_bg">
+    android:padding="24dp">
 
     <!-- Title -->
     <TextView
@@ -13,8 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Set Request Timeout"
-        android:textColor="#C2C2C2"
-        android:textAppearance="?attr/textAppearanceHeadline6"
+        android:textColor="?attr/colorOnSurface"
+        android:textAppearance="?attr/textAppearanceHeadlineSmall"
         android:layout_marginBottom="16dp" />
 
     <!-- Input field (numeric) -->
@@ -23,8 +22,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Minutes (1‑45)"
-        app:boxStrokeColor="#C2C2C2"
-        app:hintTextColor="#C2C2C2"
         app:boxBackgroundMode="outline">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -34,7 +31,6 @@
             android:textSize="20sp"
             android:inputType="number"
             android:digits="0123456789"
-            android:textColor="#FFFFFF"
             android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -43,7 +39,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="The timeout defines how long the app will wait for the AI response before terminating the request. Longer values allow the model more time to generate answers. Default is 5 minutes."
-        android:textColor="#C2C2C2"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="16dp" />
@@ -61,7 +57,6 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#C2C2C2"
             android:text="Cancel" />
 
         <com.google.android.material.button.MaterialButton
@@ -70,7 +65,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:textColor="#C2C2C2"
             android:text="Save" />
     </LinearLayout>
 </LinearLayout>

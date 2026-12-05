@@ -1,7 +1,7 @@
 package io.github.stardomains3.oxproxion
 
+import com.google.android.material.color.MaterialColors
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.CheckBox
@@ -56,7 +56,7 @@ class ChooserActivity : AppCompatActivity() {
         val titleTextView = TextView(this).apply {
             text = "Choose and Send\nModel: $modelDisplayName"
             textSize = 20f  // Adjust size as needed
-            setTextColor(Color.parseColor("#C2C2C2"))
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
             gravity = Gravity.CENTER  // Center vertically and horizontally
             setPadding(24, 16, 24, 16)  // Add padding for better spacing
         }

@@ -2,8 +2,6 @@ package io.github.stardomains3.oxproxion
 
 import android.app.Dialog
 import android.os.Bundle
-import android.widget.CheckedTextView
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -44,15 +42,6 @@ class PresetChatMemoryDialogFragment : DialogFragment() {
             .setNegativeButton("Cancel", null)
             .create()
 
-        dialog.setOnShowListener {
-            val listView = dialog.listView
-            if (listView != null) {
-                for (i in 0 until listView.childCount) {
-                    (listView.getChildAt(i) as? CheckedTextView)
-                        ?.setTextColor("#C2C2C2".toColorInt())
-                }
-            }
-        }
         return dialog
     }
 

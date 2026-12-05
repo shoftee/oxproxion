@@ -1,16 +1,15 @@
 package io.github.stardomains3.oxproxion
 
-import android.graphics.Color
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.app.Dialog
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
-import androidx.core.graphics.drawable.toDrawable
 
 class MaxTokensDialogFragment : DialogFragment() {
 
@@ -18,17 +17,15 @@ class MaxTokensDialogFragment : DialogFragment() {
         const val TAG = "MaxTokensDialogFragment"
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.dialog_save_maxtokens, container, false)
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_save_maxtokens, null)
+        setupViews(view)
+        return builder.setView(view).create()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        dialog?.window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        dialog?.window?.setDimAmount(0.8f)
+    private fun setupViews(view: View) {
         val sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
         val editTextMaxTokens = view.findViewById<TextInputEditText>(R.id.edit_text_maxtokens)
         val buttonSave = view.findViewById<MaterialButton>(R.id.button_savemaxtokens)
