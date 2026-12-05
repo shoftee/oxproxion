@@ -78,7 +78,6 @@ android {
 
 dependencies {
     implementation(libs.androidx.browser)
-    implementation(libs.markwon.simple)
     implementation(libs.markwon.core)
     implementation(libs.markwon.html)
     implementation(libs.markwon.tables)

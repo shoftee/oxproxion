@@ -22,7 +22,6 @@ import android.text.Layout
 import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.style.BackgroundColorSpan
 import android.util.Base64
 import android.util.DisplayMetrics
 import android.util.Log
@@ -41,14 +40,12 @@ import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
-import io.noties.markwon.SpanFactory
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.ext.tables.TableTheme
 import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.html.HtmlPlugin
-import io.noties.markwon.simple.ext.SimpleExtPlugin
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -147,15 +144,9 @@ class PdfGenerator(private val context: Context) {
                 builder.linkResolver(LinkResolverDef())
             }
         })*/
-        .usePlugin(SimpleExtPlugin.create { plugin ->
-            plugin.addExtension(2, '=', SpanFactory { _, _ ->
-                val typedValue = TypedValue()
-                context.theme.resolveAttribute(
-                    android.R.attr.textColorHighlight, typedValue, true
-                )
-                BackgroundColorSpan(typedValue.data)
-            })
-        })
+        .usePlugin(HighlightPlugin(TypedValue().also {
+            context.theme.resolveAttribute(android.R.attr.textColorHighlight, it, true)
+        }.data))
         .usePlugin(object : AbstractMarkwonPlugin() {
             override fun configureTheme(builder: MarkwonTheme.Builder) {
                 builder

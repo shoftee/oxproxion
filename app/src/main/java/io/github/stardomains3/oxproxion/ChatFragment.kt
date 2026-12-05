@@ -42,7 +42,6 @@ import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.text.method.LinkMovementMethod
-import android.text.style.BackgroundColorSpan
 import android.text.util.Linkify
 import android.util.Base64
 import android.util.TypedValue
@@ -108,7 +107,6 @@ import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.coil.CoilImagesPlugin
 import io.noties.markwon.linkify.LinkifyPlugin
 import io.noties.markwon.movement.MovementMethodPlugin
-import io.noties.markwon.simple.ext.SimpleExtPlugin
 import io.noties.markwon.syntax.Prism4jThemeDarkula
 import io.noties.markwon.syntax.SyntaxHighlightPlugin
 import io.noties.prism4j.Prism4j
@@ -5545,15 +5543,9 @@ $cleanContent
                 }
             })
             .usePlugin(SoftBreakAddsNewLinePlugin.create())
-            .usePlugin(SimpleExtPlugin.create { plugin ->
-                plugin.addExtension(2, '=') { _, _ ->
-                    val typedValue = TypedValue()
-                    requireContext().theme.resolveAttribute(
-                        android.R.attr.textColorHighlight, typedValue, true
-                    )
-                    BackgroundColorSpan(typedValue.data)
-                }
-            })
+            .usePlugin(HighlightPlugin(TypedValue().also {
+                requireContext().theme.resolveAttribute(android.R.attr.textColorHighlight, it, true)
+            }.data))
             .build()
     }
     private fun maybeShowLanTlsMigrationNotice() {

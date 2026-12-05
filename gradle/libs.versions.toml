@@ -35,7 +35,6 @@ browser = "1.10.0"
 
 [libraries]
 openlocationcode = { group = "com.google.openlocationcode", name = "openlocationcode", version.ref = "openlocationcode" }
-markwon-simple = { module = "io.noties.markwon:simple-ext", version.ref = "markwon"}
 biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 markwon-syntax-highlight = { module = "io.noties.markwon:syntax-highlight", version.ref = "markwon"}
 prism4j-core    = { module = "io.noties:prism4j", version.ref = "prism4j" }
