@@ -43,7 +43,7 @@ class PresetChooserActivity : AppCompatActivity() {
 
         if (allPresets.isEmpty()) {
             // No presets available
-            androidx.appcompat.app.AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle("No Presets Available")
                 .setMessage("You don't have any presets yet. Create some in the app first.")
                 .setPositiveButton("OK") { _, _ -> finish() }

@@ -24,9 +24,12 @@
         <item name="buttonIconTint">@color/button_icon_tint</item>
     </style>
 
-    <style name="CustomMaterialAlertDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <!-- Material 3 dialog overlay (sentence-case buttons, M3 type and spacing). The M3
+         default surface is tinted; colorSurfaceContainerHigh keeps the neutral grey. -->
+    <style name="CustomMaterialAlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurfaceContainerHigh">#1C1C1C</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ff</item>
         <item name="android:backgroundDimAmount">0.8</item>
-        <item name="shapeAppearanceMediumComponent">@style/ff</item>
         <item name="android:textColorPrimary">#C2C2C2</item>
         <item name="colorPrimary">#C2C2C2</item>
         <item name="materialAlertDialogTitleTextStyle">@style/CustomDialogTitleText</item>
@@ -34,7 +37,7 @@
         <item name="android:colorAccent">@color/your_orange_color</item>
     </style>
 
-    <style name="ff" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+    <style name="ff" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">16dp</item>
     </style>
