@@ -173,7 +173,7 @@ class PromptLibraryFragment : Fragment() {
                 val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Prompt", prompt.prompt)
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(requireContext(), "Copied to clipboard: ${prompt.title}", Toast.LENGTH_SHORT).show()
+                requireContext().toastCopied("Copied to clipboard: ${prompt.title}")
 
                 // Disappear fragments back to ChatFragment
                 clearAllFragmentsAndGoToChat()

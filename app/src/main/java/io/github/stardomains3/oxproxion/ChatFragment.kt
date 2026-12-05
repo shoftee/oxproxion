@@ -2294,7 +2294,7 @@ $cleanContent
                 val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Chat History (Markdown)", chatText)
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(requireContext(), "Chat copied as Markdown!", Toast.LENGTH_SHORT).show()
+                requireContext().toastCopied("Chat copied as Markdown!")
                 true  // Consume the long press
             } else {
                 Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
@@ -2308,7 +2308,7 @@ $cleanContent
                 val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Chat History", chatText)
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(requireContext(), "Chat Copied!", Toast.LENGTH_SHORT).show()
+                requireContext().toastCopied("Chat Copied!")
             } else {
                 Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
             }
@@ -4261,7 +4261,7 @@ $cleanContent
             if (text.isNotBlank()) {
                 val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Copied", text))
-                Toast.makeText(requireContext(), "Copied", Toast.LENGTH_SHORT).show()
+                requireContext().toastCopied("Copied")
             }
         }
     }

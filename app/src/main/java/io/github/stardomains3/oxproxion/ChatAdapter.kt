@@ -546,7 +546,7 @@ class ChatAdapter(
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Markdown", rawUserContent)
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(itemView.context, "Raw Markdown copied to clipboard", Toast.LENGTH_SHORT).show()
+                itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true
             }
             editButton.setOnClickListener {
@@ -812,7 +812,7 @@ class ChatAdapter(
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Markdown", fullRawMarkdown)
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(itemView.context, "Raw Markdown copied to clipboard", Toast.LENGTH_SHORT).show()
+                itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true
             }
 
