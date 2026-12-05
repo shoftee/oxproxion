@@ -221,9 +221,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         val currentEngine = sharedPreferencesHelper.getWebFetchEngine()
         var selectedEngine = currentEngine
 
-        MaterialAlertDialogBuilder(requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("Web Fetch Engine")
             .setSingleChoiceItems(
                 engines.map { it.second }.toTypedArray(),
@@ -247,11 +245,8 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         val currentMax = sharedPreferencesHelper.getWebFetchMaxUses()
         var selectedMax = currentMax
 
-        MaterialAlertDialogBuilder(
-            requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
-            .setTitle("Max Fetches Per Request\n(Higher values increase token usage)")
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(dialogTitleWithNote("Max Fetches Per Request", "Higher values increase token usage"))
             .setSingleChoiceItems(
                 optionLabels,
                 options.indexOf(currentMax).takeIf { it >= 0 } ?: 0

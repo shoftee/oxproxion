@@ -3058,9 +3058,7 @@ $cleanContent
         }
         fileExtensionInput.setText(detectedExt)
 
-        val dialog = MaterialAlertDialogBuilder(requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("Save As File")
             .setView(dialogView)
             .setPositiveButton("Save") { _, _ ->
@@ -3076,8 +3074,6 @@ $cleanContent
             .setNegativeButton("Cancel", null)
             .show()
 
-        // Apply dim amount like your other dialog
-        dialog.window?.setDimAmount(0.8f)
 
         // Optional: Make the Save button disabled until text is entered
         val saveButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
@@ -3908,8 +3904,6 @@ $cleanContent
 
         val dialog = builder.show()
 
-        // Apply dim amount of 0.8f
-        dialog.window?.setDimAmount(0.8f)
     }
     private fun showWebSearchEngineDialog() {
         val engines = listOf(
@@ -3923,9 +3917,7 @@ $cleanContent
         val currentEngine = sharedPreferencesHelper.getWebSearchEngine()
         var selectedEngine = currentEngine
 
-        MaterialAlertDialogBuilder(requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("Web Search Engine")
             .setSingleChoiceItems(
                 engines.map { it.second }.toTypedArray(),
@@ -3952,9 +3944,7 @@ $cleanContent
         val currentSize = sharedPreferencesHelper.getWebSearchContextSize()
         var selectedSize = currentSize
 
-        MaterialAlertDialogBuilder(requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("Search Context Size")
             .setSingleChoiceItems(
                 sizes.map { it.second }.toTypedArray(),
@@ -3977,11 +3967,8 @@ $cleanContent
         val currentMax = sharedPreferencesHelper.getWebSearchMaxResults()
         var selectedMax = currentMax
 
-        MaterialAlertDialogBuilder(requireContext(),
-            com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog_Centered
-        )
-            // Combine the title and the message here
-            .setTitle("Max Search Results\n(Higher values increase costs)")
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(dialogTitleWithNote("Max Search Results", "Higher values increase costs"))
             .setSingleChoiceItems(
                 optionsStrings,
                 options.indexOf(currentMax).takeIf { it >= 0 } ?: 4 // Index 4 is '5'
