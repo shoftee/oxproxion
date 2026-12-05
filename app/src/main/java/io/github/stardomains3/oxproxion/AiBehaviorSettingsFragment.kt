@@ -31,6 +31,9 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         val advancedReasoningButton =
             view.findViewById<View>(R.id.advancedReasoningButton)
 
+        // Initial state before the first frame; the observer below only delivers once started.
+        advancedReasoningButton.visibility =
+            if (viewModel.isReasoningModel(viewModel.activeChatModel.value)) View.VISIBLE else View.GONE
         // Show only when the active model supports reasoning.
         // Observe so it updates if the model changes while this screen is open.
         viewModel.activeChatModel.observe(viewLifecycleOwner) { modelId ->

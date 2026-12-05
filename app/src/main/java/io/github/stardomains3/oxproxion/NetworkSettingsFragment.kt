@@ -197,6 +197,10 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         childFragmentManager.setFragmentResultListener(
             SharedPreferencesHelper.REQ_API_KEY_CHANGED, this
         ) { _, _ -> refreshApiKeyButtons() }
+
+        // Fill the rows before the first frame; onResume alone runs after the screen has
+        // already appeared with its placeholder state.
+        refreshApiKeyButtons()
     }
 
 }
