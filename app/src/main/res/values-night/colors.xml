@@ -5,6 +5,7 @@
     <!-- ==highlight== and text selection (unchanged from the original). -->
     <color name="text_highlight">#007541</color>
     <!-- 8.7:1 on black; unchanged from the original hardcoded tint. -->
+    <color name="chat_chrome">#18191A</color>
     <color name="settings_status_ok">#6DD58C</color>
     <color name="settings_selected">#4A3210</color>
     <color name="icon_secondary">#A8A8A8</color>

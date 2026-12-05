@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:padding="2dp"
             android:id="@+id/topBarLayout"
-            android:background="@drawable/bg_rounded_lin">
+            android:background="@color/chat_chrome">
 
             <!-- Left Column -->
             <com.google.android.material.button.MaterialButton
@@ -424,7 +424,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:padding="2dp"
-            android:background="@drawable/bg_rounded_lin"
+            android:background="@color/chat_chrome"
             android:gravity="bottom">
 
             <LinearLayout

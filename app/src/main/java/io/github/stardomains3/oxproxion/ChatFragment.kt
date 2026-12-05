@@ -267,8 +267,16 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // The input bar sits at the bottom, so the message list does not draw behind the navigation bar.
-        view.findViewById<View>(R.id.rootLayout).applyEdgeToEdgeInsets(scrollingContent = null)
+        // Edge to edge: the top bar and the input bar are the screen's chrome and extend
+        // behind the status and navigation bars themselves (see their listeners below), so
+        // the root only keeps clear of side insets (cutout, landscape navigation bar).
+        ViewCompat.setOnApplyWindowInsetsListener(view.findViewById(R.id.rootLayout)) { v, insets ->
+            val sides = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(sides.left, 0, sides.right, 0)
+            insets
+        }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeMenuOnBack)
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
         speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -512,12 +520,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
         val amoledBg = effectiveDark && sharedPreferencesHelper.isAmoledModeEnabled()
-        chatInputContainer.setBackgroundResource(
-            if (amoledBg) R.drawable.bg_rounded_lin_blacker else R.drawable.bg_rounded_lin
-        )
-        topBarLayout.setBackgroundResource(
-            if (amoledBg) R.drawable.bg_rounded_lin_blacker else R.drawable.bg_rounded_lin
-        )
+        for (bar in listOf(chatInputContainer, topBarLayout)) {
+            if (amoledBg) bar.setBackgroundColor(Color.BLACK)
+            else bar.setBackgroundResource(R.color.chat_chrome)
+        }
         textToSpeech = TextToSpeech(requireContext()) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -1307,9 +1313,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         clearStaleVoiceFiles()
         // Clean up temp copies from previous tap-to-open sessions
         clearStaleViewedImages()
+        val barPadding = topBarLayout.paddingBottom   // the bars' own padding, from the layout
         ViewCompat.setOnApplyWindowInsetsListener(topBarLayout) { v, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            v.setPadding(v.paddingLeft, statusBars.top, v.paddingRight, v.paddingBottom)
+            v.setPadding(v.paddingLeft, statusBars.top + barPadding, v.paddingRight, v.paddingBottom)
             insets
         }
         ViewCompat.setOnApplyWindowInsetsListener(chatInputContainer) { v, insets ->
@@ -1319,7 +1326,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 v.paddingLeft,
                 v.paddingTop,
                 v.paddingRight,
-                maxOf(ime.bottom, bars.bottom)   // whichever is on top right now
+                maxOf(ime.bottom, bars.bottom) + barPadding   // whichever is on top right now
             )
             insets
         }
