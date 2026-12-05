@@ -19,7 +19,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_reasoning"
-            android:padding="8dp"
+            android:paddingStart="8dp"
+            android:paddingBottom="8dp"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -34,7 +35,8 @@
                 android:textStyle="bold"
                 android:textColor="#9E9E9E"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintTop_toTopOf="@id/reasoningToggleButton"
+                app:layout_constraintBottom_toBottomOf="@id/reasoningToggleButton" />
 
             <ImageButton
                 android:id="@+id/reasoningCopyButton"
@@ -64,13 +66,13 @@
                 android:id="@+id/reasoningTextView"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginEnd="8dp"
                 android:textColor="#9E9E9E"
                 android:textIsSelectable="true"
                 android:textSize="13sp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/reasoningHeader" />
+                app:layout_constraintTop_toBottomOf="@id/reasoningToggleButton" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -205,12 +207,11 @@
                     app:tint="#777777" />
                 <ImageButton
                     android:id="@+id/readingModeButton"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Reading mode"
-                    android:padding="4dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_imm"
                     app:tint="#777777" />
                 <ImageButton

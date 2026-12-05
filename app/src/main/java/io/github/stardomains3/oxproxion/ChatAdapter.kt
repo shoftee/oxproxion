@@ -728,6 +728,28 @@ class ChatAdapter(
 
         }
 
+        /**
+         * The bubble normally hugs its text. A table is laid out in whatever width the text
+         * view has, so next to short lines it would be squeezed; give it the full row instead.
+         */
+        private fun fitBubbleWidth(content: CharSequence) {
+            val hasTable = content is android.text.Spanned &&
+                content.getSpans(0, content.length, io.noties.markwon.ext.tables.TableRowSpan::class.java).isNotEmpty()
+            val width = if (hasTable) ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+            else ViewGroup.LayoutParams.WRAP_CONTENT
+            for (v in listOf(messageContainer, messageTextView)) {
+                if (v.layoutParams.width != width) {
+                    v.layoutParams = (v.layoutParams as ConstraintLayout.LayoutParams).apply {
+                        this.width = width
+                        // ConstraintLayout turns a width-constrained wrap_content into
+                        // "match constraint, wrap" and keeps that mode; reset it so a
+                        // table really gets the full width.
+                        matchConstraintDefaultWidth = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_SPREAD
+                    }
+                }
+            }
+        }
+
         fun bind(message: FlexibleMessage, position: Int, isSpeaking: Boolean, currentPosition: Int) {
             ensureBubbleColors(itemView.context)
             messageTextView.setTextColor(customAiTextColor ?: resolveTextColorPrimary(itemView.context))
@@ -738,6 +760,7 @@ class ChatAdapter(
 
             // 1. DISPLAY TEXT (Optimized: Uses Cache)
             val finalContent = getPreRenderedContent(message, messageTextView)
+            fitBubbleWidth(finalContent)
             markwon.setParsedMarkdown(messageTextView, finalContent)
 
             // 2. LOGIC TEXT (Fast extraction)
