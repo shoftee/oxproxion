@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: the AI bubble is #2C2C2C, so code blocks go darker to keep a visible edge. -->
+    <color name="code_background">#161616</color>
+</resources>

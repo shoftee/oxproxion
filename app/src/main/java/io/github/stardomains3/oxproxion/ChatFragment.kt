@@ -682,9 +682,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 override fun configureTheme(builder: MarkwonTheme.Builder) {
                     builder
                         .codeTextColor(Color.LTGRAY)
-                        .codeBackgroundColor(Color.argb(128, 0, 0, 0))
-                        .codeBlockBackgroundColor(Color.argb(128, 0, 0, 0))
-                        .blockQuoteColor(Color.BLACK)
+                        .codeBackgroundColor(requireContext().getColor(R.color.code_background))
+                        .codeBlockBackgroundColor(requireContext().getColor(R.color.code_background))
+                        .blockQuoteColor(requireContext().getColor(R.color.block_quote_bar))
                         .isLinkUnderlined(true)
                 }
             })
