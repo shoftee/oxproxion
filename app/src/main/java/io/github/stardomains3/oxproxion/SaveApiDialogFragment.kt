@@ -12,6 +12,7 @@ import androidx.fragment.app.activityViewModels
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.REQ_API_KEY_CHANGED
 
 class SaveApiDialogFragment : DialogFragment() {
 
@@ -44,6 +45,7 @@ class SaveApiDialogFragment : DialogFragment() {
             if (apiKey.isNotBlank()) {
                 sharedPreferencesHelper.saveApiKey("openrouter_api_key", apiKey)
                 viewModel.refreshApiKey() // Tell the ViewModel to reload the key
+                parentFragmentManager.setFragmentResult(REQ_API_KEY_CHANGED, Bundle.EMPTY)
                 Toast.makeText(requireContext(), "API Key saved.", Toast.LENGTH_SHORT).show()
                 dismiss()
             } else {

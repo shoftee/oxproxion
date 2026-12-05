@@ -8,10 +8,12 @@
 
     <TextView
         android:id="@+id/menu_edit"
-        style="?android:attr/listMenuViewStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:drawablePadding="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:drawablePadding="12dp"
         android:gravity="center_vertical"
         android:padding="16dp"
         android:text="Edit"
@@ -25,10 +27,12 @@
 
     <TextView
         android:id="@+id/menu_delete"
-        style="?android:attr/listMenuViewStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:drawablePadding="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:drawablePadding="12dp"
         android:gravity="center_vertical"
         android:padding="16dp"
         android:text="Delete"

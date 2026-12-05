@@ -3,10 +3,10 @@ package io.github.stardomains3.oxproxion
 import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ChatMemoryDialogFragment : DialogFragment() {
+    var onMemoryChanged: ((Int) -> Unit)? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val prefs = SharedPreferencesHelper(requireContext())
@@ -39,17 +39,13 @@ class ChatMemoryDialogFragment : DialogFragment() {
                 }
 
                 prefs.saveChatMemoryCount(count)
-
-                val button = requireActivity().findViewById<MaterialButton>(R.id.chatMemoryButton)
-                button?.text = if (count == Int.MAX_VALUE) "All messages" else "$count messages"
+                onMemoryChanged?.invoke(count)
 
                 dialog.dismiss()
             }
             .setNegativeButton("Cancel", null)
             .create()
 
-
         return dialog
     }
 }
-

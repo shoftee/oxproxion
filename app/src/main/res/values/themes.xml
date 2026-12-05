@@ -18,7 +18,6 @@
         <item name="android:navigationBarColor">@android:color/white</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-
         <item name="materialAlertDialogTheme">@style/CustomMaterialAlertDialogTheme</item>
         <item name="materialSwitchStyle">@style/Widget.App.Switch</item>
     </style>

@@ -2,6 +2,7 @@ package io.github.stardomains3.oxproxion
 
 import android.app.Dialog
 import android.os.Bundle
+import android.view.ViewGroup
 import android.widget.EditText
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -104,10 +105,11 @@ class EditModelDialogFragment : DialogFragment() {
         super.onStart()
         dialog?.window?.let { window ->
             val metrics = resources.displayMetrics
-            val maxHeight = (metrics.heightPixels * 0.85).toInt()
+           // val maxHeight = (metrics.heightPixels * 0.85).toInt()
             val maxWidth = (metrics.widthPixels * 0.90).toInt()
 
-            window.setLayout(maxWidth, maxHeight)
+            // width capped, height wraps content
+            window.setLayout(maxWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
     }
 }

@@ -4,7 +4,8 @@ import android.graphics.Color import android.view.LayoutInflater import android.
 import androidx.core.view.isVisible
 import kotlin.toString
 
-class PresetAdapter( private val onItemClicked: (Preset) -> Unit, private val onItemEdit: (Preset) -> Unit, private val onItemDelete: (Preset) -> Unit ) : RecyclerView.Adapter<PresetAdapter.PresetVH>() {
+class PresetAdapter( private val onItemClicked: (Preset) -> Unit, private val onItemEdit: (Preset) -> Unit, private val onItemDelete: (Preset) -> Unit,
+                     private val onExpandToggle: (Int) -> Unit = {} ) : RecyclerView.Adapter<PresetAdapter.PresetVH>() {
 
     private val items = mutableListOf<Preset>()
 
@@ -23,7 +24,7 @@ class PresetAdapter( private val onItemClicked: (Preset) -> Unit, private val on
         notifyItemMoved(from, to)
     }
 
-    fun getItems(): List<Preset> = items
+    fun getItems(): List<Preset> = items.toList()
 
     class PresetVH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val title: TextView = itemView.findViewById(R.id.textPresetTitle)
@@ -68,9 +69,16 @@ class PresetAdapter( private val onItemClicked: (Preset) -> Unit, private val on
 
         // Expand/collapse on chevron click only
         holder.expandIcon.setOnClickListener {
-            preset.isExpanded = !preset.isExpanded
-            notifyItemChanged(position)
+            val currentPos = holder.bindingAdapterPosition
+            if (currentPos != RecyclerView.NO_POSITION) {
+                preset.isExpanded = !preset.isExpanded
+                notifyItemChanged(currentPos)
+                if (preset.isExpanded) {
+                    onExpandToggle(currentPos)
+                }
+            }
         }
+
 
         // Apply preset on list item click (root view)
         holder.itemView.setOnClickListener { onItemClicked(preset) }

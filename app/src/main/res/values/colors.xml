@@ -29,8 +29,6 @@
     <color name="code_background">#2B2B2B</color>
     <!-- Mid grey: at least 3:1 against both the white and the black chat background -->
     <color name="block_quote_bar">#888888</color>
-    <!-- Markdown table header row: a light tint so the dark body text stays readable -->
-    <color name="table_header">#E6E6E6</color>
     <!-- ==highlight== and text selection: light green behind dark text (the dark #007541 hid it) -->
     <color name="text_highlight">#A8DDBE</color>
     <!-- Secondary icons on the page background: 5.6:1 on white (3:1 is the minimum for icons) -->

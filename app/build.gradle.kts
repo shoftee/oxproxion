@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    //alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.oss.licenses)
@@ -9,17 +8,14 @@ plugins {
 
 configurations.all {
     exclude(group = "org.jetbrains", module = "annotations-java5")
-}
-
-configurations.all {
-    resolutionStrategy.eachDependency {
-        if (requested.group == "com.atlassian.commonmark") {
-            useTarget("org.commonmark:${requested.name}:${libs.versions.commonmark.get()}")
-            because("The library moved from com.atlassian.commonmark to org.commonmark, causing duplicate classes")
-        }
-    }
     resolutionStrategy {
         force("org.commonmark:commonmark:${libs.versions.commonmark.get()}")
+        eachDependency {
+            if (requested.group == "com.atlassian.commonmark") {
+                useTarget("org.commonmark:${requested.name}:${libs.versions.commonmark.get()}")
+                because("...")
+            }
+        }
     }
 }
 
@@ -31,9 +27,8 @@ android {
         applicationId = "io.github.stardomains3.oxproxion"
         minSdk = 31
         targetSdk = 37
-        versionCode = 228
-        versionName = "2.2.13"
-
+        versionCode = 267
+        versionName = "2.3.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = false
@@ -57,9 +52,7 @@ android {
         getByName("debug") {
             isDebuggable = true
         }
-        buildFeatures {
-            buildConfig = true
-        }
+
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -82,16 +75,9 @@ android {
         }
     }
 }
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
-
-
 
 dependencies {
-    // Markwon (Syntax Highlighting Removed)
+    implementation(libs.androidx.browser)
     implementation(libs.markwon.core)
     implementation(libs.markwon.html)
     implementation(libs.markwon.tables)
@@ -100,7 +86,7 @@ dependencies {
     implementation(libs.markwon.strikethrough)
     implementation(libs.markwon.syntax.highlight)
     implementation(libs.prism4j.core)
-    // Removed: markwon.syntax.highlight, prism4j.core, kapt(prism4j.bundler)
+    implementation(libs.markwon.jlatexmath)
 
     // Core / UI
     implementation(libs.androidx.documentfile)
@@ -118,6 +104,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.core.ktx)
     implementation(libs.oss.licenses.parser)
+    implementation(libs.soniccolorpicker)
 
     // CommonMark Extensions
     implementation(libs.commonmark.task.list)
@@ -139,12 +126,12 @@ dependencies {
     implementation(libs.ktor.client.logging)
     implementation(libs.ktor.client.auth)
     implementation(libs.ktor.serialization.kotlinx.json)
-    implementation(libs.ktor.client.android)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.json)
     implementation(libs.linkify)
+
 
     // Database & KSP
     ksp(libs.androidx.room.compiler)
