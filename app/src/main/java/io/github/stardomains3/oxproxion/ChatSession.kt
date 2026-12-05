@@ -13,5 +13,7 @@ data class ChatSession(
     /** Last time the chat's content changed; the list is ordered by it. */
     val timestamp: Long = System.currentTimeMillis(),
     @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
-    @ColumnInfo(defaultValue = "0") val archived: Boolean = false
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    /** This chat's [ChatSettings] as JSON; null for chats saved before settings were per chat. */
+    val settings: String? = null
 )

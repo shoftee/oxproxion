@@ -714,6 +714,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 _chatMessages.value = loaded
                 currentSessionId = sessionId
 
+                // Chats saved before settings were per chat keep whatever is in effect.
+                ChatSettings.decode(session?.settings)?.let {
+                    ChatSettings.apply(sharedPreferencesHelper, this@ChatViewModel, it)
+                    persistedSettings = it.encode()
+                }
                 session?.let {
                     _activeChatModel.postValue(it.modelUsed)
                     _modelPreferenceToSave.postValue(it.modelUsed)
@@ -5262,13 +5267,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         _chatMessages.value = current
     }
 
-    fun startNewChat() {
+    /**
+     * @param useDefaults start from the default chat settings (the user asked for a new
+     * chat). Shares and presets pass false: they have just set up the settings themselves.
+     */
+    fun startNewChat(useDefaults: Boolean = false) {
         leaveCurrentChat()
         _isChatLoading.value = true
         _chatMessages.value = emptyList()
         pendingUserImageUri = null
         currentSessionId = null
+        if (useDefaults) {
+            ChatSettings.apply(sharedPreferencesHelper, this, sharedPreferencesHelper.getDefaultChatSettings())
+        }
     }
+
+    /** A setting of the open chat changed; store it with the chat. */
+    fun onChatSettingsChanged() = scheduleAutosave()
 
     // ---------------------------------------------------------------------------------
     // Auto-save: every chat is kept in the database as it changes; there is no Save step.
@@ -5280,6 +5295,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val sessionId: Long?,
         val messages: List<FlexibleMessage>,
         val model: String,
+        val settings: String,
         val awaitingResponse: Boolean,
     )
 
@@ -5289,6 +5305,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val generationSessionIds = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     /** What the database is known to hold for the open chat; lets unchanged emissions be skipped. */
     private var persistedMessages: List<FlexibleMessage>? = null
+    private var persistedSettings: String? = null
     private var autosaveJob: Job? = null
     private val autosaveMutex = Mutex()
     private val titleRequested = java.util.Collections.synchronizedSet(mutableSetOf<Long>())
@@ -5298,6 +5315,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         sessionId = currentSessionId,
         messages = (_chatMessages.value ?: emptyList()).filter { it != THINKING_MESSAGE },
         model = _activeChatModel.value ?: "",
+        settings = ChatSettings.current(sharedPreferencesHelper).encode(),
         awaitingResponse = _isAwaitingResponse.value == true,
     )
 
@@ -5307,19 +5325,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         autosaveJob = viewModelScope.launch {
             delay(AUTOSAVE_DELAY_MS)
             val snapshot = snapshotChat()
-            if (snapshot.messages != persistedMessages) persistChat(snapshot)
+            if (snapshot.isUnsaved()) persistChat(snapshot)
         }
     }
+
+    private fun ChatSnapshot.isUnsaved() =
+        messages != persistedMessages || settings != persistedSettings
 
     /** Writes any pending change of the open chat now; called before another chat replaces it. */
     private fun leaveCurrentChat() {
         autosaveJob?.cancel()
         val snapshot = snapshotChat()
-        if (snapshot.messages != persistedMessages) {
+        if (snapshot.isUnsaved()) {
             viewModelScope.launch { persistChat(snapshot) }
         }
         chatGeneration++
         persistedMessages = null
+        persistedSettings = null
     }
 
     /** The list deleted a chat; if it is the open one, drop it instead of saving it back. */
@@ -5328,6 +5350,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         autosaveJob?.cancel()
         chatGeneration++
         persistedMessages = null
+        persistedSettings = null
         currentSessionId = null
         pendingUserImageUri = null
         _chatMessages.value = emptyList()
@@ -5356,7 +5379,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 val existing = id?.let { repository.getSessionById(it) }
                 if (existing == null) {
                     id = repository.insertSession(
-                        ChatSession(title = placeholderTitle, modelUsed = snapshot.model)
+                        ChatSession(
+                            title = placeholderTitle,
+                            modelUsed = snapshot.model,
+                            settings = snapshot.settings
+                        )
                     )
                     generationSessionIds[snapshot.generation] = id
                     repository.replaceMessages(id, rows)
@@ -5368,6 +5395,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         repository.replaceMessages(existing.id, rows)
                         repository.touchSession(existing.id, snapshot.model, System.currentTimeMillis())
                     }
+                    if (existing.settings != snapshot.settings) {
+                        repository.setSettings(existing.id, snapshot.settings)
+                    }
                 }
                 id!! to (existing?.title ?: placeholderTitle)
             }
@@ -5376,6 +5406,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (snapshot.generation != chatGeneration) return
         if (currentSessionId != sessionId) currentSessionId = sessionId
         persistedMessages = snapshot.messages
+        persistedSettings = snapshot.settings
 
         // Replace the first-message placeholder with a generated title, once, after the
         // first reply has arrived. A title the user typed is never overwritten.

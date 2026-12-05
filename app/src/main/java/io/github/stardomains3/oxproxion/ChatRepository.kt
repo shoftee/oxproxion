@@ -23,6 +23,7 @@ class ChatRepository(private val chatDao: ChatDao) {
         chatDao.replaceMessages(sessionId, messages)
     suspend fun touchSession(sessionId: Long, modelUsed: String, timestamp: Long) =
         chatDao.touchSession(sessionId, modelUsed, timestamp)
+    suspend fun setSettings(sessionId: Long, settings: String?) = chatDao.setSettings(sessionId, settings)
     suspend fun setPinned(sessionId: Long, pinned: Boolean) = chatDao.setPinned(sessionId, pinned)
     suspend fun setArchived(sessionId: Long, archived: Boolean) = chatDao.setArchived(sessionId, archived)
     suspend fun updateSessionTitle(sessionId: Long, newTitle: String) {

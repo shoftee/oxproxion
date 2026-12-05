@@ -346,6 +346,16 @@ class SharedPreferencesHelper(context: Context) {
     fun saveBiometricEnabled(enabled: Boolean) = mainPrefs.edit { putBoolean(KEY_BIOMETRIC_ENABLED, enabled) }
     fun getBiometricEnabled(): Boolean = mainPrefs.getBoolean(KEY_BIOMETRIC_ENABLED, false)
 
+    /**
+     * Settings a new chat starts with. Until the user changes them in app settings they
+     * are whatever was in effect when this was first read.
+     */
+    fun getDefaultChatSettings(): ChatSettings =
+        ChatSettings.decode(mainPrefs.getString("default_chat_settings", null))
+            ?: ChatSettings.current(this).also { saveDefaultChatSettings(it) }
+    fun saveDefaultChatSettings(settings: ChatSettings) =
+        mainPrefs.edit { putString("default_chat_settings", settings.encode()) }
+
     /** The saved chat that is open, so a cold start resumes it instead of duplicating it. */
     fun getCurrentSessionId(): Long? =
         mainPrefs.getLong("current_session_id", -1L).takeIf { it > 0 }

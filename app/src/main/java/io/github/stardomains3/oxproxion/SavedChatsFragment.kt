@@ -143,7 +143,7 @@ class SavedChatsFragment : Fragment() {
         recyclerView.adapter = savedChatsAdapter
 
         view.findViewById<View>(R.id.newChatFab).setOnClickListener {
-            viewModel.startNewChat()
+            viewModel.startNewChat(useDefaults = true)
             parentFragmentManager.openChat()
         }
 

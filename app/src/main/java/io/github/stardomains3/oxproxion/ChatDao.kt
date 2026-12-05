@@ -43,6 +43,9 @@ interface ChatDao {
     @Query("UPDATE chat_sessions SET modelUsed = :modelUsed, timestamp = :timestamp WHERE id = :sessionId")
     suspend fun touchSession(sessionId: Long, modelUsed: String, timestamp: Long)
 
+    @Query("UPDATE chat_sessions SET settings = :settings WHERE id = :sessionId")
+    suspend fun setSettings(sessionId: Long, settings: String?)
+
     @Query("UPDATE chat_sessions SET pinned = :pinned WHERE id = :sessionId")
     suspend fun setPinned(sessionId: Long, pinned: Boolean)
 
