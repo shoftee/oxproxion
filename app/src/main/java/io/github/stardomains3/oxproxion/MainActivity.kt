@@ -73,10 +73,11 @@ class MainActivity : AppCompatActivity() {
                     finish()
                 }
 
+                // A single unrecognised finger/face. The prompt stays open and shows
+                // "Not recognized" itself; after too many attempts the system reports
+                // a lockout through onAuthenticationError, which closes the app above.
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
-                    Toast.makeText(this@MainActivity, "Authentication failed", Toast.LENGTH_SHORT).show()
-                    finish()
                 }
 
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
