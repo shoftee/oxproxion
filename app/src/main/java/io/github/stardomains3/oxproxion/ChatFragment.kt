@@ -65,6 +65,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.ColorInt
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -3335,7 +3336,7 @@ $cleanContent
             true
         }
     }
-    private fun animatePttIcon(scaleUp: Boolean, targetColorHex: String) {
+    private fun animatePttIcon(scaleUp: Boolean, @ColorInt targetColor: Int) {
         iconAnimator?.cancel()
 
         val startSize = pttButton.iconSize
@@ -3353,7 +3354,7 @@ $cleanContent
             }
             start()
         }
-        pttButton.iconTint = ColorStateList.valueOf(targetColorHex.toColorInt())
+        pttButton.iconTint = ColorStateList.valueOf(targetColor)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -3373,7 +3374,7 @@ $cleanContent
                         startVoiceRecording()
                         fromPtt = true
                         // Grow the icon to 52dp and turn it red/active
-                        animatePttIcon(scaleUp = true, targetColorHex = "#ff0002")
+                        animatePttIcon(scaleUp = true, targetColor = "#ff0002".toColorInt())
                     }
                     true
                 }
@@ -3384,7 +3385,7 @@ $cleanContent
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.parent?.requestDisallowInterceptTouchEvent(false)
                     // Return to normal 32dp and original gray tint
-                    animatePttIcon(scaleUp = false, targetColorHex = "#A8A8A8")
+                    animatePttIcon(scaleUp = false, targetColor = requireContext().getColor(R.color.icon_secondary))
                     if (isRecording) stopVoiceRecording()
                     true
                 }

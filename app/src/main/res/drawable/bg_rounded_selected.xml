@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- res/drawable/bg_rounded_pressed.xml -->
+<!-- Light mode (selected, pale chestnut); dark mode version in drawable-night/. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="24dp" />  <!-- Same radius as default for consistency -->
-    <solid android:color="#6D2E0F" />  <!-- Pressed color (define in colors.xml) -->
+    <solid android:color="#EBCFC2" />
     <padding android:left="12dp" android:right="12dp"/>
 </shape>

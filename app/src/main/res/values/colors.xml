@@ -31,4 +31,6 @@
     <color name="block_quote_bar">#888888</color>
     <!-- Secondary icons on the page background: 5.6:1 on white (3:1 is the minimum for icons) -->
     <color name="icon_secondary">#686868</color>
+    <!-- Icon on the navy Send button. -->
+    <color name="icon_on_send">#FFFFFF</color>
 </resources>

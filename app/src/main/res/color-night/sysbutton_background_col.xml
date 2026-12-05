@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- System-message button, dark mode.
+     Standard Material 3 icon buttons: no container; the press ripple comes from the
+     IconButton style. Only toggles that are on (state_selected) get a tonal container. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:state_enabled="true" android:color="#6D2E0F" />
+    <item android:color="@android:color/transparent" />
+</selector>

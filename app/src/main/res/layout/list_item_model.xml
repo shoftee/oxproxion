@@ -43,17 +43,16 @@
             android:layout_marginStart="16dp"
             android:contentDescription="Model source type"
 
-            tools:src="@drawable/ic_lan2" />
+            tools:src="@drawable/ic_lan2"
+            app:tint="?android:attr/textColorSecondary" />
 
         <ImageView
             android:id="@+id/iconEdit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:background="@drawable/br_gray"
-
             android:contentDescription="Edit model"
-            android:padding="8dp"
+            android:padding="12dp"
             android:src="@drawable/ic_editnote"
             app:tint="?android:attr/textColorSecondary"
             android:foreground="?attr/selectableItemBackgroundBorderless" />
