@@ -1,20 +1,15 @@
 package io.github.stardomains3.oxproxion
 
 import android.content.Intent
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.ImageView
-import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.appcompat.widget.PopupMenu
 import android.widget.Toast
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.color.MaterialColors
 
 class BotModelAdapter(
     private var models: MutableList<LlmModel>,
@@ -30,9 +25,10 @@ class BotModelAdapter(
 
     class ModelViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val modelName: TextView = view.findViewById(R.id.textModelName)
+        val modelDetail: TextView = view.findViewById(R.id.textModelDetail)
         val modelIcon: ImageView = view.findViewById(R.id.iconModelType)
-        val sourceIcon: ImageView = view.findViewById(R.id.iconModelSource)
-        val editIcon: ImageView = view.findViewById(R.id.iconEdit)
+        val selectedIcon: ImageView = view.findViewById(R.id.iconSelected)
+        val menuButton: ImageView = view.findViewById(R.id.iconEdit)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ModelViewHolder {
@@ -44,127 +40,48 @@ class BotModelAdapter(
     override fun onBindViewHolder(holder: ModelViewHolder, position: Int) {
         val model = models[position]
         holder.modelName.text = model.displayName
-
-
-                // ... inside onBindViewHolder ...
-                if (model.apiIdentifier == currentModelId) {
-                    val orangeColor = ContextCompat.getColor(holder.itemView.context, R.color.ora)
-                    holder.modelName.setTextColor(orangeColor)
-                } else {
-                    // Pulls the dynamic primary text color from the current theme (Black for light mode, White for dark mode)
-                    val defaultColor = MaterialColors.getColor(holder.itemView, android.R.attr.textColorPrimary)
-                    holder.modelName.setTextColor(defaultColor)
-                }
-        val iconRes = when {
-            model.isTranscription -> R.drawable.ic_mic
-            model.isImageGenerationCapable -> R.drawable.ic_palette
-            model.isVisionCapable -> R.drawable.ic_vision
-            else -> R.drawable.ic_person
-        }
-        holder.modelIcon.setImageResource(iconRes)
-        // NEW: Toggle between LAN and OpenRouter (Cloud) source indicator icons
-        val sourceIconRes = if (model.isLANModel) {
-            R.drawable.ic_lan2
-        } else {
-            R.drawable.ic_cloudnew2
-        }
-        holder.sourceIcon.setImageResource(sourceIconRes)
-
-        holder.itemView.setOnClickListener {
-            onItemClicked(model)
-        }
-        holder.itemView.setOnLongClickListener {
-            val apiIdentifier = model.apiIdentifier
-            if (apiIdentifier.startsWith("@preset")) {
-                Toast.makeText(holder.itemView.context, "Presets don't have a web page", Toast.LENGTH_SHORT).show()
-            } else {
-                val url = "https://openrouter.ai/$apiIdentifier"
-                val intent = Intent(Intent.ACTION_VIEW).setData(url.toUri())
-                try {
-                    holder.itemView.context.startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(holder.itemView.context, "Could not open browser.", Toast.LENGTH_SHORT).show()
-                }
+        holder.modelDetail.text = listOfNotNull(
+            if (model.isLANModel) "LAN" else "Cloud",
+            "Free".takeIf { model.isFree },
+            model.apiIdentifier
+        ).joinToString(" \u00B7 ")
+        holder.selectedIcon.visibility =
+            if (model.apiIdentifier == currentModelId) View.VISIBLE else View.GONE
+        holder.modelIcon.setImageResource(
+            when {
+                model.isTranscription -> R.drawable.ic_mic
+                model.isImageGenerationCapable -> R.drawable.ic_palette
+                model.isVisionCapable -> R.drawable.ic_vision
+                else -> R.drawable.ic_person
             }
-            true
-        }
+        )
 
-        holder.editIcon.setOnClickListener {
-            if (model.apiIdentifier == "openrouter/free") {
-                Toast.makeText(holder.itemView.context, "This is the permanent default model and cannot be edited or deleted.", Toast.LENGTH_SHORT).show()
-            } else {
-                showModelPopupWindow(holder.editIcon, model)
-            }
-        }
+        holder.itemView.setOnClickListener { onItemClicked(model) }
+        holder.menuButton.setOnClickListener { showModelMenu(it, model) }
     }
 
     override fun getItemCount() = models.size
 
-    private fun showModelPopupWindow(anchorView: View, model: LlmModel) {
-        val inflater = LayoutInflater.from(anchorView.context)
-        val menuView = inflater.inflate(R.layout.menu_popup_layout, null)
-
-        val popupWindow = PopupWindow(
-            menuView,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            true
-        )
-
-        popupWindow.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        popupWindow.isOutsideTouchable = true
-        val context = anchorView.context
-        val rootView = (context as android.app.Activity).window.decorView.findViewById<ViewGroup>(android.R.id.content)
-        val dimView = View(context).apply {
-            setBackgroundColor(Color.argb(204, 0, 0, 0))
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
+    private fun showModelMenu(anchor: View, model: LlmModel) {
+        val popup = PopupMenu(anchor.context, anchor)
+        // The built-in default model is permanent.
+        if (model.apiIdentifier != "openrouter/free") {
+            popup.menu.add("Edit").setOnMenuItemClickListener { onItemEdit(model); true }
+            popup.menu.add("Delete").setOnMenuItemClickListener { onItemDelete(model); true }
         }
-
-        rootView.addView(dimView)
-
-        popupWindow.setOnDismissListener {
-            rootView.removeView(dimView)
+        if (!model.isLANModel && !model.apiIdentifier.startsWith("@preset")) {
+            popup.menu.add("View on OpenRouter").setOnMenuItemClickListener {
+                try {
+                    anchor.context.startActivity(
+                        Intent(Intent.ACTION_VIEW).setData("https://openrouter.ai/${model.apiIdentifier}".toUri())
+                    )
+                } catch (e: Exception) {
+                    Toast.makeText(anchor.context, "Could not open browser.", Toast.LENGTH_SHORT).show()
+                }
+                true
+            }
         }
-        val editItem = menuView.findViewById<TextView>(R.id.menu_edit)
-        val deleteItem = menuView.findViewById<TextView>(R.id.menu_delete)
-
-        editItem.setOnClickListener {
-            popupWindow.dismiss()
-            onItemEdit(model)
-        }
-
-        deleteItem.setOnClickListener {
-            popupWindow.dismiss()
-            onItemDelete(model)
-        }
-
-        menuView.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        val popupHeight = menuView.measuredHeight
-
-        val location = IntArray(2)
-        anchorView.getLocationOnScreen(location)
-        val anchorY = location[1]
-        val anchorHeight = anchorView.height
-
-        val wm = context.getSystemService(WindowManager::class.java)
-        val screenHeight = wm.maximumWindowMetrics.bounds.height()
-
-        val spaceBelow = screenHeight - anchorY - anchorHeight
-        val spaceAbove = anchorY
-
-        val showAbove = spaceBelow < popupHeight && spaceAbove >= popupHeight
-
-        if (showAbove) {
-            popupWindow.showAsDropDown(anchorView, 0, -anchorHeight - popupHeight)
-        } else {
-            popupWindow.showAsDropDown(anchorView)
-        }
+        popup.show()
     }
 
     fun updateModels(newModels: MutableList<LlmModel>) {

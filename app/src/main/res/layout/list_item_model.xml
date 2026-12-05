@@ -1,70 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One model: type icon, name, source and id, check mark on the model in use, overflow menu. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="?attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true">
+    style="@style/Settings.Row"
+    android:minHeight="72dp"
+    android:paddingEnd="4dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="16dp">
+    <ImageView
+        android:id="@+id/iconModelType"
+        style="@style/Settings.Icon"
+        tools:src="@drawable/ic_vision" />
 
-        <ImageView
-            android:id="@+id/iconModelType"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="16dp"
-            app:srcCompat="@drawable/ic_vision"
-            app:tint="?android:attr/textColorSecondary" />
+    <LinearLayout style="@style/Settings.Texts">
 
-        <!-- CLEANUP: Removed the nested LinearLayout. Just use the TextView directly -->
         <TextView
             android:id="@+id/textModelName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="?android:attr/textColorPrimary"
-            android:gravity="center_vertical"
-            tools:text="Model Name (e.g., GPT-4o)" />
+            style="@style/Settings.Title"
+            android:ellipsize="end"
+            android:maxLines="1"
+            tools:text="Model name" />
 
-        <!-- NEW: LAN / Cloud source network indicator icon -->
-        <ImageView
-            android:id="@+id/iconModelSource"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:padding="8dp"
-            android:contentDescription="Model source type"
-
-            tools:src="@drawable/ic_lan2"
-            app:tint="?android:attr/textColorSecondary" />
-
-        <ImageView
-            android:id="@+id/iconEdit"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:contentDescription="Edit model"
-            android:padding="12dp"
-            android:src="@drawable/ic_editnote"
-            app:tint="?android:attr/textColorSecondary"
-            />
-
+        <TextView
+            android:id="@+id/textModelDetail"
+            style="@style/Settings.Summary"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            tools:text="Cloud · vendor/model-id" />
     </LinearLayout>
 
-    <!-- Separator Line -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="56dp"
-        android:background="?attr/colorOutlineVariant" />
+    <ImageView
+        android:id="@+id/iconSelected"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="16dp"
+        android:contentDescription="In use"
+        android:src="@drawable/ic_check"
+        android:visibility="gone"
+        app:tint="?attr/colorControlActivated" />
 
+    <ImageView
+        android:id="@+id/iconEdit"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Model options"
+        android:padding="12dp"
+        android:src="@drawable/ic_more_vert"
+        app:tint="@color/icon_secondary" />
 </LinearLayout>

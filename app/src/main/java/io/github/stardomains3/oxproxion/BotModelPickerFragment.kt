@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
@@ -11,7 +12,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -26,10 +26,8 @@ class BotModelPickerFragment : Fragment() {
     private lateinit var searchView: SearchView
     private var filteredModels: MutableList<LlmModel> = mutableListOf()
 
-    private lateinit var sortBar: MaterialButtonToggleGroup
-    private lateinit var filterBar: ChipGroup
-    private lateinit var costFilterBar: MaterialButtonToggleGroup
-    private lateinit var sourceFilterBar: MaterialButtonToggleGroup
+    private lateinit var toolbar: MaterialToolbar
+    private lateinit var emptyText: TextView
 
     private var currentFilterType: FilterType = FilterType.ALL
     private var currentCostFilter: CostFilter = CostFilter.ALL
@@ -58,69 +56,49 @@ class BotModelPickerFragment : Fragment() {
         chatViewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
-        // Initialize Views
         val recyclerView = view.findViewById<RecyclerView>(R.id.recyclerViewModels)
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar = view.findViewById(R.id.toolbar)
+        emptyText = view.findViewById(R.id.emptyText)
         val fabAddModel = view.findViewById<FloatingActionButton>(R.id.fabAddModel)
-        sortBar = view.findViewById(R.id.sortBar)
-        filterBar = view.findViewById(R.id.filterChipGroup)
-        costFilterBar = view.findViewById(R.id.costFilterBar)
-        sourceFilterBar = view.findViewById(R.id.sourceFilterBar)
+        val typeChips = view.findViewById<ChipGroup>(R.id.typeChipGroup)
+        val costChips = view.findViewById<ChipGroup>(R.id.costChipGroup)
+        val sourceChips = view.findViewById<ChipGroup>(R.id.sourceChipGroup)
 
-        // --- LOAD SAVED STATES ---
         currentSortOrder = sharedPreferencesHelper.getBotModelPickerSortOrder()
+        currentFilterType = runCatching { FilterType.valueOf(sharedPreferencesHelper.getBotPickerFilterType()) }
+            .getOrDefault(FilterType.ALL)
+        currentCostFilter = runCatching { CostFilter.valueOf(sharedPreferencesHelper.getBotPickerCostFilter()) }
+            .getOrDefault(CostFilter.ALL)
+        currentSourceFilter = runCatching { SourceFilter.valueOf(sharedPreferencesHelper.getBotPickerSourceFilter()) }
+            .getOrDefault(SourceFilter.ALL)
 
-        currentFilterType = when (sharedPreferencesHelper.getBotPickerFilterType()) {
-            "VISION" -> FilterType.VISION
-            "IMAGE_GEN" -> FilterType.IMAGE_GEN
-            "TRANSCRIPTION" -> FilterType.TRANSCRIPTION
-            else -> FilterType.ALL
-        }
-
-        currentCostFilter = when (sharedPreferencesHelper.getBotPickerCostFilter()) {
-            "FREE" -> CostFilter.FREE
-            "PAID" -> CostFilter.PAID
-            else -> CostFilter.ALL
-        }
-
-        currentSourceFilter = when (sharedPreferencesHelper.getBotPickerSourceFilter()) {
-            "LAN" -> SourceFilter.LAN
-            "CLOUD" -> SourceFilter.CLOUD
-            else -> SourceFilter.ALL
-        }
-
-        // --- APPLY VISUAL CHECKS ---
-        updateSortButtons(currentSortOrder)
-
-        filterBar.check(
-            when (currentFilterType) {
-                FilterType.ALL -> R.id.filterAllButton
-                FilterType.VISION -> R.id.filterVisionButton
-                FilterType.IMAGE_GEN -> R.id.filterImageGenButton
-                FilterType.TRANSCRIPTION -> R.id.filterTranscriptionButton
-            }
+        // A group with nothing checked means "no restriction", so there is no "All" chip.
+        val typeIds = mapOf(
+            R.id.filterVisionButton to FilterType.VISION,
+            R.id.filterImageGenButton to FilterType.IMAGE_GEN,
+            R.id.filterTranscriptionButton to FilterType.TRANSCRIPTION
         )
+        val costIds = mapOf(R.id.costFilterFreeButton to CostFilter.FREE, R.id.costFilterPaidButton to CostFilter.PAID)
+        val sourceIds = mapOf(R.id.sourceFilterLanButton to SourceFilter.LAN, R.id.sourceFilterCloudButton to SourceFilter.CLOUD)
 
-        costFilterBar.check(
-            when (currentCostFilter) {
-                CostFilter.ALL -> R.id.costFilterAllButton
-                CostFilter.FREE -> R.id.costFilterFreeButton
-                CostFilter.PAID -> R.id.costFilterPaidButton
-            }
-        )
+        typeIds.entries.firstOrNull { it.value == currentFilterType }?.let { typeChips.check(it.key) }
+        costIds.entries.firstOrNull { it.value == currentCostFilter }?.let { costChips.check(it.key) }
+        sourceIds.entries.firstOrNull { it.value == currentSourceFilter }?.let { sourceChips.check(it.key) }
 
-        sourceFilterBar.check(
-            when (currentSourceFilter) {
-                SourceFilter.ALL -> R.id.sourceFilterAllButton
-                SourceFilter.LAN -> R.id.sourceFilterLanButton
-                SourceFilter.CLOUD -> R.id.sourceFilterCloudButton
-            }
-        )
-
-        // Toolbar setup
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
+        toolbar.menu.findItem(
+            if (currentSortOrder == SortOrder.BY_DATE) R.id.sort_newest else R.id.sort_alphabetical
+        ).isChecked = true
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.sort_alphabetical, R.id.sort_newest -> {
+                    menuItem.isChecked = true
+                    currentSortOrder =
+                        if (menuItem.itemId == R.id.sort_newest) SortOrder.BY_DATE else SortOrder.ALPHABETICAL
+                    sharedPreferencesHelper.saveBotModelPickerSortOrder(currentSortOrder)
+                    filterAndSortModels(searchView.query.toString())
+                    true
+                }
                 R.id.action_lan_models -> {
                     parentFragmentManager.beginTransaction()
                         .replace(android.R.id.content, LanModelsFragment())
@@ -137,10 +115,9 @@ class BotModelPickerFragment : Fragment() {
             }
         }
 
-        // Search Setup
         val searchItem = toolbar.menu.findItem(R.id.action_search)
         searchView = searchItem.actionView as SearchView
-        searchView.queryHint = "Search models..."
+        searchView.queryHint = "Search models"
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean = true
             override fun onQueryTextChange(newText: String?): Boolean {
@@ -149,57 +126,20 @@ class BotModelPickerFragment : Fragment() {
             }
         })
 
-        // --- LISTENERS WITH PERSISTENCE ---
-        sortBar.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                currentSortOrder = when (checkedId) {
-                    R.id.sortAlphabeticalButton -> SortOrder.ALPHABETICAL
-                    R.id.sortDateButton -> SortOrder.BY_DATE
-                    else -> SortOrder.ALPHABETICAL
-                }
-                sharedPreferencesHelper.saveBotModelPickerSortOrder(currentSortOrder)
-                filterAndSortModels(searchView.query.toString())
-            }
+        typeChips.setOnCheckedStateChangeListener { _, checked ->
+            currentFilterType = typeIds[checked.firstOrNull()] ?: FilterType.ALL
+            sharedPreferencesHelper.saveBotPickerFilterType(currentFilterType.name)
+            filterAndSortModels(searchView.query.toString())
         }
-
-        filterBar.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId != View.NO_ID) {
-                currentFilterType = when (checkedId) {
-                    R.id.filterAllButton -> FilterType.ALL
-                    R.id.filterVisionButton -> FilterType.VISION
-                    R.id.filterImageGenButton -> FilterType.IMAGE_GEN
-                    R.id.filterTranscriptionButton -> FilterType.TRANSCRIPTION
-                    else -> FilterType.ALL
-                }
-                sharedPreferencesHelper.saveBotPickerFilterType(currentFilterType.name)
-                filterAndSortModels(searchView.query.toString())
-            }
+        costChips.setOnCheckedStateChangeListener { _, checked ->
+            currentCostFilter = costIds[checked.firstOrNull()] ?: CostFilter.ALL
+            sharedPreferencesHelper.saveBotPickerCostFilter(currentCostFilter.name)
+            filterAndSortModels(searchView.query.toString())
         }
-
-        costFilterBar.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                currentCostFilter = when (checkedId) {
-                    R.id.costFilterAllButton -> CostFilter.ALL
-                    R.id.costFilterFreeButton -> CostFilter.FREE
-                    R.id.costFilterPaidButton -> CostFilter.PAID
-                    else -> CostFilter.ALL
-                }
-                sharedPreferencesHelper.saveBotPickerCostFilter(currentCostFilter.name)
-                filterAndSortModels(searchView.query.toString())
-            }
-        }
-
-        sourceFilterBar.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                currentSourceFilter = when (checkedId) {
-                    R.id.sourceFilterAllButton -> SourceFilter.ALL
-                    R.id.sourceFilterLanButton -> SourceFilter.LAN
-                    R.id.sourceFilterCloudButton -> SourceFilter.CLOUD
-                    else -> SourceFilter.ALL
-                }
-                sharedPreferencesHelper.saveBotPickerSourceFilter(currentSourceFilter.name)
-                filterAndSortModels(searchView.query.toString())
-            }
+        sourceChips.setOnCheckedStateChangeListener { _, checked ->
+            currentSourceFilter = sourceIds[checked.firstOrNull()] ?: SourceFilter.ALL
+            sharedPreferencesHelper.saveBotPickerSourceFilter(currentSourceFilter.name)
+            filterAndSortModels(searchView.query.toString())
         }
 
         // Adapter and Observer setup
@@ -267,6 +207,7 @@ class BotModelPickerFragment : Fragment() {
 
         filteredModels = tempFiltered
         adapter.updateModels(filteredModels)
+        emptyText.visibility = if (filteredModels.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun showAddModelDialog() {
@@ -361,8 +302,4 @@ class BotModelPickerFragment : Fragment() {
             isFree = true
         )
     )
-
-    private fun updateSortButtons(sortOrder: SortOrder) {
-        sortBar.check(if (sortOrder == SortOrder.ALPHABETICAL) R.id.sortAlphabeticalButton else R.id.sortDateButton)
-    }
 }
