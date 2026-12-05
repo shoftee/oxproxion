@@ -31,6 +31,7 @@ class PresetsListFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.applyEdgeToEdgeInsets()
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerViewPresets)
         val fab = view.findViewById<FloatingActionButton>(R.id.fabAddPreset)

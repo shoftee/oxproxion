@@ -22,6 +22,7 @@ class LicenseListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.applyEdgeToEdgeInsets()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = "Third-Party Licenses"

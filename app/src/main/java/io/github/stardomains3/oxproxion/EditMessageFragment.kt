@@ -35,6 +35,7 @@ class EditMessageFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.applyEdgeToEdgeInsets()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         contentEditText = view.findViewById(R.id.edit_text_message_content)

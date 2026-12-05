@@ -55,6 +55,7 @@ class LanModelsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.applyEdgeToEdgeInsets()
 
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
 

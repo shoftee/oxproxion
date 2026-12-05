@@ -46,6 +46,7 @@ class PresetEditFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.applyEdgeToEdgeInsets()
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
         prefs = SharedPreferencesHelper(requireContext())
 

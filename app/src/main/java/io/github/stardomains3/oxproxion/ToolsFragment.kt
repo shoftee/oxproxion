@@ -66,6 +66,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.applyEdgeToEdgeInsets()
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
         // 👇 NEW: Ensure the oxproxion folder exists when fragment opens

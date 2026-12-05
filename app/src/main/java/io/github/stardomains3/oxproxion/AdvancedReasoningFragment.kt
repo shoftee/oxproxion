@@ -28,6 +28,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.applyEdgeToEdgeInsets()
 
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 

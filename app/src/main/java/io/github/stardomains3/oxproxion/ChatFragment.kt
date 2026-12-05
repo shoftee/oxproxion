@@ -269,6 +269,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // The input bar sits at the bottom, so the message list does not draw behind the navigation bar.
+        view.findViewById<View>(R.id.rootLayout).applyEdgeToEdgeInsets(scrollingContent = null)
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeMenuOnBack)
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
         speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

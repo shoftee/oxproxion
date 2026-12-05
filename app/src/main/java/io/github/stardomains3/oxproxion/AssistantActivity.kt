@@ -1,6 +1,7 @@
 package io.github.stardomains3.oxproxion
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 
@@ -10,6 +11,9 @@ class AssistantActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars on every API level (forced from Android 15); the
+        // fragments pad themselves with applyEdgeToEdgeInsets().
+        enableEdgeToEdge()
 
         val vm: ChatViewModel by viewModels()
         val repository = PresetRepository(this)

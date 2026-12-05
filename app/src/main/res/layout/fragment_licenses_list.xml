@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="#000000"
-    android:fitsSystemWindows="true"
     tools:context="io.github.stardomains3.oxproxion.LicenseListFragment">
 
     <com.google.android.material.appbar.MaterialToolbar

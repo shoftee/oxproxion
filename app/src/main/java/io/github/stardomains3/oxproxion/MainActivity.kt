@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
@@ -27,6 +28,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the system bars on every API level (forced from Android 15); the
+        // fragments pad themselves with applyEdgeToEdgeInsets().
+        enableEdgeToEdge()
 
         /* ------------------------------------------------------ */
         /* 1.  Cold-start gate:  finish() if auth fails / none    */
