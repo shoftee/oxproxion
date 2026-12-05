@@ -266,7 +266,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Palette Button** {{ic_palette}} : If using Nano-Banana, tap to set aspect ratio of returned generated image.
             
             ### Other Buttons
-            *   **System Message Button** {{ic_tune}} : Opens your library of system messages. If you currently are on a non-default System Message you can long-press and it will auto switch to your default.
+            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, presets, reasoning, web search, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
             *   **Chats** : Back arrow at the top left returns to the list of your chats.
             *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
             
@@ -286,8 +286,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **PDF Button** {{ic_pdfnew}} : Creates a PDF of the entire chat in your downloads folder.
             
             ### Standard Buttons
-            *   **Reasoning Button** {{ic_reasoning}} : Appears only for models that support reasoning. Toggles reasoning on or off. When enabled, the model uses deeper thinking for more thoughtful responses. When disabled, it explicitly instructs the model not to use reasoning. Reasoning traces are not returned in the response. Defaults to medium effort. If you long-press on the button if it is selected, you can enable Advanced Reasoning settings(see below). 
-            *   **Web Search Button** {{ic_websearch}} : Enables web search(model gets web search information) for **one response only** (auto-off unless overrided with setting, OpenRouter models only). Long-press to choose engine: [**Default** (native if available, else Exa), **Native only**, **Exa only**].  **Note**: Exa is OpenRouter's search provider. Native is server-side of provider(OpenAI, xAI, Anthropic, etc.) Also available: Parallel and Firecrawl. User chooses context size and max results too. Check OpenRouter/provider's docs for pricing — can be expensive! 
+            *   **Reasoning** (in Chat Settings) : Appears only for models that support reasoning. When enabled, the model thinks before answering; when disabled, it is explicitly told not to. Advanced Reasoning (effort level, token limit) is the row below it.
+            *   **Web Search** (in Chat Settings) : Enables web search(model gets web search information) for **one response only** (auto-off unless overrided with setting, OpenRouter models only). Choose the engine under Web Search Engine: [**Default** (native if available, else Exa), **Native only**, **Exa only**].  **Note**: Exa is OpenRouter's search provider. Native is server-side of provider(OpenAI, xAI, Anthropic, etc.) Also available: Parallel and Firecrawl. User chooses context size and max results too. Check OpenRouter/provider's docs for pricing — can be expensive! 
             *   **Stream Button** {{ic_stream}} : Toggles streaming responses on or off.
             *   **Tools Button**  {{ic_tools}} : **Experimental, use at own risk!**. Many models do not run tools well/correctly. Exit app by swiping upwards if model misuses/repeats etc tools. Toggles tools on/off. Long press to see available tools: There you can toggle which tools you want available to the model. Available tools are: create file, set timer, brave search,  set alarm, add calendar event, list file in folder, open file, delete file(s), get location, find nearby places, read file in folder. Not all models support tool use. It is recommended to have tools on only when wanted as if adds to your input token count. When you first press this button it will ask which folder to use for reading and listing files; It is recommended you select oxproxion folder that is in Download folder as that where create file tool makes sends created files. For now only 9 tool uses can be used sequentially.
             *   **Conversation Button** {{ic_convo}} : Toggles "Audio Conversation" mode on or off. When enabled, Speech-to-Text automatically sends recognized prompts to the model, and responses are automatically read aloud via Text-to-Speech.
@@ -318,7 +318,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Chat Memory : Allows the user to control context by limiting the amount of past messages sent in chat.
             *   **Brave Search API Key Button** {{ic_key}} : Opens a dialog to enter your Brave Search API key. The option for the tool will appear when long-pressing tools button. Allows for local or cloud models to have Brave search results injected into context.
             *   **OpenRouter Transforms** : To help with prompts that exceed the maximum context size of a model, OpenRouter supports a custom parameter called transforms. https://openrouter.ai/docs/guides/features/message-transforms
-            *   **Extended Top Bar** : Allows the reasoning, web search, streaming, tools, presets, and setting buttons to be on chat screen all the time below the top bar for convenient access. Also includes a Home button to bring to Android Home screen.
+            *   **Home Button in Top Bar** : Shows a button in the chat that goes to the home screen.
             *   **Auto Back after receiving a Share** : If on, when you share text to a share target of the app, it will automatically take you back to the app you shared it from.
             *   **Copy Button on Notification** : If on it will replace the standard button with a Copy button on the notification which will copy the last AI response and dismiss the notification.
             
@@ -371,7 +371,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Blank System Prompts**: Create a system message with an empty prompt to use the model's default behavior (helpful for models without system prompt support, like Gemma 3, or custom Ollama templates).
             
              ### "Prompt Library" Screen
-            *  **Access**: Long-press the Presets button.
+            *  **Access**: Settings > AI Behavior > Prompt Library.
             *  Stores a library of prompts you may frequently use.  
             *  **Add New**: Use the floating action button to create a new one.
             *  **Hold and Drag** to reorder.

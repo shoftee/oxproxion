@@ -74,7 +74,11 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Extended Top Bar" />
+                        android:text="Home Button in Top Bar" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Shows a button in the chat that goes to the home screen" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -113,23 +117,6 @@
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/expandableInputSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Presets Button on Chat Screen" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/presetsExtendedSwitch"
                     style="@style/Settings.Trailing"
                     android:checked="false" />
             </LinearLayout>

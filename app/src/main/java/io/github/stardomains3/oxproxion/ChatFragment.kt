@@ -182,18 +182,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var settingsButton: MaterialButton
     private lateinit var homeButton: MaterialButton
     private var recordStartMs = 0L
-    private lateinit var presetsButton: MaterialButton
-    private lateinit var presetsButton2: MaterialButton
     private lateinit var attachButton: MaterialButton
-    private lateinit var topSettingsButton: MaterialButton
     //private lateinit var readingKeyboardButton: MaterialButton
-    private lateinit var topPresetsButton: MaterialButton
-    private lateinit var extendedTopBarContainer: LinearLayout
 
-    private lateinit var topReasoningButton: MaterialButton
-    private lateinit var topWebSearchButton: MaterialButton
    // private lateinit var topConvoButton: MaterialButton
-    private lateinit var topToolsButton: MaterialButton
 
     private var selectedImageBytes: ByteArray? = null
     private var selectedImageMime: String? = null
@@ -213,8 +205,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var saveHtmlButton: MaterialButton
     private lateinit var printButton: MaterialButton
     private var originalSendIcon: Drawable? = null
-    private lateinit var webSearchButton: MaterialButton
-    private lateinit var toolsButton: MaterialButton
     private val viewModel: ChatViewModel by activityViewModels()
     private lateinit var modelNameTextView: TextView
     private lateinit var chatRecyclerView: RecyclerView
@@ -239,15 +229,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var rightButtonContainer: LinearLayout
     private lateinit var menuButton: MaterialButton
     private lateinit var magicCorrectButton: MaterialButton
-    private lateinit var chatMemoryMenuButton: MaterialButton
 
     private lateinit var backcopyButton: MaterialButton
     private lateinit var backButton: MaterialButton
     private lateinit var progressBar: View
     private lateinit var pdfChatButton: MaterialButton
-    private lateinit var systemMessageButton: MaterialButton
     private lateinit var topBarLayout: ConstraintLayout
-    private lateinit var reasoningButton: MaterialButton
     private var ttsAvailable = true
     private lateinit var dateFmt: SimpleDateFormat
     private lateinit var timeFmt: SimpleDateFormat
@@ -494,12 +481,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
         // --- Initialize Views from fragment_chat.xml ---
         pdfChatButton = view.findViewById(R.id.pdfChatButton)
-        systemMessageButton = view.findViewById(R.id.systemMessageButton)
         floatingTranscribeButton = view.findViewById(R.id.floatingTranscribeButton)
-        reasoningButton = view.findViewById(R.id.reasoningButton)
         chatInputRow = view.findViewById(R.id.chatInputRow)
-        webSearchButton = view.findViewById(R.id.webSearchButton)
-        toolsButton = view.findViewById(R.id.toolsButton)
         scrollToBottomButton = view.findViewById(R.id.scrollToBottomButton)
         scrollToTopButton = view.findViewById(R.id.scrollToTopButton)
         clearButton = view.findViewById(R.id.clearButton)
@@ -535,20 +518,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         tempCopyButton = view.findViewById(R.id.tempCopyButton)
         leftButtonContainer = view.findViewById(R.id.leftButtonContainer)
         rightButtonContainer = view.findViewById(R.id.rightButtonContainer)
-        extendedTopBarContainer =  view.findViewById(R.id.extendedTopBarContainer)
-        topReasoningButton = view.findViewById(R.id.topReasoningButton)
-        topWebSearchButton = view.findViewById(R.id.topWebSearchButton)
         //topConvoButton = view.findViewById(R.id.topConvoButton)
-        topToolsButton = view.findViewById(R.id.topToolsButton)
 
-        topPresetsButton = view.findViewById(R.id.topPresetsButton)
-        topSettingsButton = view.findViewById(R.id.topSettingsButton)
         fullReaderButton = view.findViewById(R.id.fullReaderButton)
         menuButton = view.findViewById(R.id.menuButton)
         magicCorrectButton = view.findViewById(R.id.magicCorrectButton)
-        chatMemoryMenuButton = view.findViewById(R.id.chatMemoryMenuButton)
-        chatMemoryMenuButton.isVisible = true
-        updateChatMemoryButtonText()
         backcopyButton = view.findViewById(R.id.backcopyButton)
         homeButton = view.findViewById(R.id.homeButton)
         backButton = view.findViewById(R.id.backButton)
@@ -564,8 +538,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         removeAttachmentButton = view.findViewById(R.id.removeAttachmentButton)
         headerContainer = view.findViewById(R.id.headerContainer)
         settingsButton = view.findViewById(R.id.settingsButton)
-        presetsButton = view.findViewById(R.id.presetsButton)
-        presetsButton2 = view.findViewById(R.id.presetsButton2)
         // AMOLED: swap input/topbar backgrounds (drawables can't follow the theme overlay)
         val effectiveDark = when (sharedPreferencesHelper.getThemeMode()) {
             SharedPreferencesHelper.THEME_DARK  -> true
@@ -874,17 +846,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
-        viewModel.isPresetsExtendedEnabled.observe(viewLifecycleOwner) { isPresetsOnChatScreen ->
-            val isTopBarEnabled = sharedPreferencesHelper.getExtendedTopBarEnabled()
-
-            // 1. The button near the Send Button (presetsButton2)
-            presetsButton2.isVisible = isPresetsOnChatScreen
-
-            // 2. The button in the Menu Area (presetsButton)
-            // ONLY show in menu if it's NOT on the chat screen AND NOT in the top bar
-            presetsButton.isVisible = !isPresetsOnChatScreen && !isTopBarEnabled
-            updateMenuRowVisibilities()
-        }
         viewModel.chatMessages.observe(viewLifecycleOwner) { messages ->
             chatAdapter.setMessages(messages)
             val hasMessages = messages.isNotEmpty()
@@ -1172,14 +1133,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
-        viewModel.isWebSearchEnabled.observe(viewLifecycleOwner) { isEnabled ->
-            webSearchButton.isSelected = isEnabled
-            topWebSearchButton.isSelected = isEnabled
-        }
-        viewModel.isToolsEnabled.observe(viewLifecycleOwner) { isEnabled ->
-            toolsButton.isSelected = isEnabled
-            topToolsButton.isSelected = isEnabled
-        }
         viewModel.isExpandableInputEnabled.observe(viewLifecycleOwner) { isEnabled ->
             if (isEnabled) {
                 attachExpandableInputListeners()
@@ -1224,15 +1177,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 detachExpandableInputListeners()
             }
         }
-        viewModel.isReasoningEnabled.observe(viewLifecycleOwner) { isEnabled ->
-            reasoningButton.isSelected = isEnabled
-            topReasoningButton.isSelected = isEnabled
-            updateReasoningButtonAppearance()
-        }
-
-        viewModel.isAdvancedReasoningOn.observe(viewLifecycleOwner) { isAdvanced ->
-            updateReasoningButtonAppearance() // Call helper
-        }
         viewModel.reasoningVisibilityRefresh.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandled()?.let {
                 chatAdapter.notifyDataSetChanged()
@@ -1241,9 +1185,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
         viewModel.isExtendedTopBarEnabled.observe(viewLifecycleOwner) { isTopBarEnabled ->
             updateExtendedTopBarVisibility(isTopBarEnabled)
-            val isPresetsOnChatScreen = viewModel.isPresetsExtendedEnabled.value ?: false
-            // Re-verify the menu button visibility whenever top bar changes
-            presetsButton.isVisible = !isPresetsOnChatScreen && !isTopBarEnabled
         }
         viewModel.isVolumeScrollEnabled.observe(viewLifecycleOwner) { isEnabled ->
             doVolScroll = isEnabled
@@ -1510,7 +1451,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private fun updateSystemMessageButtonState() {
         val selectedSystemMessage = sharedPreferencesHelper.getSelectedSystemMessage()
-        systemMessageButton.isSelected = !selectedSystemMessage.isDefault
         updateChatEditTextHint()
     }
 
@@ -1549,10 +1489,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
         val expandedOrder = listOf(
             menuButton, attachButton, speechButton, clearButton,
-            utilityButton, systemMessageButton, sendChatButton
+            utilityButton, sendChatButton
         )
         val leftCollapsed = listOf(menuButton, speechButton, clearButton, attachButton)
-        val rightCollapsed = listOf(sendChatButton, utilityButton, systemMessageButton)
+        val rightCollapsed = listOf(sendChatButton, utilityButton)
 
         if (expanded) {
             containerParams.height = LinearLayout.LayoutParams.MATCH_PARENT
@@ -1889,44 +1829,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             currentTempImageFile = null
             Toast.makeText(requireContext(), "Attachment removed", Toast.LENGTH_SHORT).show()
         }
-        webSearchButton.setOnClickListener {
-            //  hideMenu()
-            viewModel.toggleWebSearch()
-            // NEW: Set flag to auto-disable after next response
-           // viewModel.setWebSearchAutoOff(true)
-        }
-        webSearchButton.setOnLongClickListener {
-            WebSearchDialogs.show(requireContext(), sharedPreferencesHelper)
-            true
-        }
-
-        toolsButton.setOnLongClickListener {
-            // Simply open the ToolsFragment
-            // The ToolsFragment will handle creating the folder and checking permissions
-            hideMenu()
-
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, ToolsFragment())
-                .addToBackStack(null)
-                .commit()
-
-            true // consume the long-click
-        }
-
-        toolsButton.setOnClickListener {
-            if (!hasFolderPermission()) {
-                val folderPath = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
-                if (!folderPath.exists()) folderPath.mkdirs()
-                android.widget.Toast.makeText(requireContext(), "Please select the Download/oxproxion folder first.", android.widget.Toast.LENGTH_LONG).show()
-                folderPickerLauncher.launch(null)
-            } else {
-                val folderPath = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
-                if (!folderPath.exists()) folderPath.mkdirs()
-                // hideMenu()
-                viewModel.toggleToolsEnabled()
-            }
-        }
         sendChatButton.setOnClickListener {
             hideTempCopyButton()
             if (viewModel.isAwaitingResponse.value == true) {
@@ -2122,14 +2024,6 @@ $cleanContent
                 .commit()
         }
 
-        systemMessageButton.setOnClickListener {
-            hideKeyboard()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, SystemMessageLibraryFragment())
-                .addToBackStack(null)
-                .commit()
-        }
         /*readingKeyboardButton.setOnClickListener {
             toggleReadingMode()          // exits reading mode (restores bars + input)
             chatEditText.requestFocus()
@@ -2194,16 +2088,6 @@ $cleanContent
 
 // IMPORTANT: Remove the OnLongClickListener to prevent conflict with OnTouchListener
         centerWatermarkIcon.setOnLongClickListener { true }
-        topReasoningButton.setOnClickListener { reasoningButton.performClick() }
-        topWebSearchButton.setOnClickListener { webSearchButton.performClick() }
-       // topConvoButton.setOnClickListener { convoButton.performClick() }
-        topPresetsButton.setOnClickListener { presetsButton.performClick() }
-        topSettingsButton.setOnClickListener { settingsButton.performClick() }
-        topToolsButton.setOnClickListener { toolsButton.performClick() }
-        topToolsButton.setOnLongClickListener {
-            toolsButton.performLongClick()
-            true
-        }
         btnIncreaseFont.setOnClickListener {
             val newScale = (sharedPreferencesHelper.getFontSizeCh() + 5).coerceAtMost(300)
             sharedPreferencesHelper.saveFontSizeCh(newScale)
@@ -2220,22 +2104,6 @@ $cleanContent
         btnDoneFont.setOnClickListener {
             fontSizeControlsContainer.visibility = View.GONE
         }
-        topWebSearchButton.setOnLongClickListener {
-            WebSearchDialogs.show(requireContext(), sharedPreferencesHelper)
-            true
-        }
-        topReasoningButton.setOnLongClickListener {
-            if(reasoningButton.isSelected)
-            {
-                parentFragmentManager.beginTransaction()
-                    .hide(this)
-                    .add(R.id.fragment_container, AdvancedReasoningFragment())
-                    .addToBackStack(null)
-                    .commit()
-            }
-            return@setOnLongClickListener true
-        }
-
         // Up: back to the chat list (the chat itself is saved automatically).
         openSavedChatsButton.setOnClickListener {
             hideKeyboard()
@@ -2445,13 +2313,6 @@ $cleanContent
             correctInputText()
         }
 
-        chatMemoryMenuButton.setOnClickListener {
-            hideMenu()
-            val dialog = ChatMemoryDialogFragment()
-            dialog.onMemoryChanged = { updateChatMemoryButtonText() }
-            dialog.show(childFragmentManager, "ChatMemoryDialogFragment")
-        }
-
         menuButton.setOnClickListener {
             hideTempCopyButton()
             if (headerContainer.isVisible) {
@@ -2480,55 +2341,6 @@ $cleanContent
                 .addToBackStack(null)
                 .commit()
         }
-        presetsButton.setOnClickListener {
-            hideMenu()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, PresetsListFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-        presetsButton2.setOnClickListener {
-            hideKeyboard()
-            hideMenu()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, PresetsListFragment())
-                .addToBackStack(null)
-                .commit()
-        }
-        presetsButton2.setOnLongClickListener {
-            hideMenu()
-            hideKeyboard()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, PromptLibraryFragment())
-                .addToBackStack(null)
-                .commit()
-            true
-        }
-        presetsButton.setOnLongClickListener {
-            hideMenu()
-            hideKeyboard()
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_container, PromptLibraryFragment())
-                .addToBackStack(null)
-                .commit()
-            true
-        }
-        reasoningButton.setOnLongClickListener {
-            if(reasoningButton.isSelected)
-            {
-                parentFragmentManager.beginTransaction()
-                    .hide(this)
-                    .add(R.id.fragment_container, AdvancedReasoningFragment())
-                    .addToBackStack(null)
-                    .commit()
-            }
-            return@setOnLongClickListener true
-        }
-
         modelNameTextView.setOnLongClickListener {
             try {
                 val intent = Intent(Intent.ACTION_VIEW, "https://openrouter.ai/models".toUri())
@@ -2541,19 +2353,6 @@ $cleanContent
         }
 
 
-
-        reasoningButton.setOnClickListener {
-            viewModel.toggleReasoning()
-        }
-
-        systemMessageButton.setOnLongClickListener {
-            val defaultMessage = SharedPreferencesHelper(requireContext()).getDefaultSystemMessage()
-            SharedPreferencesHelper(requireContext()).saveSelectedSystemMessage(defaultMessage)
-            systemMessageButton.isSelected = false
-            updateChatEditTextHint()
-            // Toast.makeText(requireContext(), "System message reset to default", Toast.LENGTH_SHORT).show()
-            true
-        }
 
         sendChatButton.setOnLongClickListener {
             val lastPos = chatAdapter.itemCount - 1
@@ -2723,11 +2522,6 @@ $cleanContent
     }
     private fun updateInitialUI() {
         val isExtended = sharedPreferencesHelper.getExtPreference()
-        if (sharedPreferencesHelper.getExtPreference2()){
-           // extBG.visibility = View.VISIBLE
-            presetsButton2.visibility = View.VISIBLE
-            presetsButton.visibility = View.GONE
-        }
         val hasText = !chatEditText.text.isNullOrEmpty()
         utilityButton.visibility = if (isExtended) View.VISIBLE else View.GONE
 
@@ -3057,8 +2851,6 @@ $cleanContent
         liftHeaderAboveDim()                    // menu popup above the dim layer
         overlayView?.visibility = View.VISIBLE
         headerContainer.visibility = View.VISIBLE
-        updateChatMemoryButtonText()
-        chatMemoryMenuButton.isVisible = true
         updateMenuRowVisibilities()
         centerWatermarkIcon.animate().alpha(0f).setDuration(300).start()
         updateBackCallback()
@@ -3109,10 +2901,6 @@ $cleanContent
         }
     }
 
-    private fun updateChatMemoryButtonText() {
-        val count = sharedPreferencesHelper.getChatMemoryCount()
-        chatMemoryMenuButton.text = if (count == Int.MAX_VALUE) "All" else count.toString()
-    }
 
 
 
@@ -3458,27 +3246,6 @@ $cleanContent
             }
         }
         // If permission is already granted, or Android < 17, do nothing (let it proceed)
-    }
-    private fun updateReasoningButtonAppearance() {
-        // Use .value to get the current state from LiveData
-        val isReasoningOn = viewModel.isReasoningEnabled.value ?: false
-        val isAdvancedOn = viewModel.isAdvancedReasoningOn.value ?: false
-
-
-        if (isReasoningOn && isAdvancedOn) {
-            // STATE: Advanced Reasoning is ON. Add the outline.
-            val strokeColor = ContextCompat.getColor(requireContext(), R.color.ora)
-            val strokeWidth = resources.getDimensionPixelSize(R.dimen.advanced_reasoning_outline_width)
-
-            reasoningButton.strokeColor = ColorStateList.valueOf(strokeColor)
-            reasoningButton.strokeWidth = strokeWidth
-            topReasoningButton.strokeColor = ColorStateList.valueOf(strokeColor)
-            topReasoningButton.strokeWidth = strokeWidth
-        } else {
-            // STATE: Normal or OFF. Remove the outline by setting its width to 0.
-            reasoningButton.strokeWidth = 0
-            topReasoningButton.strokeWidth = 0
-        }
     }
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
@@ -4110,52 +3877,9 @@ $cleanContent
             progressBar.visibility = View.GONE
         }
     }
+    /** The quick toggles that lived here are in Chat Settings now; only the Home button is left. */
     private fun updateExtendedTopBarVisibility(extendedEnabled: Boolean) {
-        extendedTopBarContainer.visibility = if (extendedEnabled) View.VISIBLE else View.GONE
-
-        val model = viewModel.activeChatModel.value // Get current model (may be null on startup)
-        val isLan = viewModel.activeModelIsLan()
-
-        val buttons = listOf(
-            Triple(reasoningButton, topReasoningButton) {
-                model != null && viewModel.isReasoningModel(model)
-            },
-            Triple(webSearchButton, topWebSearchButton) {
-                !isLan // Hide web search for local models
-            },
-
-            //Triple(convoButton, topConvoButton) { true },
-            Triple(toolsButton, topToolsButton) { true },
-           // Triple(presetsButton, topPresetsButton) { true },
-            Triple(settingsButton, topSettingsButton) { true }
-        )
-
-        buttons.forEach { (popup, top, condition) ->
-            val shouldShow = condition()
-
-            if (extendedEnabled) {
-                popup.visibility = View.GONE
-                top.visibility = if (shouldShow) View.VISIBLE else View.GONE
-            } else {
-                top.visibility = View.GONE
-                popup.visibility = if (shouldShow) View.VISIBLE else View.GONE
-            }
-        }
         homeButton.visibility = if (extendedEnabled) View.VISIBLE else View.GONE
-        val isPresetsOnChatScreen = viewModel.isPresetsExtendedEnabled.value ?: false
-
-        if (extendedEnabled) {
-            // TOP BAR ON: Menu preset is ALWAYS gone. Top preset is ALWAYS visible.
-            presetsButton.visibility = View.GONE
-            topPresetsButton.visibility = View.VISIBLE
-
-        } else {
-            // TOP BAR OFF: Hide the top bar versions
-            topPresetsButton.visibility = View.GONE
-            // PRESET LOGIC: Only show in menu if it's NOT already on the chat screen
-            presetsButton.visibility = if (isPresetsOnChatScreen) View.GONE else View.VISIBLE
-        }
-        // ---> NEW: Clean up the empty rows here! <---
         updateMenuRowVisibilities()
     }
     private fun updateHomeButtonVisibility() {
@@ -5029,7 +4753,7 @@ $cleanContent
         fun walk(view: View) {
             when (view) {
                 is MaterialButton -> {
-                    if (amoled || view === chatMemoryMenuButton) {
+                    if (amoled) {
                         view.strokeColor = ColorStateList.valueOf(chestnut)
                         view.strokeWidth = strokePx
                     } else {

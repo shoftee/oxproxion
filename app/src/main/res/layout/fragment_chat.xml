@@ -188,132 +188,6 @@
             app:layout_constraintStart_toStartOf="@id/chatSettingsButton"
             app:layout_constraintTop_toBottomOf="@id/chatSettingsButton" />
             <!-- Extended Top Bar Container -->
-            <LinearLayout
-                android:id="@+id/extendedTopBarContainer"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:visibility="gone"
-                android:layout_marginTop="2dp"
-                app:layout_constraintStart_toEndOf="@id/openSavedChatsButton"
-                app:layout_constraintEnd_toStartOf="@id/chatSettingsButton"
-                app:layout_constraintTop_toBottomOf="@id/openSavedChatsButton">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/topReasoningButton"
-                    android:contentDescription="@string/cd_reasoning"
-                    android:tooltipText="@string/cd_reasoning"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="2dp"
-                    app:icon="@drawable/ic_reasoning"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col"/>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/topWebSearchButton"
-                    android:contentDescription="@string/cd_web_search"
-                    android:tooltipText="@string/cd_web_search"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="2dp"
-                    app:icon="@drawable/ic_websearch"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col"/>
-
-
-
-                <!-- <com.google.android.material.button.MaterialButton
-                    android:id="@+id/topConvoButton"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="2dp"
-                    app:icon="@drawable/ic_convo"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col"/> -->
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/topToolsButton"
-                    android:contentDescription="@string/cd_tools"
-                    android:tooltipText="@string/cd_tools"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="2dp"
-                    app:icon="@drawable/ic_tools"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col"/>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/topPresetsButton"
-                    android:contentDescription="@string/cd_presets"
-                    android:tooltipText="@string/cd_presets"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="2dp"
-                    app:icon="@drawable/ic_presets"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col"/>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/topSettingsButton"
-                    android:contentDescription="@string/cd_settings"
-                    android:tooltipText="@string/cd_settings"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:icon="@drawable/ic_settings"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col"/>
-
-            </LinearLayout>
 
 
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -381,42 +255,6 @@
                         android:layout_gravity="center_horizontal">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/reasoningButton"
-                            android:contentDescription="@string/cd_reasoning"
-                            android:tooltipText="@string/cd_reasoning"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            app:icon="@drawable/ic_reasoning"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            app:iconGravity="textStart"
-                            app:iconSize="28dp"
-                            app:cornerRadius="24dp"
-                            android:layout_marginEnd="14dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            app:iconTint="@color/icon_secondary"
-                            app:backgroundTint="@color/button_background_col"/>
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/webSearchButton"
-                            android:contentDescription="@string/cd_web_search"
-                            android:tooltipText="@string/cd_web_search"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            app:icon="@drawable/ic_websearch"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            app:iconGravity="textStart"
-                            android:layout_marginEnd="14dp"
-                            app:iconSize="28dp"
-                            app:cornerRadius="24dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            app:iconTint="@color/icon_secondary"
-                            app:backgroundTint="@color/button_background_col"/>
-                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/magicCorrectButton"
                             android:contentDescription="@string/cd_correct_text"
                             android:tooltipText="@string/cd_correct_text"
@@ -436,26 +274,6 @@
                             app:backgroundTint="@color/button_background_col"
                             android:visibility="gone" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/chatMemoryMenuButton"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp"
-                            android:paddingEnd="0dp"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            app:cornerRadius="24dp"
-                            android:textStyle="normal"
-                            android:textSize="16sp"
-                            android:textColor="?android:attr/textColorPrimary"
-                            app:strokeColor="@color/chestnut"
-                            app:strokeWidth="1dp"
-                            app:backgroundTint="@color/button_background_col"
-                            android:visibility="gone" />
 
 
 
@@ -470,44 +288,8 @@
                         android:layout_marginTop="12dp"
                         android:layout_gravity="center_horizontal">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/toolsButton"
-                            android:contentDescription="@string/cd_tools"
-                            android:tooltipText="@string/cd_tools"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            app:icon="@drawable/ic_tools"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            app:iconGravity="textStart"
-                            app:iconSize="28dp"
-                            app:cornerRadius="24dp"
-                            android:layout_marginEnd="14dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            app:iconTint="@color/icon_secondary"
-                            app:backgroundTint="@color/button_background_col"/>
 
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/presetsButton"
-                            android:contentDescription="@string/cd_presets"
-                            android:tooltipText="@string/cd_presets"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            app:icon="@drawable/ic_presets"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            app:iconGravity="textStart"
-                            app:iconSize="28dp"
-                            app:cornerRadius="24dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:layout_marginEnd="14dp"
-                            android:insetLeft="0dp"
-                            android:insetRight="0dp"
-                            app:iconTint="@color/icon_secondary"
-                            app:backgroundTint="@color/button_background_col"/>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/settingsButton"
@@ -787,27 +569,6 @@
                     app:backgroundTint="@color/button_background_col"
                     android:visibility="gone" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/presetsButton2"
-                    android:contentDescription="@string/cd_presets"
-                    android:tooltipText="@string/cd_presets"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_presets"
-                    android:layout_width="36dp"
-                    android:alpha="0.5"
-                    android:layout_height="36dp"
-                    app:iconGravity="textStart"
-                    android:layout_gravity="center_horizontal"
-                    app:iconSize="28dp"
-                    app:cornerRadius="18dp"
-                    android:insetTop="0dp"
-                    android:layout_marginBottom="12dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:visibility="gone"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/button_background_col" />
 
             </LinearLayout>
             <LinearLayout
@@ -1135,23 +896,6 @@
                     app:iconTint="@color/icon_secondary"
                     app:backgroundTint="@color/button_background_col" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/systemMessageButton"
-                    android:contentDescription="@string/cd_system_message"
-                    android:tooltipText="@string/cd_system_message"
-                    style="@style/Widget.Material3.Button.IconButton"
-                    app:icon="@drawable/ic_tune"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    app:iconGravity="textStart"
-                    app:iconSize="28dp"
-                    app:cornerRadius="24dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    app:iconTint="@color/icon_secondary"
-                    app:backgroundTint="@color/sysbutton_background_col" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

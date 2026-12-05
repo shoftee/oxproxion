@@ -24,7 +24,6 @@ class ChatAppearanceSettingsFragment : Fragment(R.layout.fragment_settings_chat_
         val extendedTopBarSwitch = view.findViewById<MaterialSwitch>(R.id.extendedTopBarSwitch)
         val extendedDockSwitch = view.findViewById<MaterialSwitch>(R.id.extendedDockSwitch)
         val expandableInputSwitch = view.findViewById<MaterialSwitch>(R.id.expandableInputSwitch)
-        val presetsExtendedSwitch = view.findViewById<MaterialSwitch>(R.id.presetsExtendedSwitch)
         val scrollProgressSwitch = view.findViewById<MaterialSwitch>(R.id.scrollProgressSwitch)
         val scrollButtonsSwitch = view.findViewById<MaterialSwitch>(R.id.scrollButtonsSwitch)
         val volumeScrollSwitch = view.findViewById<MaterialSwitch>(R.id.volumeScrollSwitch)
@@ -39,7 +38,6 @@ class ChatAppearanceSettingsFragment : Fragment(R.layout.fragment_settings_chat_
         volumeScrollSwitch.isChecked = viewModel.isVolumeScrollEnabled.value ?: false
         expandableInputSwitch.isChecked = viewModel.isExpandableInputEnabled.value ?: false
         extendedDockSwitch.isChecked = viewModel.isExtendedDockEnabled.value ?: false
-        presetsExtendedSwitch.isChecked = viewModel.isPresetsExtendedEnabled.value ?: false
         scrollProgressSwitch.isChecked = viewModel.isScrollProgressEnabled.value ?: true
         autoBackSwitch.isChecked = prefs.getAutoBack()
 
@@ -57,12 +55,6 @@ class ChatAppearanceSettingsFragment : Fragment(R.layout.fragment_settings_chat_
             viewModel.toggleExpandableInput()
         }
 
-        presetsExtendedSwitch.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.togglePresetsExtended()
-        }
-        viewModel.isPresetsExtendedEnabled.observe(viewLifecycleOwner) { enabled ->
-            presetsExtendedSwitch.isChecked = enabled
-        }
 
         scrollProgressSwitch.setOnCheckedChangeListener { _, _ ->
             viewModel.toggleScrollProgress()

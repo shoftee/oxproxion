@@ -133,7 +133,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Streaming, bars, docks, scrolling" />
+                        android:text="Input, docks, scrolling, sharing" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />
