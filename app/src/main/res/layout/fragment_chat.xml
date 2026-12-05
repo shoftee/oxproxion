@@ -117,18 +117,17 @@
                 app:drawableTint="@color/icon_secondary"
                 tools:text="model-8ai-mini-maximum-length-model-name"
                 app:layout_constraintStart_toEndOf="@id/genButton"
-                app:layout_constraintEnd_toStartOf="@id/saveChatButton"
+                app:layout_constraintEnd_toStartOf="@id/chatSettingsButton"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="@id/openSavedChatsButton" />
 
             <!-- Right Column -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/saveChatButton"
-                android:visibility="gone"
-                android:contentDescription="@string/cd_save_chat"
-                android:tooltipText="@string/cd_save_chat"
+                android:id="@+id/chatSettingsButton"
+                android:contentDescription="@string/cd_chat_settings"
+                android:tooltipText="@string/cd_chat_settings"
                 style="@style/Widget.Material3.Button.IconButton"
-                app:icon="@drawable/ic_savechat"
+                app:icon="@drawable/ic_param"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_marginStart="2dp"
@@ -164,8 +163,8 @@
                 android:insetRight="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                app:layout_constraintEnd_toEndOf="@id/saveChatButton"
-                app:layout_constraintTop_toBottomOf="@id/saveChatButton" /><com.google.android.material.button.MaterialButton
+                app:layout_constraintEnd_toEndOf="@id/chatSettingsButton"
+                app:layout_constraintTop_toBottomOf="@id/chatSettingsButton" /><com.google.android.material.button.MaterialButton
             android:id="@+id/homeButton"
             android:contentDescription="@string/cd_go_home"
             android:tooltipText="@string/cd_go_home"
@@ -186,8 +185,8 @@
             android:insetRight="0dp"
             android:insetBottom="0dp"
             android:padding="0dp"
-            app:layout_constraintStart_toStartOf="@id/saveChatButton"
-            app:layout_constraintTop_toBottomOf="@id/saveChatButton" />
+            app:layout_constraintStart_toStartOf="@id/chatSettingsButton"
+            app:layout_constraintTop_toBottomOf="@id/chatSettingsButton" />
             <!-- Extended Top Bar Container -->
             <LinearLayout
                 android:id="@+id/extendedTopBarContainer"
@@ -198,7 +197,7 @@
                 android:visibility="gone"
                 android:layout_marginTop="2dp"
                 app:layout_constraintStart_toEndOf="@id/openSavedChatsButton"
-                app:layout_constraintEnd_toStartOf="@id/saveChatButton"
+                app:layout_constraintEnd_toStartOf="@id/chatSettingsButton"
                 app:layout_constraintTop_toBottomOf="@id/openSavedChatsButton">
 
                 <com.google.android.material.button.MaterialButton

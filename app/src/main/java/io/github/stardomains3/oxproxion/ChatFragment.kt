@@ -228,7 +228,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var scrollToTopButton: MaterialButton
     private lateinit var scrollToBottomButton: MaterialButton
 
-    private lateinit var saveChatButton: MaterialButton
+    private lateinit var chatSettingsButton: MaterialButton
     private lateinit var openSavedChatsButton: MaterialButton
     private lateinit var copyChatButton: MaterialButton
     private lateinit var buttonsRow2: LinearLayout
@@ -514,7 +514,15 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
         fontSizeControlsContainer = view.findViewById(R.id.fontSizeControlsContainer)
         originalSendIcon = sendChatButton.icon
-        saveChatButton = view.findViewById(R.id.saveChatButton)
+        chatSettingsButton = view.findViewById(R.id.chatSettingsButton)
+        chatSettingsButton.setOnClickListener {
+            hideKeyboard()
+            parentFragmentManager.beginTransaction()
+                .hide(this)
+                .add(R.id.fragment_container, ChatSettingsFragment())
+                .addToBackStack(null)
+                .commit()
+        }
         openSavedChatsButton = view.findViewById(R.id.openSavedChatsButton)
         copyChatButton = view.findViewById(R.id.copyChatButton)
         saveMarkdownFileButton  = view.findViewById(R.id.saveMarkdownFileButton)
@@ -892,7 +900,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
             }
             if(hasMessages){
-                saveChatButton.icon.alpha = 255
                 centerWatermarkIcon.animate()
                     .alpha(0f)
                     .setDuration(800)
@@ -974,7 +981,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
             else
             {
-                saveChatButton.icon.alpha = 102
                 centerWatermarkIcon.visibility = View.VISIBLE
                 centerWatermarkIcon.animate()
                     .alpha(0.50f)
@@ -989,7 +995,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     scrollToBottomButton.visibility = if (canScrollDown) View.VISIBLE else View.INVISIBLE
                 }
             }
-            saveChatButton.isEnabled = hasMessages
             updateMenuRowVisibilities()
             // NEW: consume pending reader-mode request from notification
             if (pendingReaderMode) {
@@ -1891,7 +1896,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
            // viewModel.setWebSearchAutoOff(true)
         }
         webSearchButton.setOnLongClickListener {
-            showWebSearchEngineDialog()
+            WebSearchDialogs.show(requireContext(), sharedPreferencesHelper)
             true
         }
 
@@ -2216,7 +2221,7 @@ $cleanContent
             fontSizeControlsContainer.visibility = View.GONE
         }
         topWebSearchButton.setOnLongClickListener {
-            showWebSearchEngineDialog()
+            WebSearchDialogs.show(requireContext(), sharedPreferencesHelper)
             true
         }
         topReasoningButton.setOnLongClickListener {
@@ -4074,84 +4079,6 @@ $cleanContent
         }
     }
 
-
-    private fun showWebSearchEngineDialog() {
-        val engines = listOf(
-            "default" to "Default (Native if available, fallback Exa)",
-            "native" to "Native (Provider's built-in search)",
-            "exa" to "Exa (Always use Exa search)",
-            "firecrawl" to "Firecrawl (Always use Firecrawl search. Uses your BYOK credits)",
-            "parallel" to "Parallel (Always use Parallel search)"
-        )
-
-        val currentEngine = sharedPreferencesHelper.getWebSearchEngine()
-        var selectedEngine = currentEngine
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Web Search Engine")
-            .setSingleChoiceItems(
-                engines.map { it.second }.toTypedArray(),
-                engines.indexOfFirst { it.first == currentEngine }.takeIf { it >= 0 } ?: 0
-            ) { _, which ->
-                selectedEngine = engines[which].first
-            }
-            .setPositiveButton("Save") { _, _ ->
-                sharedPreferencesHelper.saveWebSearchEngine(selectedEngine)
-                showWebSearchContextSizeDialog()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    // NEW: Dialog for Context Size
-    private fun showWebSearchContextSizeDialog() {
-        val sizes = listOf(
-            "low" to "Low (Minimal context, basic queries)",
-            "medium" to "Medium (Moderate context, general queries)",
-            "high" to "High (Extensive context, detailed research)"
-        )
-
-        val currentSize = sharedPreferencesHelper.getWebSearchContextSize()
-        var selectedSize = currentSize
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Search Context Size")
-            .setSingleChoiceItems(
-                sizes.map { it.second }.toTypedArray(),
-                sizes.indexOfFirst { it.first == currentSize }.takeIf { it >= 0 } ?: 1 // Default to medium
-            ) { _, which ->
-                selectedSize = sizes[which].first
-            }
-            .setPositiveButton("Save") { _, _ ->
-                sharedPreferencesHelper.saveWebSearchContextSize(selectedSize)
-                showWebSearchMaxResultsDialog()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-    private fun showWebSearchMaxResultsDialog() {
-        // Generate list 1 to 20
-        val options = (1..20).toList()
-        val optionsStrings = options.map { it.toString() }.toTypedArray()
-
-        val currentMax = sharedPreferencesHelper.getWebSearchMaxResults()
-        var selectedMax = currentMax
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(dialogTitleWithNote("Max Search Results", "Higher values increase costs"))
-            .setSingleChoiceItems(
-                optionsStrings,
-                options.indexOf(currentMax).takeIf { it >= 0 } ?: 4 // Index 4 is '5'
-            ) { _, which ->
-                selectedMax = options[which]
-            }
-            .setPositiveButton("Save") { _, _ ->
-                // Final save step
-                sharedPreferencesHelper.saveWebSearchMaxResults(selectedMax)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
 
     private fun formatFileSize(bytes: Long): String {
         return when {

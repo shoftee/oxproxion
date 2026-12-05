@@ -36,23 +36,6 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Streaming Responses" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/streamingSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
                         android:text="Show Citations" />
                 </LinearLayout>
 
@@ -208,28 +191,7 @@
 
             <TextView
                 style="@style/Settings.Header"
-                android:text="Voice and sharing" />
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Conversation Mode" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Reads replies aloud and sends automatically after each voice transcription" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/convoModeSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="false" />
-            </LinearLayout>
+                android:text="Sharing" />
 
             <LinearLayout
                 style="@style/Settings.Row"

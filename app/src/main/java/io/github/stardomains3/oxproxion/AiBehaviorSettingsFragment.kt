@@ -22,8 +22,6 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         val prefs = SharedPreferencesHelper(requireContext())
         val toolApprovalSwitch = view.findViewById<MaterialSwitch>(R.id.toolApprovalSwitch)
         val inferenceParamsButton = view.findViewById<View>(R.id.inferenceParamsButton)
-        val chatMemoryButton = view.findViewById<View>(R.id.chatMemoryButton)
-        val chatMemoryValue = view.findViewById<TextView>(R.id.chatMemoryValue)
         val promptsButton = view.findViewById<View>(R.id.promptsButton)
         val toolsButton = view.findViewById<View>(R.id.toolsButton)
         val openRouterTransformsSwitch = view.findViewById<MaterialSwitch>(R.id.openRouterTransformsSwitch)
@@ -49,8 +47,6 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         }
 
         // ---- Load current state ----
-        val memoryCount = prefs.getChatMemoryCount()
-        chatMemoryValue.text = if (memoryCount == Int.MAX_VALUE) "All messages" else "$memoryCount messages"
         openRouterTransformsSwitch.isChecked = prefs.getOpenRouterTransformsEnabled()
         autoDisableWebSearchSwitch.isChecked = prefs.getDisableWebSearchAfterSend()
         toolApprovalSwitch.isChecked = prefs.getToolApprovalEnabled()
@@ -64,15 +60,6 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
                 .addToBackStack(null)
                 .commit()
         }
-
-        chatMemoryButton.setOnClickListener {
-            val dialog = ChatMemoryDialogFragment()
-            dialog.onMemoryChanged = { count ->
-                chatMemoryValue.text = if (count == Int.MAX_VALUE) "All messages" else "$count messages"
-            }
-            dialog.show(childFragmentManager, "ChatMemoryDialogFragment")
-        }
-
 
         promptsButton.setOnClickListener {
             parentFragmentManager.beginTransaction()

@@ -64,7 +64,30 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Inference, memory, prompts, tools" />
+                        android:text="Inference, prompts, tools" />
+                </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardChatDefaults"
+                style="@style/Settings.Row"
+                android:minHeight="72dp">
+
+                <ImageView
+                    style="@style/Settings.Icon"
+                    android:src="@drawable/ic_param" />
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="New Chat Defaults" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="System prompt, toggles, chat memory" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />

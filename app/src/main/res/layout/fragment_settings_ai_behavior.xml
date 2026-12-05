@@ -64,23 +64,6 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/chatMemoryButton"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Chat Memory" />
-
-                    <TextView
-                        android:id="@+id/chatMemoryValue"
-                        style="@style/Settings.Summary"
-                        android:text="8 messages" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/promptsButton"
                 style="@style/Settings.Row">
 

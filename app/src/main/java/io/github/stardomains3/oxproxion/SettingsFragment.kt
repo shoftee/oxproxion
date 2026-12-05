@@ -25,6 +25,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         view.findViewById<View>(R.id.cardAiBehavior).setOnClickListener {
             openCategory(AiBehaviorSettingsFragment())
         }
+        // Defaults for the per-chat settings
+        view.findViewById<View>(R.id.cardChatDefaults).setOnClickListener {
+            openCategory(ChatSettingsFragment.forDefaults())
+        }
         // NETWORK & API
         view.findViewById<View>(R.id.cardNetwork).setOnClickListener {
             openCategory(NetworkSettingsFragment())
