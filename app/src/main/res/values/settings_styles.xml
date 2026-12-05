@@ -55,6 +55,14 @@
         <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 
+    <!-- Third line of a row: a state such as "Granted" (colour set in code). -->
+    <style name="Settings.Status" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+    </style>
+
     <!-- Trailing switch/button of a row. -->
     <style name="Settings.Trailing" parent="">
         <item name="android:layout_width">wrap_content</item>
@@ -82,6 +90,12 @@
         <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
         <item name="android:textColor">?attr/colorControlActivated</item>
         <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <!-- Selected chips and segmented buttons: the app's warm accent instead of M3's default purple. -->
+    <style name="ThemeOverlay.Oxproxion.Settings" parent="">
+        <item name="colorSecondaryContainer">@color/settings_selected</item>
+        <item name="colorOnSecondaryContainer">?attr/colorOnSurface</item>
     </style>
 
     <style name="Settings.Toolbar" parent="Widget.Material3.Toolbar">

@@ -25,6 +25,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import java.io.File
 
 class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissions) {
@@ -32,8 +33,6 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
     companion object {
         // Not a public constant in the Manifest class — use the literal like ChatFragment does
         private const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
-        private const val COLOR_GRANTED = "#007541"
-        private const val COLOR_DENIED = "#8c1911"
     }
 
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
@@ -73,6 +72,7 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
@@ -80,21 +80,21 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
         // ---- Runtime permission buttons ----
-        view.findViewById<MaterialButton>(R.id.micGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.micGrantButton).setOnClickListener {
             requestPermission(Manifest.permission.RECORD_AUDIO)
         }
-        view.findViewById<MaterialButton>(R.id.cameraGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.cameraGrantButton).setOnClickListener {
             requestPermission(Manifest.permission.CAMERA)
         }
-        view.findViewById<MaterialButton>(R.id.locationGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.locationGrantButton).setOnClickListener {
             requestPermission(Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        view.findViewById<MaterialButton>(R.id.localNetworkGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.localNetworkGrantButton).setOnClickListener {
             requestPermission(ACCESS_LOCAL_NETWORK)
         }
 
         // ---- Do Not Disturb access (special permission, granted in system settings) ----
-        view.findViewById<MaterialButton>(R.id.dndGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.dndGrantButton).setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             } catch (e: ActivityNotFoundException) {
@@ -103,7 +103,7 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         }
 
         // ---- SAF folder fix (same launcher seed as HelpFragment) ----
-        view.findViewById<MaterialButton>(R.id.safGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.safGrantButton).setOnClickListener {
             ensureFolderExists()
             val downloadsUri =
                 "content://com.android.externalstorage.documents/document/primary%3ADownload".toUri()
@@ -111,12 +111,12 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         }
 
         // ---- Battery optimization (unrestricted) ----
-        view.findViewById<MaterialButton>(R.id.batteryGrantButton).setOnClickListener {
+        view.findViewById<View>(R.id.batteryGrantButton).setOnClickListener {
             openBatteryOptimizationSettings()
         }
 
         // ---- Catch-all: system App Settings screen ----
-        view.findViewById<MaterialButton>(R.id.appSettingsButton).setOnClickListener {
+        view.findViewById<View>(R.id.appSettingsButton).setOnClickListener {
             val intent = Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 "package:${requireContext().packageName}".toUri()
@@ -164,7 +164,7 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         )
 
         // Local network: only relevant on Android 16+ (API 37)
-        val localNetworkRow = view?.findViewById<LinearLayout>(R.id.localNetworkRow)
+        val localNetworkRow = view?.findViewById<View>(R.id.localNetworkGrantButton)
         if (Build.VERSION.SDK_INT >= 37) {
             localNetworkRow?.isVisible = true
             updatePermissionRow(
@@ -188,33 +188,37 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
 
         // SAF folder
         val safGranted = hasSafFolderPermission()
-        view?.findViewById<TextView>(R.id.safStatus)?.apply {
-            text = if (safGranted) "Granted" else "Not set"
-            setTextColor((if (safGranted) COLOR_GRANTED else COLOR_DENIED).toColorIntCompat())
-        }
+        view?.findViewById<TextView>(R.id.safStatus)?.showStatus(
+            safGranted, if (safGranted) "Folder selected. Tap to change" else "Not set. Tap to select the folder"
+        )
         // SAF button always visible — user may need to re-select a wrong folder even if one is set
 
         // Battery optimization
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val ignoringBattery =
             powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
-        view?.findViewById<TextView>(R.id.batteryStatus)?.apply {
-            text = if (ignoringBattery) "Unrestricted" else "Restricted"
-            setTextColor((if (ignoringBattery) COLOR_GRANTED else COLOR_DENIED).toColorIntCompat())
-        }
-// No button once unrestricted — user can still revert via "Android App Settings" below
-        view?.findViewById<MaterialButton>(R.id.batteryGrantButton)?.isVisible = !ignoringBattery
+        view?.findViewById<TextView>(R.id.batteryStatus)?.showStatus(
+            ignoringBattery, if (ignoringBattery) "Unrestricted" else "Restricted. Tap to change"
+        )
+        // Nothing to do once unrestricted — user can still revert via "Android App Settings" below
+        view?.findViewById<View>(R.id.batteryGrantButton)?.isClickable = !ignoringBattery
 
 
         // App settings button always visible
     }
 
-    private fun updatePermissionRow(statusView: TextView?, grantButton: MaterialButton?, granted: Boolean) {
-        statusView?.apply {
-            text = if (granted) "Granted" else "Denied"
-            setTextColor((if (granted) COLOR_GRANTED else COLOR_DENIED).toColorIntCompat())
-        }
-        grantButton?.isVisible = !granted
+    /** The whole row is the grant action; once granted it is informational only. */
+    private fun updatePermissionRow(statusView: TextView?, row: View?, granted: Boolean) {
+        statusView?.showStatus(granted, if (granted) "Granted" else "Not granted. Tap to grant")
+        row?.isClickable = !granted
+    }
+
+    private fun TextView.showStatus(ok: Boolean, label: String) {
+        text = label
+        setTextColor(
+            if (ok) ContextCompat.getColor(context, R.color.settings_status_ok)
+            else MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError)
+        )
     }
 
     /** Same logic as ChatFragment.hasFolderPermission() */
@@ -257,7 +261,5 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
             folder.mkdirs()
         }
     }
-
-    private fun String.toColorIntCompat(): Int = this.toColorInt()
 
 }

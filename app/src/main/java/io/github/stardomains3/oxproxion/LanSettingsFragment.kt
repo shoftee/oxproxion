@@ -25,6 +25,7 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
@@ -90,10 +91,12 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
 
                 if (isHttps && !wasHttps) {
                     // Pulse the section so the eye lands on it
-                    tlsSection.setBackgroundColor(Color.argb(255, 90, 60, 20))
+                    // Fades to transparent, so it works on both the light and the dark surface.
+                    val highlight = Color.argb(96, 160, 97, 10)
+                    tlsSection.setBackgroundColor(highlight)
                     ObjectAnimator.ofArgb(
                         tlsSection, "backgroundColor",
-                        Color.argb(255, 90, 60, 20), Color.argb(255, 44, 44, 46)
+                        highlight, Color.argb(0, 160, 97, 10)
                     ).apply {
                         duration = 1400
                         startDelay = 400

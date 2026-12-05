@@ -42,11 +42,10 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
 
         timeoutValue.text = "${prefs.getTimeoutMinutes()} min"
 
-        // Credits can only be queried with a key, so say that instead of failing on tap.
-        val canCheckCredits = viewModel.activeChatApiKey.isNotBlank()
-        creditsButton.setRowEnabled(canCheckCredits)
+        // Credits come from OpenRouter and can only be queried with its key, so say that instead of failing on tap.
+        creditsButton.setRowEnabled(hasOrKey)
         creditsSummary.text =
-            if (canCheckCredits) "Shows your balance in the chat" else "API key is not set"
+            if (hasOrKey) "Shows your OpenRouter balance in the chat" else "OpenRouter API key is not set"
     }
 
     override fun onResume() {

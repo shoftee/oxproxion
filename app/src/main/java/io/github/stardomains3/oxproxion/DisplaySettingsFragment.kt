@@ -22,11 +22,11 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
     private lateinit var prefs: SharedPreferencesHelper
     private lateinit var amoledContainer: View
     private lateinit var amoledSwitch: MaterialSwitch
-    private lateinit var aiColorButton: MaterialButton      // <-- add
-    private lateinit var userColorButton: MaterialButton
+    private lateinit var aiColorButton: View
+    private lateinit var userColorButton: View
 
-    private lateinit var aiTextColorButton: MaterialButton
-    private lateinit var userTextColorButton: MaterialButton
+    private lateinit var aiTextColorButton: View
+    private lateinit var userTextColorButton: View
     private val DEFAULT_AI_DAY = 0xFFFFFFFF.toInt()
     private val DEFAULT_AI_NIGHT = 0xFF2C2C2C.toInt()
     private val DEFAULT_USER_DAY = 0xFFEAEAEA.toInt()
@@ -34,6 +34,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         val autoReaderModeSwitch = view.findViewById<MaterialSwitch>(R.id.autoReaderModeSwitch)
@@ -60,8 +61,10 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             view.findViewById<MaterialSwitch>(R.id.keepScreenOnSwitch)
 
 
-        val fontButton = view.findViewById<MaterialButton>(R.id.fontButton)
-        val fontSizeButton = view.findViewById<MaterialButton>(R.id.fontSizeButton)
+        val fontButton = view.findViewById<View>(R.id.fontButton)
+        val fontValue = view.findViewById<TextView>(R.id.fontValue)
+        val fontSizeButton = view.findViewById<View>(R.id.fontSizeButton)
+        val preferFullscreenChatRow = view.findViewById<View>(R.id.preferFullscreenChatRow)
         // in onViewCreated:
         amoledContainer = view.findViewById(R.id.amoledContainer)
         amoledSwitch = view.findViewById<MaterialSwitch>(R.id.amoledSwitch).apply {
@@ -88,7 +91,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         // ---- Load state (with existing loads) ----
         autoReaderModeSwitch.isChecked = prefs.getAutoReaderModeOnResponse()
 // Old toggle is disabled while the new one owns reader mode
-        preferFullscreenChatSwitch.isEnabled = !autoReaderModeSwitch.isChecked
+        preferFullscreenChatRow.setRowEnabled(!autoReaderModeSwitch.isChecked)
 
         aiColorButton.setOnClickListener {
             val ctx = requireContext()
@@ -102,11 +105,11 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         }
         aiDefaultButton.setOnClickListener {
             prefs.resetAiBubbleColor(requireContext())
-            // updateColorSwatches()
+            updateColorRows()
         }
         userDefaultButton.setOnClickListener {
             prefs.resetUserBubbleColor(requireContext())
-            //updateColorSwatches()
+            updateColorRows()
         }
         // ---- Auto Reader Mode on New Message ----
         autoReaderModeSwitch.setOnCheckedChangeListener { _, isChecked ->
@@ -114,10 +117,8 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             if (isChecked) {
                 // New mode owns reader-mode-on-send behavior: turn off & disable the old one
                 preferFullscreenChatSwitch.isChecked = false
-                preferFullscreenChatSwitch.isEnabled = false
-            } else {
-                preferFullscreenChatSwitch.isEnabled = true
             }
+            preferFullscreenChatRow.setRowEnabled(!isChecked)
         }
         aiTextColorButton.setOnClickListener {
             val ctx = requireContext()
@@ -131,16 +132,16 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         }
         aiTextDefaultButton.setOnClickListener {
             prefs.resetAiTextColor(requireContext())
-
+            updateColorRows()
         }
         userTextDefaultButton.setOnClickListener {
             prefs.resetUserTextColor(requireContext())
-
+            updateColorRows()
         }
 
         // readingFocusDimSwitch.isChecked = prefs.getReadingFocusDimEnabled()
 
-        fontButton.text = prettyFontName(prefs.getSelectedFont())
+        fontValue.text = prettyFontName(prefs.getSelectedFont())
 
         // ---- Theme Mode ----
         themeToggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -207,12 +208,11 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             requestChatUi("font_size")
         }
         updateAmoledVisibility()
-
-        // updateColorSwatches()
+        updateColorRows()
     }
     override fun onResume() {
         super.onResume()
-        view?.findViewById<MaterialButton>(R.id.fontButton)?.text =
+        view?.findViewById<TextView>(R.id.fontValue)?.text =
             prettyFontName(prefs.getSelectedFont())
     }
 
@@ -227,6 +227,29 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         parentFragmentManager.popBackStack() // Display → Settings
         parentFragmentManager.popBackStack() // Settings → Chat
     }
+    /** Each colour row shows its value (hex and swatch) and offers Reset only when customised. */
+    private fun updateColorRows() {
+        val root = view ?: return
+        val ctx = requireContext()
+        fun bind(valueId: Int, swatchId: Int, resetId: Int, color: Int?) {
+            root.findViewById<TextView>(valueId).text =
+                if (color == null) "Default" else "#%06X".format(0xFFFFFF and color)
+            root.findViewById<View>(swatchId).apply {
+                visibility = if (color == null) View.GONE else View.VISIBLE
+                if (color != null) background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    setStroke(resources.displayMetrics.density.toInt(), ContextCompat.getColor(ctx, R.color.icon_secondary))
+                }
+            }
+            root.findViewById<View>(resetId).visibility = if (color == null) View.GONE else View.VISIBLE
+        }
+        bind(R.id.aiColorValue, R.id.aiColorSwatch, R.id.aiColorDefaultButton, prefs.getAiBubbleColor(ctx))
+        bind(R.id.userColorValue, R.id.userColorSwatch, R.id.userColorDefaultButton, prefs.getUserBubbleColor(ctx))
+        bind(R.id.aiTextColorValue, R.id.aiTextColorSwatch, R.id.aiTextColorDefaultButton, prefs.getAiTextColor(ctx))
+        bind(R.id.userTextColorValue, R.id.userTextColorSwatch, R.id.userTextColorDefaultButton, prefs.getUserTextColor(ctx))
+    }
+
     // Show only when the *effective* theme is dark
     private fun updateAmoledVisibility() {
         val themeMode = prefs.getThemeMode()
@@ -280,7 +303,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         }
         dialogView.findViewById<MaterialButton>(R.id.setColorButton).setOnClickListener {
             onSave(picked)
-            //   updateColorSwatches()
+            updateColorRows()
             dialog.dismiss()
         }
 

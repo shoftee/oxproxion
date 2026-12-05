@@ -15,6 +15,7 @@ class NotificationSettingsFragment : Fragment(R.layout.fragment_settings_notific
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
@@ -25,7 +26,7 @@ class NotificationSettingsFragment : Fragment(R.layout.fragment_settings_notific
         val slot1ChipGroup = view.findViewById<ChipGroup>(R.id.slot1ChipGroup)
         val slot2ChipGroup = view.findViewById<ChipGroup>(R.id.slot2ChipGroup)
         val systemNotiSettingsButton =
-            view.findViewById<MaterialButton>(R.id.systemNotiSettingsButton)
+            view.findViewById<View>(R.id.systemNotiSettingsButton)
 
 
         // ---- Load current state ----

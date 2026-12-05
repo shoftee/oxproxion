@@ -5,7 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="?attr/colorSurface">
+    android:background="?attr/colorSurface"
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -110,6 +111,23 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/creditsButton"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Check Remaining Credits" />
+
+                    <TextView
+                        android:id="@+id/creditsSummary"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/braveApiKeyLabel"
                 style="@style/Settings.Header"
@@ -139,27 +157,6 @@
                     android:layout_marginStart="8dp"
                     android:layout_marginEnd="-12dp"
                     android:text="Clear" />
-            </LinearLayout>
-
-            <TextView
-                style="@style/Settings.Header"
-                android:text="Account" />
-
-            <LinearLayout
-                android:id="@+id/creditsButton"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Check Remaining Credits" />
-
-                    <TextView
-                        android:id="@+id/creditsSummary"
-                        style="@style/Settings.Summary"
-                        android:text="" />
-                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
