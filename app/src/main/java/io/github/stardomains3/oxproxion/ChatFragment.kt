@@ -2061,16 +2061,6 @@ $cleanContent
 
 
 
-        modelNameTextView.setOnLongClickListener {
-            try {
-                val intent = Intent(Intent.ACTION_VIEW, "https://openrouter.ai/models".toUri())
-                startActivity(intent)
-            } catch (e: Exception) {
-                // Handle case where a web browser is not available
-                Toast.makeText(requireContext(), "Could not open browser.", Toast.LENGTH_SHORT).show()
-            }
-            true // Consume the long click
-        }
 
 
 
