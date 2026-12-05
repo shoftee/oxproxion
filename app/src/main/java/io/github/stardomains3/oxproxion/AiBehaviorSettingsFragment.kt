@@ -5,7 +5,7 @@ import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
+import android.widget.TextView
 import com.google.android.material.materialswitch.MaterialSwitch
 
 class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavior) {
@@ -14,20 +14,22 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
 
         val prefs = SharedPreferencesHelper(requireContext())
         val toolApprovalSwitch = view.findViewById<MaterialSwitch>(R.id.toolApprovalSwitch)
-        val inferenceParamsButton = view.findViewById<MaterialButton>(R.id.inferenceParamsButton)
-        val chatMemoryButton = view.findViewById<MaterialButton>(R.id.chatMemoryButton)
-        val promptsButton = view.findViewById<MaterialButton>(R.id.promptsButton)
-        val toolsButton = view.findViewById<MaterialButton>(R.id.toolsButton)
+        val inferenceParamsButton = view.findViewById<View>(R.id.inferenceParamsButton)
+        val chatMemoryButton = view.findViewById<View>(R.id.chatMemoryButton)
+        val chatMemoryValue = view.findViewById<TextView>(R.id.chatMemoryValue)
+        val promptsButton = view.findViewById<View>(R.id.promptsButton)
+        val toolsButton = view.findViewById<View>(R.id.toolsButton)
         val openRouterTransformsSwitch = view.findViewById<MaterialSwitch>(R.id.openRouterTransformsSwitch)
         val autoDisableWebSearchSwitch = view.findViewById<MaterialSwitch>(R.id.autoDisableWebSearchSwitch)
         val advancedReasoningButton =
-            view.findViewById<MaterialButton>(R.id.advancedReasoningButton)
+            view.findViewById<View>(R.id.advancedReasoningButton)
 
         // Show only when the active model supports reasoning.
         // Observe so it updates if the model changes while this screen is open.
@@ -45,7 +47,7 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
 
         // ---- Load current state ----
         val memoryCount = prefs.getChatMemoryCount()
-        chatMemoryButton.text = if (memoryCount == Int.MAX_VALUE) "All messages" else "$memoryCount messages"
+        chatMemoryValue.text = if (memoryCount == Int.MAX_VALUE) "All messages" else "$memoryCount messages"
         openRouterTransformsSwitch.isChecked = prefs.getOpenRouterTransformsEnabled()
         autoDisableWebSearchSwitch.isChecked = prefs.getDisableWebSearchAfterSend()
         toolApprovalSwitch.isChecked = prefs.getToolApprovalEnabled()
@@ -63,7 +65,7 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         chatMemoryButton.setOnClickListener {
             val dialog = ChatMemoryDialogFragment()
             dialog.onMemoryChanged = { count ->
-                chatMemoryButton.text = if (count == Int.MAX_VALUE) "All messages" else "$count messages"
+                chatMemoryValue.text = if (count == Int.MAX_VALUE) "All messages" else "$count messages"
             }
             dialog.show(childFragmentManager, "ChatMemoryDialogFragment")
         }

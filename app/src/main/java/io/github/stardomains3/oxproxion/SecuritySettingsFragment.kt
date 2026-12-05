@@ -14,6 +14,7 @@ class SecuritySettingsFragment : Fragment(R.layout.fragment_settings_security) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }

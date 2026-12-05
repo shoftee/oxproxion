@@ -62,6 +62,16 @@
         <item name="android:layout_marginStart">16dp</item>
     </style>
 
+    <!-- Marks a row that opens another screen (dialog rows show their current value instead). -->
+    <style name="Settings.Chevron" parent="">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:src">@drawable/ic_chevron_right</item>
+        <item name="tint">@color/icon_secondary</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
     <style name="Settings.Header" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

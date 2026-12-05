@@ -5,7 +5,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
+import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,18 +21,32 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     // keep references as fields so refreshButtons() can reach them
     private lateinit var orClearButton: MaterialButton
     private lateinit var braveClearButton: MaterialButton
-    private lateinit var braveSetButton: MaterialButton
-    private lateinit var orSetButton: MaterialButton
+    private lateinit var braveSetButton: View
+    private lateinit var orSetButton: View
+    private lateinit var orKeyValue: TextView
+    private lateinit var braveKeyValue: TextView
+    private lateinit var timeoutValue: TextView
+    private lateinit var creditsButton: View
+    private lateinit var creditsSummary: TextView
+    private val viewModel: ChatViewModel by activityViewModels()
 
     private fun refreshApiKeyButtons() {
         val prefs = SharedPreferencesHelper(requireContext())
 
-        orClearButton.isEnabled = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)
-        braveClearButton.isEnabled = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)
+        val hasOrKey = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)
+        val hasBraveKey = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)
+        orClearButton.visibility = if (hasOrKey) View.VISIBLE else View.GONE
+        braveClearButton.visibility = if (hasBraveKey) View.VISIBLE else View.GONE
+        orKeyValue.text = if (hasOrKey) "Saved. Tap to replace" else "Not set"
+        braveKeyValue.text = if (hasBraveKey) "Saved. Tap to replace" else "Not set"
 
-        // optional nicety: Set → Replace once a key exists
-        orSetButton.text = if (orClearButton.isEnabled) "Replace" else "Set"
-        braveSetButton.text = if (braveClearButton.isEnabled) "Replace" else "Set"
+        timeoutValue.text = "${prefs.getTimeoutMinutes()} min"
+
+        // Credits can only be queried with a key, so say that instead of failing on tap.
+        val canCheckCredits = viewModel.activeChatApiKey.isNotBlank()
+        creditsButton.setRowEnabled(canCheckCredits)
+        creditsSummary.text =
+            if (canCheckCredits) "Shows your balance in the chat" else "API key is not set"
     }
 
     override fun onResume() {
@@ -41,21 +57,35 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
 
-        val viewModel: ChatViewModel by activityViewModels()
-        val orAuthorizeButton = view.findViewById<MaterialButton>(R.id.orAuthorizeButton)
-        val lanButton = view.findViewById<MaterialButton>(R.id.lanButton)
-        val timeoutButton = view.findViewById<MaterialButton>(R.id.timeoutButton)
+        val orAuthorizeButton = view.findViewById<View>(R.id.orAuthorizeButton)
+        val lanButton = view.findViewById<View>(R.id.lanButton)
+        val timeoutButton = view.findViewById<View>(R.id.timeoutButton)
         // ---- Brave Search API Key ----
         // ---- assign the FIELDS (no val/local here) ----
         orSetButton = view.findViewById(R.id.apiKeyButton)
         orClearButton = view.findViewById(R.id.apiKeyClearButton)
         braveSetButton = view.findViewById(R.id.braveApiKeyButton)
         braveClearButton = view.findViewById(R.id.braveApiKeyClearButton)
-        val creditsButton = view.findViewById<MaterialButton>(R.id.creditsButton)
+        creditsButton = view.findViewById(R.id.creditsButton)
+        creditsSummary = view.findViewById(R.id.creditsSummary)
+        orKeyValue = view.findViewById(R.id.apiKeyValue)
+        braveKeyValue = view.findViewById(R.id.braveApiKeyValue)
+        timeoutValue = view.findViewById(R.id.timeoutValue)
+
+        // Dialog rows show their current value, so refresh whenever a dialog closes.
+        childFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentDestroyed(fm: FragmentManager, f: Fragment) {
+                    if (view.isAttachedToWindow) refreshApiKeyButtons()
+                }
+            },
+            false,
+        )
 
         // ---- LAN Settings ----
         /*lanButton.setOnClickListener {
@@ -161,13 +191,9 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         // We're now one level deeper (settings → Network), so pop TWICE:
         // Network → Settings → Chat.
         creditsButton.setOnClickListener {
-            if (viewModel.activeChatApiKey.isBlank()) {
-                Toast.makeText(requireContext(), "API Key is not set.", Toast.LENGTH_SHORT).show()
-            } else {
-                parentFragmentManager.popBackStack() // Network → Settings
-                parentFragmentManager.popBackStack() // Settings → Chat
-                viewModel.checkRemainingCredits()
-            }
+            parentFragmentManager.popBackStack() // Network → Settings
+            parentFragmentManager.popBackStack() // Settings → Chat
+            viewModel.checkRemainingCredits()
         }
         childFragmentManager.setFragmentResultListener(
             SharedPreferencesHelper.REQ_API_KEY_CHANGED, this
