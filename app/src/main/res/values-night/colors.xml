@@ -2,6 +2,10 @@
 <resources>
     <!-- Dark mode: the AI bubble is #2C2C2C, so code blocks go darker to keep a visible edge. -->
     <color name="code_background">#161616</color>
+    <!-- Markdown table header row (unchanged from the original hardcoded colour). -->
+    <color name="table_header">#121314</color>
+    <!-- ==highlight== and text selection (unchanged from the original). -->
+    <color name="text_highlight">#007541</color>
     <!-- 8.7:1 on black; unchanged from the original hardcoded tint. -->
     <color name="icon_secondary">#A8A8A8</color>
     <!-- Icon on the navy Send button (unchanged in dark mode). -->

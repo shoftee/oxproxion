@@ -46,6 +46,7 @@
     <!-- Eject button -->
     <ImageButton
         android:id="@+id/btnEject"
+        android:contentDescription="Eject model"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -56,6 +57,7 @@
 
     <ImageButton
         android:id="@+id/btnLoad"
+        android:contentDescription="Load model"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
