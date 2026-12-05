@@ -145,6 +145,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
     }
 
+    private var wasAwaitingResponse = false
+
     /** True until the chat this screen was opened for has been shown at its end. */
     private var scrollToEndOnOpen = true
 
@@ -975,8 +977,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 viewModel.clearChatError()   // a new attempt supersedes the old error
                 scrollToEndOnOpen = false    // from here on the reply-following scroll takes over
             }
-            if (isAwaiting) {
-            }
+            // This observer also fires once when the screen opens. "A reply has arrived"
+            // effects (flash, speaking it aloud) are only for a reply that just finished.
+            val replyJustFinished = wasAwaitingResponse && !isAwaiting
+            wasAwaitingResponse = isAwaiting
             // If the request chain died (stop button, timeout) while the
 // approval dialog was open, close the orphaned dialog.
             if (!isAwaiting && toolApprovalDialog != null) {
@@ -984,7 +988,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 toolApprovalDialog = null
             }
 
-            if (!isAwaiting && sharedPreferencesHelper.getConversationModeEnabled()) {
+            if (replyJustFinished && sharedPreferencesHelper.getConversationModeEnabled()) {
                 val messages = viewModel.chatMessages.value ?: return@observe
                 if (messages.isNotEmpty()) {
                     val lastMessage = messages.last()
@@ -1015,7 +1019,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             } else {
                 materialButton.icon = originalSendIcon
                 val messages = viewModel.chatMessages.value
-                if (messages?.isNotEmpty() == true) {
+                if (replyJustFinished && messages?.isNotEmpty() == true) {
                     val lastMessage = messages.last()
                     if (lastMessage.role == "assistant") {
                         val originalColor = modelNameTextView.currentTextColor
