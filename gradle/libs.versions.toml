@@ -4,6 +4,7 @@ agp = "9.5.3"
 oss-licenses-plugin = "0.13.0"
 oss-licenses-parser = "1.2.0"
 fragmentKtx = "1.9.1"
+transition = "1.7.0"
 gson = "2.15.0"
 json = "20260814"
 markwon = "4.6.2"
@@ -49,6 +50,7 @@ markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon" }
 markwon-html = { module = "io.noties.markwon:html", version.ref = "markwon" }
 androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activityKtx" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-transition = { module = "androidx.transition:transition", version.ref = "transition" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtx" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycleViewmodelKtx" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycleViewmodelKtx" }

@@ -95,6 +95,8 @@ dependencies {
     implementation(libs.openlocationcode)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.fragment.ktx)
+    // Fragment screen transitions; 1.5.0 (pulled in transitively) leaves screens stuck on system Back.
+    implementation(libs.androidx.transition)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)

@@ -48,6 +48,8 @@ class MainActivity : AppCompatActivity() {
         // Night mode is applied app-wide by AppTheme.applySaved() in MainApplication.
         val savedTheme = prefs.getThemeMode()
 
+        // Before super.onCreate, so fragments restored after a recreate are covered too.
+        supportFragmentManager.installSharedAxisTransitions()
         super.onCreate(savedInstanceState)
         // Draw behind the system bars on every API level (forced from Android 15); the
         // fragments pad themselves with applyEdgeToEdgeInsets().
