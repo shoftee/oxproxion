@@ -38,10 +38,6 @@
         <item name="android:colorAccent">@color/your_orange_color</item>
     </style>
 
-    <style name="MyEditTextTheme" parent="ThemeOverlay.AppCompat.Light">
-        <item name="colorControlActivated">#FF9800</item>
-        <item name="colorControlNormal">#79480a</item>
-    </style>
 
     <style name="Theme.Oxproxion.AIFix" parent="Theme.Oxproxion">
         <item name="android:windowIsTranslucent">true</item>

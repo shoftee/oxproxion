@@ -47,10 +47,6 @@
         <item name="android:colorAccent">@color/your_orange_color</item>
     </style>
 
-    <style name="MyEditTextTheme" parent="ThemeOverlay.AppCompat.Light">
-        <item name="colorControlActivated">#FF9800</item>
-        <item name="colorControlNormal">#79480a</item>
-    </style>
     <style name="Font.AlanSansRegular" parent="Theme.Oxproxion"><item name="fontFamily">@font/alansans_regular</item></style>
     <style name="Font.AlexandriaRegular" parent="Theme.Oxproxion"><item name="fontFamily">@font/alexandria_regular</item></style>
     <style name="Font.AroneSansRegular" parent="Theme.Oxproxion"><item name="fontFamily">@font/aronesans_regular</item></style>

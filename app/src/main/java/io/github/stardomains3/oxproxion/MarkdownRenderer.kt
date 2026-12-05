@@ -218,7 +218,7 @@ object MarkdownRenderer {
     </html>
     """.trimIndent()
     }
-    fun toHtml(markdown: String, fontName: String = "system_default"): String {
+    fun toHtml(markdown: String, fontName: String = "system_default", lightTheme: Boolean = false): String {
         // Escape backslashes for math delimiters so Commonmark doesn't eat them
         val escapedMarkdown = markdown
             .replace("\\(", "\\\\(")
@@ -250,6 +250,24 @@ object MarkdownRenderer {
             body { 
                 font-family: 'UserSelectedFont', -apple-system, sans-serif !important; 
             }
+            """
+        } else {
+            ""
+        }
+        // Light-theme overrides for the dark default palette. Code blocks keep the dark
+        // highlight theme; print styles below still take precedence via !important.
+        val lightCss = if (lightTheme) {
+            """
+            body { color: #1f1f1f; background: #ffffff; }
+            h1,h2,h3 { color: #121212; border-bottom-color: #d0d0d0; }
+            strong { color: #121212; }
+            del { color: #b3261e; }
+            a { color: #0b62a8; }
+            .table-scroll-wrapper { background: #f5f5f5; }
+            th, td { border-color: #cccccc; color: #1f1f1f; }
+            th { background: #e6e6e6; color: #000000; }
+            tr:nth-child(even) { background: #efefef; }
+            blockquote { border-left-color: #0b62a8; color: #444444; background: #f5f5f5; }
             """
         } else {
             ""
@@ -343,6 +361,8 @@ object MarkdownRenderer {
             
             /* ADDED: Ensure images don't overflow the screen */
             img { max-width: 100%; height: auto; border-radius: 4px; }
+
+            $lightCss
 
             @media print {
                 body {

@@ -5,7 +5,8 @@ import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import com.google.android.material.color.MaterialColors
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Environment
 import android.print.PrintAttributes
@@ -118,14 +119,17 @@ class MarkdownViewerFragment : Fragment() {
                 }
             }
 
-            setBackgroundColor(Color.BLACK)
+            val lightTheme = (resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+            // Match the page background so nothing flashes before the HTML paints.
+            setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface))
 
             val markdown = arguments?.getString(ARG_MARKDOWN, "") ?: return@apply
             val fontName = arguments?.getString(ARG_FONT_NAME, "system_default") ?: "system_default"
             val modelName = arguments?.getString(ARG_MODEL_NAME, "AI") ?: "AI"
             toolbar.title = modelName
             // Pass the font name to the renderer
-            currentHtml = MarkdownRenderer.toHtml(markdown, fontName)
+            currentHtml = MarkdownRenderer.toHtml(markdown, fontName, lightTheme)
 
             loadDataWithBaseURL("file:///android_asset/", currentHtml, "text/html", "UTF-8", null)
             currentFontSize = prefs.getFontSize()
