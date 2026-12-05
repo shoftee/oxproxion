@@ -261,8 +261,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Text Box**: Enter your prompt.
             *   **Send Button** {{ic_send}} : Send your prompt to the LLM. **Long-press** will go to latest message when long pressed.
             *   **Stop Button** {{ic_stop}} : During an api call, tap the Stop Button to end the api call.
-            *   **Attach Document(s) Button** {{ic_attachdoc}} : Click icon to attach **text-based only** files to send with your prompt. Long-press to see what's attached and/or detach them.
-            *   **Image Button** {{ic_imgup}} : Enabled for vision models. Click icon to attach a single image or take picture up to 12MB in size. Long-click goes straight to camera. Also, PDF pages. Select a PDF, then select a page to send(if single page, no page selection appears.) Uses on-device native Android tools to convert to data for the vision model. Select additional pages in following rounds of the chat. Note: if the page has a white background the conversion may make that transparent, but this shouldn't be an issue with the vision model; It just may look different in the image preview you see.
+            *   **Attach Button** (paperclip, bottom left) : Opens a menu of everything you can attach. **Text files**: attach text-based files to send with your prompt. Files already attached are listed in the same menu; tap one to remove it.
+            *   **Images** (in the Attach menu) : Shown for vision models. Take a photo or attach a single image up to 12MB in size. Also, PDF pages. Select a PDF, then select a page to send(if single page, no page selection appears.) Uses on-device native Android tools to convert to data for the vision model. Select additional pages in following rounds of the chat. Note: if the page has a white background the conversion may make that transparent, but this shouldn't be an issue with the vision model; It just may look different in the image preview you see.
             *   **Palette Button** {{ic_palette}} : If using Nano-Banana, tap to set aspect ratio of returned generated image.
             
             ### Other Buttons

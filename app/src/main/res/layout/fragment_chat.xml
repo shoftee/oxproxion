@@ -66,32 +66,6 @@
                 app:layout_constraintStart_toStartOf="@id/openSavedChatsButton"
                 app:layout_constraintTop_toBottomOf="@id/openSavedChatsButton" />
 
-            <!-- attachmentButton -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/attachmentButton"
-                android:contentDescription="@string/cd_attach_file"
-                android:tooltipText="@string/cd_attach_file"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="0dp"
-                android:layout_marginEnd="2dp"
-                app:backgroundTint="@color/button_background_col"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_attachdoc"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconSize="24dp"
-                app:iconTint="@color/icon_secondary"
-                android:insetLeft="0dp"
-                android:insetTop="0dp"
-                android:insetRight="0dp"
-                android:insetBottom="0dp"
-                android:padding="0dp"
-                android:layout_gravity="top"
-                app:layout_constraintStart_toEndOf="@id/openSavedChatsButton"
-                app:layout_constraintTop_toTopOf="parent" />
-
             <!-- genButton -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/genButton"
@@ -115,7 +89,7 @@
                 android:insetBottom="0dp"
                 android:padding="0dp"
                 android:layout_gravity="top"
-                app:layout_constraintStart_toEndOf="@id/attachmentButton"
+                app:layout_constraintStart_toEndOf="@id/openSavedChatsButton"
                 app:layout_constraintTop_toTopOf="parent" />
 
             <!-- Model Name -->
@@ -143,34 +117,9 @@
                 app:drawableTint="@color/icon_secondary"
                 tools:text="model-8ai-mini-maximum-length-model-name"
                 app:layout_constraintStart_toEndOf="@id/genButton"
-                app:layout_constraintEnd_toStartOf="@id/plusButton"
+                app:layout_constraintEnd_toStartOf="@id/saveChatButton"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="@id/openSavedChatsButton" />
-
-            <!-- plusButton -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/plusButton"
-                android:contentDescription="@string/cd_attach_image"
-                android:tooltipText="@string/cd_attach_image"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="2dp"
-                app:backgroundTint="@color/button_background_col"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_imgup"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconSize="24dp"
-                app:iconTint="@color/icon_secondary"
-                android:insetLeft="0dp"
-                android:insetTop="0dp"
-                android:insetRight="0dp"
-                android:insetBottom="0dp"
-                android:padding="0dp"
-                android:layout_gravity="top"
-                app:layout_constraintEnd_toStartOf="@id/saveChatButton"
-                app:layout_constraintTop_toTopOf="parent" />
 
             <!-- Right Column -->
             <com.google.android.material.button.MaterialButton
@@ -1031,6 +980,24 @@
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
                     android:visibility="visible"
+                    app:iconTint="@color/icon_secondary"
+                    app:backgroundTint="@color/button_background_col" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/attachButton"
+                    android:contentDescription="@string/cd_attach"
+                    android:tooltipText="@string/cd_attach"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    app:icon="@drawable/ic_attach"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    app:iconGravity="textStart"
+                    app:iconSize="24dp"
+                    app:cornerRadius="24dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:insetLeft="0dp"
+                    android:insetRight="0dp"
                     app:iconTint="@color/icon_secondary"
                     app:backgroundTint="@color/button_background_col" />
 

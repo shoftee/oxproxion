@@ -9,6 +9,7 @@
     <string name="cd_back">Back</string>
     <string name="cd_saved_chats">Chats</string>
     <string name="cd_copy_and_return">Copy last reply and go back</string>
+    <string name="cd_attach">Attach</string>
     <string name="cd_attach_file">Attach file</string>
     <string name="cd_image_aspect_ratio">Image aspect ratio</string>
     <string name="cd_attach_image">Attach image</string>

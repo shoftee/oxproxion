@@ -65,6 +65,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.ColorInt
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.PopupMenu
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -183,7 +184,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private var recordStartMs = 0L
     private lateinit var presetsButton: MaterialButton
     private lateinit var presetsButton2: MaterialButton
-    private lateinit var attachmentButton: MaterialButton
+    private lateinit var attachButton: MaterialButton
     private lateinit var topSettingsButton: MaterialButton
     //private lateinit var readingKeyboardButton: MaterialButton
     private lateinit var topPresetsButton: MaterialButton
@@ -203,7 +204,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private var pttRestIconPx: Int = 0
     private var fromWater: Boolean = false
-    private lateinit var plusButton: MaterialButton
     private lateinit var btnDecreaseFont: MaterialButton
     private lateinit var btnIncreaseFont: MaterialButton
     private lateinit var btnDoneFont: MaterialButton
@@ -547,7 +547,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         progressBar = view.findViewById(R.id.progressBar)
         progressBar.pivotX = 0f
         chatFrameView = view.findViewById(R.id.chatFrameView)
-        attachmentButton = view.findViewById(R.id.attachmentButton)
+        attachButton = view.findViewById(R.id.attachButton)
         buttonsContainer = view.findViewById(R.id.buttonsContainer)
         modelNameTextView = view.findViewById(R.id.modelNameTextView)
         attachmentPreviewContainer = view.findViewById(R.id.attachmentPreviewContainer)
@@ -709,14 +709,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         })
         pdfGenerator = PdfGenerator(requireContext())
-        plusButton = view.findViewById(R.id.plusButton)
         btnDecreaseFont = view.findViewById(R.id.btnDecreaseFont)
         btnIncreaseFont = view.findViewById(R.id.btnIncreaseFont)
         btnDoneFont = view.findViewById(R.id.btnDoneFont)
         genButton = view.findViewById(R.id.genButton)
         setupClickListeners()
-        setupPlusButtonListener()
-        setupTextFilePicker()
+        attachButton.setOnClickListener { showAttachMenu() }
         updateSystemMessageButtonState()
         updateInitialUI()
         val rootView = view as FrameLayout
@@ -818,20 +816,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
 
 
-                // Handle attachment button (plusButton) based on model capabilities
-                if (viewModel.isTranscriptionModel(model)) {
-                    plusButton.icon.alpha = 255
-                    plusButton.isEnabled = true
-                    plusButton.setIconResource(R.drawable.ic_uprec)
-                } else if (viewModel.isVisionModel(model)) {
-                    plusButton.icon.alpha = 255
-                    plusButton.isEnabled = true
-                    plusButton.setIconResource(R.drawable.ic_imgup)  // original plus icon
-                } else {
-                    plusButton.icon.alpha = 102
-                    plusButton.isEnabled = false
-                    plusButton.setIconResource(R.drawable.ic_imgup)
-                }
                 genButton.visibility = if (viewModel.isImageGenerationModel(model)) View.VISIBLE else View.GONE
 
                 // Auto-disable web search if switching to LAN model
@@ -1559,10 +1543,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         val rowParams = chatInputRow.layoutParams as LinearLayout.LayoutParams   // ← NEW
 
         val expandedOrder = listOf(
-            menuButton, speechButton, clearButton,
+            menuButton, attachButton, speechButton, clearButton,
             utilityButton, systemMessageButton, sendChatButton
         )
-        val leftCollapsed = listOf(menuButton, speechButton, clearButton)
+        val leftCollapsed = listOf(menuButton, speechButton, clearButton, attachButton)
         val rightCollapsed = listOf(sendChatButton, utilityButton, systemMessageButton)
 
         if (expanded) {
@@ -3158,18 +3142,6 @@ $cleanContent
             .substringBefore("@")
             .substringBefore(":")
     }
-    private fun setupTextFilePicker() {
-        attachmentButton.setOnClickListener {
-            // Launch multi-picker with primary MIME (broadens to text-like; client-side filters the rest)
-            val mimeType = "*/*"  // Or "text/plain" for stricter start; fallback handles .kt etc.
-            textFilePicker.launch(mimeType)
-        }
-
-        attachmentButton.setOnLongClickListener {
-            showAttachedFiles()
-            true
-        }
-    }
     private fun animatePttIcon(scaleUp: Boolean, @ColorInt targetColor: Int) {
         iconAnimator?.cancel()
 
@@ -3341,79 +3313,80 @@ $cleanContent
             if (enabled && (hasMessages || isReadingMode)) View.VISIBLE else View.GONE
     }
 
-    private fun setupPlusButtonListener() {
-        plusButton.setOnClickListener {
-            hideKeyboard()
-            val model = viewModel.activeChatModel.value
-            if (model != null && viewModel.isTranscriptionModel(model)) {
-                audioPicker.launch(arrayOf("audio/*"))
-                return@setOnClickListener
+    /**
+     * Everything that can be attached to the next message, in one menu on the paperclip:
+     * what the current model accepts, followed by what is already attached (tap to remove).
+     */
+    private fun showAttachMenu() {
+        hideKeyboard()
+        val model = viewModel.activeChatModel.value
+        val vision = model != null && viewModel.isVisionModel(model)
+        val transcription = model != null && viewModel.isTranscriptionModel(model)
+
+        PopupMenu(requireContext(), attachButton).apply {
+            menu.add("Text files").setOnMenuItemClickListener {
+                // Broad MIME type; the picker result is filtered to text-like files.
+                textFilePicker.launch("*/*"); true
             }
-            if (model == null || !viewModel.isVisionModel(model)) {
-                Toast.makeText(requireContext(), "Image/PDF selection not supported for the current model.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            if (transcription) {
+                menu.add("Audio file").setOnMenuItemClickListener {
+                    audioPicker.launch(arrayOf("audio/*")); true
+                }
+            }
+            if (vision) {
+                menu.add("Take a photo").setOnMenuItemClickListener {
+                    if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    } else {
+                        launchCamera()
+                    }
+                    true
+                }
+                menu.add("Image from gallery").setOnMenuItemClickListener {
+                    val allowedMimeTypes: Array<String> = when {
+                        model!!.lowercase().contains("grok") -> arrayOf("image/jpeg", "image/png")
+                        else -> arrayOf("image/jpeg", "image/png", "image/webp")
+                    }
+                    imagePicker.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                        putExtra(Intent.EXTRA_MIME_TYPES, allowedMimeTypes)
+                    })
+                    true
+                }
+                menu.add("PDF page").setOnMenuItemClickListener {
+                    pdfPicker.launch(arrayOf("application/pdf")); true
+                }
+            } else if (!transcription) {
+                menu.add("Images: not supported by this model").isEnabled = false
             }
 
-            // NEW: Check if vision model supports PDF (all do, but future-proof)
-            val supportsPdf = true // Or add model check if needed
-
-            val items = mutableListOf("Take a Photo", "Choose from Gallery")
-            if (supportsPdf) items.add("Choose PDF") // NEW: Add PDF option
-
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Load Image or PDF")
-                .setItems(items.toTypedArray()) { _, which ->
-                    when (which) {
-                        0 -> { // Take Photo
-                            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                            } else {
-                                launchCamera()
-                            }
+            val hasImage = selectedImageBytes != null
+            if (pendingFiles.isNotEmpty() || hasImage) {
+                menu.add("Attached").isEnabled = false
+                // Snapshot: the list can change while the menu is open.
+                pendingFiles.toList().forEach { file ->
+                    menu.add("Remove ${file.fileName} (${formatFileSize(file.size)})")
+                        .setOnMenuItemClickListener {
+                            pendingFiles.remove(file)
+                            updateAttachmentButton()
+                            true
                         }
-                        1 -> { // Gallery
-                            // Your existing gallery code...
-                            val allowedMimeTypes: Array<String> = when {
-                                model.lowercase().contains("grok") -> arrayOf("image/jpeg", "image/png")
-                                else -> arrayOf("image/jpeg", "image/png", "image/webp")
-                            }
-                            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "image/*"
-                                putExtra(Intent.EXTRA_MIME_TYPES, allowedMimeTypes)
-                            }
-                            imagePicker.launch(intent)
-                        }
-                        2 -> { // Choose PDF
-                            pdfPicker.launch(arrayOf("application/pdf"))  // NEW: Launches document picker with PDF filter
-                        }
-
+                }
+                if (hasImage) {
+                    menu.add("Remove image").setOnMenuItemClickListener {
+                        removeAttachmentButton.performClick(); true
                     }
                 }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-        // In setupPlusButtonListener(), after the existing setOnClickListener block
-        plusButton.setOnLongClickListener {
-            val model = viewModel.activeChatModel.value
-            if (viewModel.isTranscriptionModel(model)) {
-                audioPicker.launch(arrayOf("audio/*"))
-                return@setOnLongClickListener true
+                if (pendingFiles.size > 1) {
+                    menu.add("Remove all files").setOnMenuItemClickListener {
+                        pendingFiles.clear()
+                        updateAttachmentButton()
+                        true
+                    }
+                }
             }
-            if (model == null || !viewModel.isVisionModel(model)) {
-                Toast.makeText(requireContext(), "Image selection not supported for the current model.", Toast.LENGTH_SHORT).show()
-                return@setOnLongClickListener false
-            }
-
-            // Direct camera launch on long-click
-            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-            } else {
-                launchCamera()
-            }
-            true  // Consume long-click
-        }
-
+        }.show()
     }
 
     private fun startSpeechRecognition() {
@@ -3883,28 +3856,9 @@ $cleanContent
 
 
     private fun updateAttachmentButton() {
-        attachmentButton.isSelected = pendingFiles.isNotEmpty()
+        attachButton.isSelected = pendingFiles.isNotEmpty()
     }
 
-    private fun showAttachedFiles() {
-        if (pendingFiles.isEmpty()) return
-
-        val filesList = pendingFiles.joinToString("\n") { file ->
-            "${file.fileName} (${formatFileSize(file.size)})"
-        }
-
-        val builder = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Attached Files (${pendingFiles.size})")
-            .setMessage(filesList)
-            .setPositiveButton("Remove All") { _, _ ->
-                pendingFiles.clear()
-                updateAttachmentButton()
-            }
-            .setNegativeButton("Close", null)
-
-        val dialog = builder.show()
-
-    }
     private fun toggleReadingMode(focusPosition: Int? = null) {
         isReadingMode = !isReadingMode
         updateBackCallback()
