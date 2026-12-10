@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One system prompt: title, start of the prompt, check mark on the one in use, overflow menu. -->
+<!-- One system prompt: title, start of the prompt, check mark on the one in use, edit and delete buttons. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -35,12 +35,25 @@
         app:tint="?attr/colorControlActivated" />
 
     <ImageView
-        android:id="@+id/menu_button"
+        android:id="@+id/editButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Edit"
+        android:padding="12dp"
+        android:src="@drawable/ic_edit"
+        app:tint="@color/icon_secondary" />
+
+    <!-- Invisible (not gone) on the default prompt, which cannot be deleted, so the
+         edit buttons stay in one column. -->
+    <ImageView
+        android:id="@+id/deleteButton"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Prompt options"
+        android:contentDescription="Delete"
         android:padding="12dp"
-        android:src="@drawable/ic_more_vert"
+        android:src="@drawable/ic_trash"
         app:tint="@color/icon_secondary" />
 </LinearLayout>

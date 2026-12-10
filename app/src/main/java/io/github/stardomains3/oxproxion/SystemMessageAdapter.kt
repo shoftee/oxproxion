@@ -7,12 +7,13 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
-/** Rows of the system prompt list. Tapping a row picks it; the trailing button opens its menu. */
+/** Rows of the system prompt list. Tapping a row picks it; the trailing buttons edit or delete it. */
 class SystemMessageAdapter(
     private val systemMessages: MutableList<SystemMessage>,
     var selectedMessage: SystemMessage,
     private val onItemClick: (SystemMessage) -> Unit,
-    private val onMenuClick: (View, SystemMessage) -> Unit
+    private val onEdit: (SystemMessage) -> Unit,
+    private val onDelete: (SystemMessage) -> Unit
 ) : RecyclerView.Adapter<SystemMessageAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -38,7 +39,9 @@ class SystemMessageAdapter(
             notifyDataSetChanged()
             onItemClick(systemMessage)
         }
-        holder.menuButton.setOnClickListener { onMenuClick(holder.menuButton, systemMessage) }
+        holder.editButton.setOnClickListener { onEdit(systemMessage) }
+        holder.deleteButton.visibility = if (systemMessage.isDefault) View.INVISIBLE else View.VISIBLE
+        holder.deleteButton.setOnClickListener { onDelete(systemMessage) }
     }
 
     private fun isSelected(message: SystemMessage) =
@@ -50,6 +53,7 @@ class SystemMessageAdapter(
         val title: TextView = view.findViewById(R.id.system_message_title)
         val prompt: TextView = view.findViewById(R.id.system_message_prompt)
         val selected: ImageView = view.findViewById(R.id.iconSelected)
-        val menuButton: ImageView = view.findViewById(R.id.menu_button)
+        val editButton: ImageView = view.findViewById(R.id.editButton)
+        val deleteButton: ImageView = view.findViewById(R.id.deleteButton)
     }
 }

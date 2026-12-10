@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -198,9 +197,8 @@ class SystemMessageLibraryFragment : Fragment() {
                     parentFragmentManager.popBackStack()
                 }, 200)
             },
-            onMenuClick = { anchorView, systemMessage ->
-                showPopupMenu(anchorView, systemMessage)
-            }
+            onEdit = ::navigateToEditScreen,
+            onDelete = ::showDeleteConfirmationDialog
         )
 
         recyclerView.apply {
@@ -261,20 +259,6 @@ class SystemMessageLibraryFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(callback)
             itemTouchHelper.attachToRecyclerView(recyclerView)
         }
-    }
-
-    private fun showPopupMenu(anchorView: View, systemMessage: SystemMessage) {
-        val popup = PopupMenu(requireContext(), anchorView)
-        popup.menu.add(0, MENU_EDIT, 0, "Edit")
-        if (!systemMessage.isDefault) popup.menu.add(0, MENU_DELETE, 1, "Delete")
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                MENU_EDIT -> navigateToEditScreen(systemMessage)
-                MENU_DELETE -> showDeleteConfirmationDialog(systemMessage)
-            }
-            true
-        }
-        popup.show()
     }
 
     /** The prompt this screen picks for: the open chat's, or the new-chat default. */
@@ -391,8 +375,6 @@ class SystemMessageLibraryFragment : Fragment() {
 
     companion object {
         private const val ARG_DEFAULTS = "defaults"
-        private const val MENU_EDIT = 1
-        private const val MENU_DELETE = 2
 
         /** Picks the system prompt for new chats instead of the open chat. */
         fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = bundleOf(ARG_DEFAULTS to true) }
