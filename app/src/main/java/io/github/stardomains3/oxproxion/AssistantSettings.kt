@@ -3,34 +3,35 @@ package io.github.stardomains3.oxproxion
 import android.content.Context
 
 /**
- * The digital assistant's model and system prompt overrides (Settings > Voice). A null
- * override keeps the open chat's value.
+ * The digital assistant's chat setup (Settings > Voice). The assistant starts a new chat
+ * with the New Chat Defaults, replacing the model and system prompt where the user chose
+ * one for the assistant (a null choice keeps the default).
+ *
+ * The open chat's settings live in shared preferences, which the app's own chat reads too;
+ * [begin] returns what they were and [end] puts them back.
  */
 object AssistantSettings {
 
-    /** The model and prompt an override replaced, so [restore] can put them back. */
-    data class Snapshot(val modelId: String, val systemMessage: SystemMessage)
+    /** The app's open chat as the assistant found it. */
+    data class Snapshot(val modelId: String, val settings: ChatSettings)
 
-    /** True when there is anything to apply. */
-    fun hasOverrides(context: Context): Boolean {
+    fun begin(context: Context, viewModel: ChatViewModel): Snapshot {
         val prefs = SharedPreferencesHelper(context)
-        return prefs.getAssistantModel() != null || prefs.getAssistantSystemMessage() != null
-    }
-
-    /** Applies the overrides to the open chat and returns what they replaced. */
-    fun apply(context: Context, viewModel: ChatViewModel): Snapshot {
-        val prefs = SharedPreferencesHelper(context)
-        val snapshot = Snapshot(prefs.getPreferenceModelnew(), prefs.getSelectedSystemMessage())
+        val snapshot = Snapshot(prefs.getPreferenceModelnew(), ChatSettings.current(prefs))
+        val defaults = prefs.getDefaultChatSettings()
+        val prompt = prefs.getAssistantSystemMessage() ?: defaults.systemMessage
+        ChatSettings.apply(prefs, viewModel, defaults.copy(systemMessage = prompt))
         prefs.getAssistantModel()?.let { setModel(prefs, viewModel, it) }
-        prefs.getAssistantSystemMessage()?.let { prefs.saveSelectedSystemMessage(it) }
         viewModel.signalChatSettingsApplied()
         return snapshot
     }
 
-    fun restore(context: Context, viewModel: ChatViewModel, snapshot: Snapshot) {
+    /** Saves the assistant's chat, then gives the app's open chat its settings back. */
+    fun end(context: Context, viewModel: ChatViewModel, snapshot: Snapshot) {
+        viewModel.saveNow()   // captures the assistant's settings before they are replaced
         val prefs = SharedPreferencesHelper(context)
-        setModel(prefs, viewModel, snapshot.modelId)
-        prefs.saveSelectedSystemMessage(snapshot.systemMessage)
+        ChatSettings.apply(prefs, viewModel, snapshot.settings)
+        prefs.savePreferenceModelnewchat(snapshot.modelId)
     }
 
     private fun setModel(prefs: SharedPreferencesHelper, viewModel: ChatViewModel, modelId: String) {

@@ -34,6 +34,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.openlocationcode.OpenLocationCode
 import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_LLAMA_CPP
@@ -68,6 +69,7 @@ import io.ktor.utils.io.readLine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
@@ -173,7 +175,16 @@ enum class SortOrder {
 }
 
 
-class ChatViewModel(application: Application) : AndroidViewModel(application) {
+class ChatViewModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle,
+) : AndroidViewModel(application) {
+    /**
+     * The digital assistant's chat ([ARG_ASSISTANT_SESSION]): always a new chat, saved as an
+     * assistant chat, and kept apart from the open chat of the app (its id and draft).
+     */
+    private val isAssistantSession: Boolean = savedStateHandle[ARG_ASSISTANT_SESSION] ?: false
+
     // --- Tool approval ---
     data class PendingToolApproval(val toolCalls: List<ToolCall>)
     private val _pendingToolApproval = MutableLiveData<Event<PendingToolApproval>>()
@@ -377,7 +388,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private var currentSessionId: Long? = null
         set(value) {
             field = value
-            sharedPreferencesHelper.saveCurrentSessionId(value)
+            if (!isAssistantSession) sharedPreferencesHelper.saveCurrentSessionId(value)
         }
 
     // State Management
@@ -532,6 +543,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         private const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val AUTOSAVE_DELAY_MS = 1000L
         private const val DRAFT_KEY_NEW = "new"
+        private const val DRAFT_KEY_ASSISTANT = "assistant"
+        /** Creation argument: this view model holds the digital assistant's chat. */
+        const val ARG_ASSISTANT_SESSION = "assistant_session"
 
         // --- Suggested-title context budgeting ---
         // Overall excerpt cap (~1.5k tokens). Plenty for a title, small enough
@@ -601,12 +615,18 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             fetchOpenRouterModels()
         }
 
-        // The draft below belongs to this saved chat (if any); auto-save continues into it.
-        currentSessionId = sharedPreferencesHelper.getCurrentSessionId()
-        draftKey = draftKeyFor(currentSessionId)
+        if (isAssistantSession) {
+            // A new chat every time; nothing of the app's open chat is read or written.
+            draftKey = DRAFT_KEY_ASSISTANT
+            sharedPreferencesHelper.saveDraft(draftKey, "")
+        } else {
+            // The draft below belongs to this saved chat (if any); auto-save continues into it.
+            currentSessionId = sharedPreferencesHelper.getCurrentSessionId()
+            draftKey = draftKeyFor(currentSessionId)
+        }
 
         // 1. Restore draft on cold start
-        if (draftFile.exists()) {
+        if (!isAssistantSession && draftFile.exists()) {
             try {
                 val restored = json.decodeFromString(
                     ListSerializer(FlexibleMessage.serializer()),
@@ -622,6 +642,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 // 2. Background writer coroutine
         viewModelScope.launch(Dispatchers.IO) {
             draftUpdates.collect { messages ->
+                if (isAssistantSession) return@collect   // the file is the app's open chat
                 if (messages.isEmpty()) {
                     runCatching { draftFile.delete() }
                 } else {
@@ -5346,6 +5367,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         clearChatError()
     }
 
+    /** Writes any pending change now; the write finishes even if this view model is cleared. */
+    fun saveNow() {
+        autosaveJob?.cancel()
+        val snapshot = snapshotChat()
+        if (snapshot.isUnsaved()) {
+            viewModelScope.launch { withContext(NonCancellable) { persistChat(snapshot) } }
+        }
+    }
+
     /** The list deleted a chat; if it is the open one, drop it instead of saving it back. */
     fun onSessionDeleted(sessionId: Long) {
         sharedPreferencesHelper.saveDraft(draftKeyFor(sessionId), "")
@@ -5386,7 +5416,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         ChatSession(
                             title = placeholderTitle,
                             modelUsed = snapshot.model,
-                            settings = snapshot.settings
+                            settings = snapshot.settings,
+                            assistant = isAssistantSession
                         )
                     )
                     generationSessionIds[snapshot.generation] = id

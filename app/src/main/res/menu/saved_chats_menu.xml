@@ -16,6 +16,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_assistant_chats"
+        android:title="Assistant chats"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_import"
         android:title="Import chats"
         app:showAsAction="never" />

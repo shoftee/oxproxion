@@ -131,7 +131,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
-                android:text="Used when oxproxion is the device's assistant app (Android Settings > Apps > Default apps). The assistant continues the chat you last had open. A model or prompt chosen here replaces that chat's while the assistant is open." />
+                android:text="Used when oxproxion is the device's assistant app (Android Settings > Apps > Default apps). Each use starts a new chat, listed under Chats > Assistant chats. It starts with the New Chat Defaults; a model or prompt chosen here replaces them." />
 
             <LinearLayout
                 android:id="@+id/assistantOpensRow"

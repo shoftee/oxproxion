@@ -164,8 +164,8 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
     }
 
     private companion object {
-        const val CHAT_MODEL = "The chat's own model"
-        const val CHAT_PROMPT = "The chat's own prompt"
+        const val CHAT_MODEL = "Last used model"
+        const val CHAT_PROMPT = "New chat default"
     }
 
 }

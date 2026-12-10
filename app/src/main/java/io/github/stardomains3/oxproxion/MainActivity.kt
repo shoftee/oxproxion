@@ -214,10 +214,6 @@ class MainActivity : AppCompatActivity() {
             supportFragmentManager.executePendingTransactions()
         }
 
-        if (intent?.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)) {
-            val vm: ChatViewModel by viewModels()
-            if (AssistantSettings.hasOverrides(this)) AssistantSettings.apply(this, vm)
-        }
         // A restored activity (theme change, rotation, process death) still carries the
         // launch intent; only act on it the first time, or the shared text is sent again.
         if (!restored) {
@@ -310,8 +306,6 @@ class MainActivity : AppCompatActivity() {
         handleSharedTextIntent(intent)
         val isAssistLaunch = intent.action in listOf(Intent.ACTION_ASSIST)
         if (isAssistLaunch) {
-            val assistVm: ChatViewModel by viewModels()
-            if (AssistantSettings.hasOverrides(this)) AssistantSettings.apply(this, assistVm)
             chatFragment()?.startSpeechRecognitionSafely()
         }
     }

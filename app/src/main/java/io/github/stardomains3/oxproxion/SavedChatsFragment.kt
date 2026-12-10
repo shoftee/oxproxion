@@ -38,7 +38,19 @@ class SavedChatsFragment : Fragment() {
     private lateinit var emptyText: TextView
     private var allSessions: List<ChatSession> = emptyList()
     /** The list shows either the active chats or the archive, never both. */
-    private var showingArchived = false
+    /** Which chats the list shows; the main list is [Section.CHATS]. */
+    private enum class Section(val title: String, val emptyText: String) {
+        CHATS("Chats", "No chats yet.\nTap + to start one."),
+        ARCHIVED("Archived", "No archived chats"),
+        ASSISTANT("Assistant chats", "No assistant chats yet.\nChats started by the digital assistant appear here.");
+
+        fun shows(session: ChatSession) = when (this) {
+            CHATS -> !session.assistant && !session.archived
+            ARCHIVED -> !session.assistant && session.archived
+            ASSISTANT -> session.assistant
+        }
+    }
+    private var section = Section.CHATS
     private var query = ""
     private var searchJob: Job? = null
 
@@ -90,9 +102,9 @@ class SavedChatsFragment : Fragment() {
         return inflater.inflate(R.layout.fragment_saved_chats, container, false)
     }
 
-    /** Back leaves the archive for the main list before it leaves the app. */
+    /** Back leaves the archive (or the assistant chats) for the main list before it leaves the app. */
     private val leaveArchiveOnBack = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = setShowingArchived(false)
+        override fun handleOnBackPressed() = showSection(Section.CHATS)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -102,12 +114,14 @@ class SavedChatsFragment : Fragment() {
         val recyclerView = view.findViewById<RecyclerView>(R.id.savedChatsRecyclerView)
         toolbar = view.findViewById(R.id.toolbar)
         emptyText = view.findViewById(R.id.emptyText)
-        showingArchived = savedInstanceState?.getBoolean(STATE_ARCHIVED) ?: false
+        section = savedInstanceState?.getString(STATE_SECTION)
+            ?.let { runCatching { Section.valueOf(it) }.getOrNull() } ?: Section.CHATS
 
-        toolbar.setNavigationOnClickListener { setShowingArchived(false) }
+        toolbar.setNavigationOnClickListener { showSection(Section.CHATS) }
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
-                R.id.action_archived -> setShowingArchived(true)
+                R.id.action_archived -> showSection(Section.ARCHIVED)
+                R.id.action_assistant_chats -> showSection(Section.ASSISTANT)
                 R.id.action_import -> importChats()
                 R.id.action_export -> exportChats()
                 R.id.action_settings -> parentFragmentManager.beginTransaction()
@@ -158,13 +172,13 @@ class SavedChatsFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_ARCHIVED, showingArchived)
+        outState.putString(STATE_SECTION, section.name)
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         // While another screen covers the list, Back belongs to that screen.
-        leaveArchiveOnBack.isEnabled = !hidden && showingArchived
+        leaveArchiveOnBack.isEnabled = !hidden && section != Section.CHATS
         // Relative times ("5 min. ago") go stale while a chat is open.
         if (!hidden) savedChatsAdapter.notifyItemRangeChanged(0, savedChatsAdapter.itemCount)
     }
@@ -175,20 +189,22 @@ class SavedChatsFragment : Fragment() {
         parentFragmentManager.openChat()
     }
 
-    private fun setShowingArchived(archived: Boolean) {
-        showingArchived = archived
+    private fun showSection(section: Section) {
+        this.section = section
         applyMode()
         refreshList()
     }
 
     private fun applyMode() {
-        toolbar.title = if (showingArchived) "Archived" else "Chats"
-        if (showingArchived) toolbar.setNavigationIcon(R.drawable.is_backarrow)
-        else toolbar.navigationIcon = null
-        toolbar.menu.findItem(R.id.action_archived).isVisible = !showingArchived
-        leaveArchiveOnBack.isEnabled = showingArchived && !isHidden
+        val main = section == Section.CHATS
+        toolbar.title = section.title
+        if (main) toolbar.navigationIcon = null
+        else toolbar.setNavigationIcon(R.drawable.is_backarrow)
+        toolbar.menu.findItem(R.id.action_archived).isVisible = main
+        toolbar.menu.findItem(R.id.action_assistant_chats).isVisible = main
+        leaveArchiveOnBack.isEnabled = !main && !isHidden
         view?.findViewById<View>(R.id.newChatFab)?.visibility =
-            if (showingArchived) View.GONE else View.VISIBLE
+            if (main) View.VISIBLE else View.GONE
     }
 
     private fun refreshList() {
@@ -200,13 +216,12 @@ class SavedChatsFragment : Fragment() {
                 val ids = savedChatsViewModel.searchSessions(query).map { it.id }.toSet()
                 allSessions.filter { it.id in ids }
             }
-            val visible = matches.filter { it.archived == showingArchived }
+            val visible = matches.filter { section.shows(it) }
             savedChatsAdapter.submitList(visible)
             emptyText.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
             emptyText.text = when {
                 query.isNotBlank() -> "No chats match \"$query\""
-                showingArchived -> "No archived chats"
-                else -> "No chats yet.\nTap + to start one."
+                else -> section.emptyText
             }
         }
     }
@@ -238,8 +253,11 @@ class SavedChatsFragment : Fragment() {
                 savedChatsViewModel.setPinned(session.id, !session.pinned); true
             }
             menu.add("Rename").setOnMenuItemClickListener { showRenameDialog(session); true }
-            menu.add(if (session.archived) "Unarchive" else "Archive").setOnMenuItemClickListener {
-                savedChatsViewModel.setArchived(session.id, !session.archived); true
+            // Assistant chats have their own list; archiving would not move them.
+            if (!session.assistant) {
+                menu.add(if (session.archived) "Unarchive" else "Archive").setOnMenuItemClickListener {
+                    savedChatsViewModel.setArchived(session.id, !session.archived); true
+                }
             }
             menu.add("Delete").setOnMenuItemClickListener { showDeleteConfirmationDialog(session); true }
         }.show()
@@ -276,6 +294,6 @@ class SavedChatsFragment : Fragment() {
     }
 
     private companion object {
-        const val STATE_ARCHIVED = "showing_archived"
+        const val STATE_SECTION = "section"
     }
 }

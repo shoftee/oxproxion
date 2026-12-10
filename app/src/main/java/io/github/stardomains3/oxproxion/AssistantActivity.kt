@@ -4,10 +4,20 @@ import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.bundleOf
+import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 
 class AssistantActivity : AppCompatActivity() {
 
     private var snapshot: AssistantSettings.Snapshot? = null
+
+    /** Its own chat, apart from the app's open chat (see ChatViewModel.ARG_ASSISTANT_SESSION). */
+    private val vm: ChatViewModel by viewModels(extrasProducer = {
+        MutableCreationExtras(defaultViewModelCreationExtras).apply {
+            set(DEFAULT_ARGS_KEY, bundleOf(ChatViewModel.ARG_ASSISTANT_SESSION to true))
+        }
+    })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,9 +34,8 @@ class AssistantActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_main)
-        val vm: ChatViewModel by viewModels()
-        // Use the assistant's model and prompt while it is open; onDestroy puts the chat's back.
-        if (AssistantSettings.hasOverrides(this)) snapshot = AssistantSettings.apply(this, vm)
+        // The assistant's settings while it is open; onStop puts the app's chat's back.
+        if (savedInstanceState == null) snapshot = AssistantSettings.begin(this, vm)
         loadChatFragment()
     }
 
@@ -45,14 +54,9 @@ class AssistantActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        // Done here, not in onDestroy: by then the view model is cleared and cannot save.
+        snapshot?.let { AssistantSettings.end(this, vm, it) }
+        snapshot = null
         finish()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        snapshot?.let {
-            val vm: ChatViewModel by viewModels()
-            AssistantSettings.restore(this, vm, it)
-        }
     }
 }
