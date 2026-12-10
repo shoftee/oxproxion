@@ -4,216 +4,139 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
-import androidx.core.view.isVisible
+import java.util.UUID
 
+/** Creates or edits a preset. Its rows match Chat Settings, plus a title and a model. */
 class PresetEditFragment : Fragment() {
 
     private lateinit var viewModel: ChatViewModel
     private lateinit var prefs: SharedPreferencesHelper
-    private lateinit var toolbar: MaterialToolbar
-    private lateinit var chatMemoryAutoComplete: MaterialAutoCompleteTextView
-    private var selectedChatMemoryCount: Int = Int.MAX_VALUE
-
+    private lateinit var titleInput: TextInputEditText
 
     private var editingPreset: Preset? = null
-    private lateinit var toolsSwitch: MaterialSwitch
+    private var modelIdentifier: String? = null
+    private var systemMessage: SystemMessage? = null
+    private var chatMemoryCount: Int = Int.MAX_VALUE
 
-    private lateinit var webSearchSwitch: MaterialSwitch
-    private lateinit var titleInput: TextInputEditText
-    private lateinit var modelAutoComplete: MaterialAutoCompleteTextView
-    private lateinit var systemMessageAutoComplete: MaterialAutoCompleteTextView
-    private lateinit var streamingSwitch: MaterialSwitch
-    private lateinit var reasoningSwitch: MaterialSwitch
-    private lateinit var conversationSwitch: MaterialSwitch
-
-    private var selectedModelIdentifier: String? = null
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(R.layout.fragment_preset_edit, container, false)
-    }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
+        inflater.inflate(R.layout.fragment_preset_edit, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
         prefs = SharedPreferencesHelper(requireContext())
-
-        initViews(view)
-        setupToolbar()
-
-        // Load preset for editing if available
-        val currentPreset = arguments?.getString(ARG_PRESET_ID)?.let { id ->
-            PresetRepository(requireContext()).findById(id)
-        }
-        editingPreset = currentPreset
-
-        // Setup AutoComplete dropdowns
-        setupModelAutoComplete()
-        setupSystemMessageAutoComplete()
-        setupChatMemoryAutoComplete()
-
-        // Load data if editing
-        if (editingPreset != null) {
-            populateEditData(editingPreset!!)
-        }
-    }
-
-    private fun initViews(view: View) {
-        toolsSwitch = view.findViewById(R.id.switchTools)
-        toolbar = view.findViewById(R.id.toolbar)
         titleInput = view.findViewById(R.id.editPresetTitle)
-        webSearchSwitch = view.findViewById(R.id.switchWebSearch)
-        modelAutoComplete = view.findViewById(R.id.autoCompleteModel)
-        systemMessageAutoComplete = view.findViewById(R.id.autoCompleteSystemMessage)
-        streamingSwitch = view.findViewById(R.id.switchStreaming)
-        reasoningSwitch = view.findViewById(R.id.switchReasoning)
-        conversationSwitch = view.findViewById(R.id.switchConversation)
-        toolsSwitch.isChecked = false
-        streamingSwitch.isChecked = false // default: off
-        reasoningSwitch.isChecked = true // default: on
-        conversationSwitch.isChecked = false // default: off
-        chatMemoryAutoComplete = view.findViewById(R.id.autoCompleteChatMemory)
 
-    }
+        editingPreset = arguments?.getString(ARG_PRESET_ID)?.let { PresetRepository(requireContext()).findById(it) }
+        val preset = editingPreset
+        if (preset != null) {
+            titleInput.setText(preset.title)
+            modelIdentifier = preset.modelIdentifier
+            systemMessage = preset.systemMessage
+            chatMemoryCount = preset.chatMemoryCount
+            switch(R.id.reasoningSwitch).isChecked = preset.reasoning
+            switch(R.id.webSearchSwitch).isChecked = preset.webSearch
+            switch(R.id.toolsSwitch).isChecked = preset.tools
+            switch(R.id.streamingSwitch).isChecked = preset.streaming
+            switch(R.id.convoModeSwitch).isChecked = preset.conversationMode
+        } else {
+            // New presets start from the defaults for new chats.
+            val defaults = prefs.getDefaultChatSettings()
+            systemMessage = defaults.systemMessage
+            chatMemoryCount = defaults.chatMemoryCount
+            switch(R.id.reasoningSwitch).isChecked = defaults.reasoning
+            switch(R.id.webSearchSwitch).isChecked = defaults.webSearch
+            switch(R.id.toolsSwitch).isChecked = defaults.tools
+            switch(R.id.streamingSwitch).isChecked = defaults.streaming
+            switch(R.id.convoModeSwitch).isChecked = defaults.conversationMode
+        }
 
-    private fun setupToolbar() {
-        toolbar.title = if (editingPreset == null) "New Preset" else "Edit Preset"
+        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.title = if (preset == null) "New Preset" else "Edit Preset"
         toolbar.routeTextAction(R.id.action_save_prompt)
-        toolbar.setNavigationOnClickListener {
-            parentFragmentManager.popBackStack()
+        toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_save_prompt) { save(); true } else false
         }
-        toolbar.setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.action_save_prompt -> {
-                    save() // This calls your existing save() function
-                    true // Return true to indicate the click was handled
-                }
-                else -> false // Return false for any other menu items
+
+        view.findViewById<View>(R.id.modelRow).setOnClickListener { pickModel() }
+        view.findViewById<View>(R.id.systemPromptRow).setOnClickListener { pickSystemPrompt() }
+        view.findViewById<View>(R.id.chatMemoryRow).setOnClickListener { pickChatMemory() }
+
+        bind()
+    }
+
+    private fun bind() {
+        val root = view ?: return
+        val modelId = modelIdentifier
+        root.findViewById<TextView>(R.id.modelValue).text = when {
+            modelId == null -> "Not selected"
+            else -> allModels().find { it.apiIdentifier.equals(modelId, ignoreCase = true) }?.displayName
+                ?: "Missing: $modelId"
+        }
+        root.findViewById<TextView>(R.id.systemPromptValue).text =
+            (systemMessage ?: prefs.getDefaultSystemMessage()).title
+        root.findViewById<TextView>(R.id.chatMemoryValue).text = memoryLabel(chatMemoryCount)
+
+        // Show only what the chosen model can use, as Chat Settings does.
+        val reasoningModel = modelId == null || viewModel.isReasoningModel(modelId)
+        val cloudModel = modelId == null || !viewModel.isLanModel(modelId)
+        root.findViewById<View>(R.id.reasoningRow).show(reasoningModel)
+        root.findViewById<View>(R.id.webSearchRow).show(cloudModel)
+    }
+
+    private fun pickModel() {
+        val models = allModels()
+        val checked = models.indexOfFirst { it.apiIdentifier.equals(modelIdentifier, ignoreCase = true) }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Model")
+            .setSingleChoiceItems(models.map { it.displayName }.toTypedArray(), checked) { dialog, which ->
+                modelIdentifier = models[which].apiIdentifier
+                bind()
+                dialog.dismiss()
             }
-        }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
-    private fun setupModelAutoComplete() {
-        val allModels = getAllModels()
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, allModels.map { it.displayName })
-        modelAutoComplete.setAdapter(adapter)
-
-        // Use TextWatcher for immediate updates (like working EditPresetFragment)
-        modelAutoComplete.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                val selectedModelName = s?.toString()?.trim().orEmpty()
-                if (selectedModelName.isNotEmpty()) {
-                    val allModels = getAllModels()
-                    val selectedModel = allModels.find { it.displayName == selectedModelName }
-                    selectedModel?.let {
-                        selectedModelIdentifier = it.apiIdentifier
-                        updateSwitchVisibility()
-                    }
-                }
+    private fun pickSystemPrompt() {
+        val prompts = allSystemMessages()
+        val current = systemMessage
+        val checked = prompts.indexOfFirst { it.title == current?.title && it.prompt == current.prompt }
+            .takeIf { it >= 0 } ?: prompts.indexOfFirst { it.title == current?.title }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("System prompt")
+            .setSingleChoiceItems(prompts.map { it.title }.toTypedArray(), checked) { dialog, which ->
+                systemMessage = prompts[which]
+                bind()
+                dialog.dismiss()
             }
-        })
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
-    private fun setupSystemMessageAutoComplete() {
-        val allMessages = getAllSystemMessages()
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, allMessages.map { it.title })
-        systemMessageAutoComplete.setAdapter(adapter)
-    }
-
-    private fun setupChatMemoryAutoComplete() {
-        val labels = MEMORY_COUNTS.map(::formatMemoryLabel)
-        chatMemoryAutoComplete.setSimpleItems(labels.toTypedArray())
-        chatMemoryAutoComplete.setText(formatMemoryLabel(selectedChatMemoryCount), false)
-        chatMemoryAutoComplete.setOnItemClickListener { _, _, position, _ ->
-            selectedChatMemoryCount = MEMORY_COUNTS[position]
-        }
-    }
-
-    private fun populateEditData(preset: Preset) {
-        titleInput.setText(preset.title)
-
-        // Set model text
-        val allModels = getAllModels()
-        val modelDisplayName = allModels.find { it.apiIdentifier.equals(preset.modelIdentifier, ignoreCase = true) }?.displayName
-            ?: "Missing: ${preset.modelIdentifier}"
-        modelAutoComplete.setText(modelDisplayName, false)
-        selectedModelIdentifier = preset.modelIdentifier
-
-        // Set system message text
-        val allMessages = getAllSystemMessages()
-        val systemMessageTitle = allMessages.find {
-            it.title == preset.systemMessage.title && it.prompt == preset.systemMessage.prompt
-        }?.title ?: preset.systemMessage.title
-        systemMessageAutoComplete.setText(systemMessageTitle, false)
-        selectedChatMemoryCount = preset.chatMemoryCount
-        chatMemoryAutoComplete.setText(formatMemoryLabel(preset.chatMemoryCount), false)
-
-        // Set toggles
-        toolsSwitch.isChecked = preset.tools
-        webSearchSwitch.isChecked = preset.webSearch
-        streamingSwitch.isChecked = preset.streaming
-        reasoningSwitch.isChecked = preset.reasoning
-        conversationSwitch.isChecked = preset.conversationMode
-
-        // Update reasoning visibility based on selected model
-        updateSwitchVisibility()
-    }
-    private fun updateSwitchVisibility() {
-        val modelId = selectedModelIdentifier ?: return
-
-        // --- Reasoning ---
-        val isReasoning = viewModel.isReasoningModel(modelId)
-        // Reset if hidden
-        if (!isReasoning) {
-            reasoningSwitch.isChecked = false
-        }
-        reasoningSwitch.visibility = if (isReasoning) View.VISIBLE else View.GONE
-
-        // --- Web Search ---
-        val isLan = viewModel.isLanModel(modelId)
-        if (isLan) {
-            webSearchSwitch.isChecked = false
-        }
-        webSearchSwitch.visibility = if (isLan) View.GONE else View.VISIBLE
-
-        // Reset if hidden
-
-    }
-    private fun updateReasoningVisibility() {
-        val modelId = selectedModelIdentifier ?: return
-        val isReasoning = viewModel.isReasoningModel(modelId)
-        reasoningSwitch.visibility = if (isReasoning) View.VISIBLE else View.GONE
-    }
-
-    private fun getAllModels(): List<LlmModel> {
-        val builtIn = viewModel.getBuiltInModels()
-        val custom = prefs.getCustomModels()
-        return (builtIn + custom).distinctBy { it.apiIdentifier.lowercase() }
-            .sortedBy { it.displayName.lowercase() }
-    }
-
-    private fun getAllSystemMessages(): List<SystemMessage> {
-        val default = prefs.getDefaultSystemMessage()
-        val custom = prefs.getCustomSystemMessages()
-        return (listOf(default) + custom).sortedBy { it.title.lowercase() }
-    }
-
-    private fun getSelectedModel(): LlmModel? {
-        val modelName = modelAutoComplete.text.toString().trim()
-        return getAllModels().find { it.displayName == modelName }
-    }
-
-    private fun getSelectedSystemMessage(): SystemMessage? {
-        val messageTitle = systemMessageAutoComplete.text.toString().trim()
-        return getAllSystemMessages().find { it.title == messageTitle }
+    private fun pickChatMemory() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Chat memory")
+            .setSingleChoiceItems(
+                MEMORY_COUNTS.map(::memoryLabel).toTypedArray(),
+                MEMORY_COUNTS.indexOf(chatMemoryCount)
+            ) { dialog, which ->
+                chatMemoryCount = MEMORY_COUNTS[which]
+                bind()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun save() {
@@ -222,57 +145,57 @@ class PresetEditFragment : Fragment() {
             titleInput.error = "Title is required"
             return
         }
-
-        val model = getSelectedModel()
-        if (model == null) {
-            // Show error but don't block - allow saving with missing model (shows as "Missing: ...")
-            val modelName = modelAutoComplete.text.toString().trim()
-            if (modelName.isEmpty()) {
-                // Still empty, show error
-                return
-            }
+        val modelId = modelIdentifier
+        if (modelId == null) {
+            Toast.makeText(requireContext(), "Choose a model", Toast.LENGTH_SHORT).show()
+            return
         }
+        val root = requireView()
+        // Hidden rows do not apply to the chosen model, so they are saved as off.
+        fun checked(rowId: Int, switchId: Int) =
+            root.findViewById<View>(rowId).visibility == View.VISIBLE && switch(switchId).isChecked
 
-        val sysMsg = getSelectedSystemMessage() ?: prefs.getDefaultSystemMessage()
-
-        val streaming = streamingSwitch.isChecked
-        val reasoning = if (reasoningSwitch.isVisible) reasoningSwitch.isChecked else false
-        val conversationMode = conversationSwitch.isChecked
-        val tools = toolsSwitch.isChecked
-        val webSearch = webSearchSwitch.isChecked
         val preset = Preset(
-            id = editingPreset?.id ?: java.util.UUID.randomUUID().toString(),
+            id = editingPreset?.id ?: UUID.randomUUID().toString(),
             title = title,
-            modelIdentifier = model?.apiIdentifier ?: "unknown-model",
-            systemMessage = sysMsg,
-            streaming = streaming,
-            reasoning = reasoning,
-            conversationMode = conversationMode,
-            tools = tools,
-            webSearch = webSearch,
-            chatMemoryCount = selectedChatMemoryCount   // NEW
+            modelIdentifier = modelId,
+            systemMessage = systemMessage ?: prefs.getDefaultSystemMessage(),
+            streaming = switch(R.id.streamingSwitch).isChecked,
+            reasoning = checked(R.id.reasoningRow, R.id.reasoningSwitch),
+            conversationMode = switch(R.id.convoModeSwitch).isChecked,
+            tools = switch(R.id.toolsSwitch).isChecked,
+            webSearch = checked(R.id.webSearchRow, R.id.webSearchSwitch),
+            chatMemoryCount = chatMemoryCount
         )
-
-        val repo = PresetRepository(requireContext())
-        repo.upsert(preset)
-
-        android.widget.Toast.makeText(requireContext(),
+        PresetRepository(requireContext()).upsert(preset)
+        Toast.makeText(
+            requireContext(),
             if (editingPreset == null) "Preset created" else "Preset saved",
-            android.widget.Toast.LENGTH_SHORT).show()
+            Toast.LENGTH_SHORT
+        ).show()
         parentFragmentManager.popBackStack()
     }
-    private fun formatMemoryLabel(count: Int): String =
-        if (count == Int.MAX_VALUE) "All messages" else "Last $count messages"
+
+    private fun allModels(): List<LlmModel> =
+        (viewModel.getBuiltInModels() + prefs.getCustomModels())
+            .distinctBy { it.apiIdentifier.lowercase() }
+            .sortedBy { it.displayName.lowercase() }
+
+    private fun allSystemMessages(): List<SystemMessage> =
+        (listOf(prefs.getDefaultSystemMessage()) + prefs.getCustomSystemMessages())
+            .sortedBy { it.title.lowercase() }
+
+    private fun memoryLabel(count: Int) = if (count == Int.MAX_VALUE) "All messages" else "Last $count messages"
+
+    private fun switch(id: Int) = requireView().findViewById<MaterialSwitch>(id)
+    private fun View.show(visible: Boolean) { visibility = if (visible) View.VISIBLE else View.GONE }
 
     companion object {
         private const val ARG_PRESET_ID = "preset_id"
         private val MEMORY_COUNTS = listOf(2, 4, 6, 8, 10, 12, 16, 20, Int.MAX_VALUE)
-        fun newInstance(preset: Preset?): PresetEditFragment {
-            return PresetEditFragment().apply {
-                arguments = Bundle().apply {
-                    putString(ARG_PRESET_ID, preset?.id)
-                }
-            }
+
+        fun newInstance(preset: Preset?): PresetEditFragment = PresetEditFragment().apply {
+            arguments = Bundle().apply { putString(ARG_PRESET_ID, preset?.id) }
         }
     }
 }

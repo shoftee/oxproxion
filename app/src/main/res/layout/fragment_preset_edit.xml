@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Preset editor: a title, then the same rows as Chat Settings (fragment_chat_settings.xml). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -6,6 +7,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="?attr/colorSurface"
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings"
     tools:context=".PresetEditFragment">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -15,23 +17,25 @@
         app:title="Preset" />
 
     <ScrollView
-        android:id="@+id/presetEditScrollView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
                 android:hint="Title">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -41,89 +45,178 @@
                     android:inputType="textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:hint="Model">
+            <LinearLayout
+                android:id="@+id/modelRow"
+                style="@style/Settings.Row">
 
-                <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/autoCompleteModel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="none" />
-            </com.google.android.material.textfield.TextInputLayout>
+                <LinearLayout style="@style/Settings.Texts">
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:hint="System Prompt">
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Model" />
 
-                <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/autoCompleteSystemMessage"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="none" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:id="@+id/modelValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:hint="Chat Memory">
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Prompt" />
 
-                <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/autoCompleteChatMemory"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="none" />
-            </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout
+                android:id="@+id/systemPromptRow"
+                style="@style/Settings.Row">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchStreaming"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:text="Streaming"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                <LinearLayout style="@style/Settings.Texts">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchReasoning"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:text="Reasoning"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="System Prompt" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchConversation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:text="Conversation Mode"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                    <TextView
+                        android:id="@+id/systemPromptValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchWebSearch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:text="Web Search"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Behavior" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchTools"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:text="Tools"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <LinearLayout
+                android:id="@+id/reasoningRow"
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Reasoning" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Let the model think before it answers" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/reasoningSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/webSearchRow"
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Web Search" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Give the model web results (OpenRouter models)" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/webSearchSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/toolsRow"
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Tools" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Let the model call the tools you have enabled" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/toolsSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/streamingRow"
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Streaming Responses" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Show the reply as it is written" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/streamingSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/convoModeRow"
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Conversation Mode" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Reads replies aloud and sends automatically after each voice transcription" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/convoModeSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="false" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Context" />
+
+            <LinearLayout
+                android:id="@+id/chatMemoryRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Chat Memory" />
+
+                    <TextView
+                        android:id="@+id/chatMemoryValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-
     </ScrollView>
-
 </LinearLayout>
