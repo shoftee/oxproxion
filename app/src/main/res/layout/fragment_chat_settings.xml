@@ -53,22 +53,6 @@
                         style="@style/Settings.Summary"
                         android:text="" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/manageSystemPromptsRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Manage System Prompts" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Add, edit or delete prompts" />
-                </LinearLayout>
 
                 <ImageView
                     style="@style/Settings.Chevron" />

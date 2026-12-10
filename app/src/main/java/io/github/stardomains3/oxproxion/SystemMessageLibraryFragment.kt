@@ -2,17 +2,15 @@ package io.github.stardomains3.oxproxion
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.PopupWindow
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
-import androidx.core.graphics.drawable.toDrawable
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -26,7 +24,13 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.util.Collections
 
+/**
+ * The saved system prompts. Tapping one makes it the prompt of the open chat, or of new chats
+ * when opened with [forDefaults]; the row menu edits or deletes it.
+ */
 class SystemMessageLibraryFragment : Fragment() {
+
+    private val editingDefaults get() = arguments?.getBoolean(ARG_DEFAULTS) == true
 
     private lateinit var systemMessageAdapter: SystemMessageAdapter
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
@@ -53,15 +57,14 @@ class SystemMessageLibraryFragment : Fragment() {
                         requireContext().contentResolver.openOutputStream(uri)?.use { outputStream ->
                             outputStream.write(json.toByteArray())
                         }
-                        Toast.makeText(requireContext(), "System Messages exported successfully", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "System prompts exported", Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        Toast.makeText(requireContext(), "Error exporting System Messages", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "Could not export system prompts", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
         }
     }
-
 
     private val importSystemMessagesLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -90,7 +93,7 @@ class SystemMessageLibraryFragment : Fragment() {
                             }
                             sharedPreferencesHelper.saveCustomSystemMessages(currentMessages)
                             loadSystemMessages()
-                            Toast.makeText(requireContext(), "System Messages imported successfully", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), "System prompts imported", Toast.LENGTH_SHORT).show()
                         } else {
                             throw Exception("Failed to read file content.")
                         }
@@ -105,7 +108,6 @@ class SystemMessageLibraryFragment : Fragment() {
             }
         }
     }
-
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -126,7 +128,7 @@ class SystemMessageLibraryFragment : Fragment() {
         val searchItem = toolbar.menu.findItem(R.id.action_search)
         if (searchItem != null) {
             searchView = searchItem.actionView as SearchView
-            searchView.queryHint = "Search system messages..."
+            searchView.queryHint = "Search prompts"
             searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(query: String?): Boolean {
                     return true
@@ -165,16 +167,15 @@ class SystemMessageLibraryFragment : Fragment() {
         }
     }
 
-
     private fun exportSystemMessages() {
         if (sharedPreferencesHelper.getCustomSystemMessages().isEmpty()) {
-            Toast.makeText(requireContext(), "No system messages to export.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "No saved system prompts to export", Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
-            putExtra(Intent.EXTRA_TITLE, "system_messages.json")
+            putExtra(Intent.EXTRA_TITLE, "system_prompts.json")
         }
         exportSystemMessagesLauncher.launch(intent)
     }
@@ -188,22 +189,17 @@ class SystemMessageLibraryFragment : Fragment() {
     }
 
     private fun setupRecyclerView(view: View) {
-        val selectedMessage = sharedPreferencesHelper.getSelectedSystemMessage()
+        val selectedMessage = currentSelection()
         val recyclerView = view.findViewById<RecyclerView>(R.id.system_message_recycler_view)
         systemMessageAdapter = SystemMessageAdapter(systemMessages, selectedMessage,
             onItemClick = { systemMessage ->
-                sharedPreferencesHelper.saveSelectedSystemMessage(systemMessage)
+                saveSelection(systemMessage)
                 view.postDelayed({
                     parentFragmentManager.popBackStack()
                 }, 200)
             },
             onMenuClick = { anchorView, systemMessage ->
                 showPopupMenu(anchorView, systemMessage)
-            },
-            onExpandToggle = { position ->
-                recyclerView.post {
-                    recyclerView.smoothScrollToPosition(position)
-                }
             }
         )
 
@@ -268,119 +264,33 @@ class SystemMessageLibraryFragment : Fragment() {
     }
 
     private fun showPopupMenu(anchorView: View, systemMessage: SystemMessage) {
-        val inflater = LayoutInflater.from(anchorView.context)
-        val menuView = inflater.inflate(R.layout.menu_popup_layout, null)
-
-        val popupWindow = PopupWindow(
-            menuView,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            true
-        )
-
-        // Setup background - Important for dismissing when touching outside
-        popupWindow.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-        popupWindow.isOutsideTouchable = true
-        val rootView = requireActivity().window.decorView.findViewById<ViewGroup>(android.R.id.content)
-        val dimView = View(requireContext()).apply {
-            setBackgroundColor(Color.argb(204, 0, 0, 0)) // 150 = ~60% opacity
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        rootView.addView(dimView)
-        // Remove dim when popup is dismissed
-        popupWindow.setOnDismissListener {
-            rootView.removeView(dimView)
-        }
-        val editItem = menuView.findViewById<TextView>(R.id.menu_edit)
-        val deleteItem = menuView.findViewById<TextView>(R.id.menu_delete)
-
-        // Enable edit option for default messages, disable delete
-        if (systemMessage.isDefault) {
-            deleteItem.visibility = View.GONE
-        }
-
-        editItem.setOnClickListener {
-            popupWindow.dismiss()
-            navigateToEditScreen(systemMessage)
-        }
-
-        deleteItem.setOnClickListener {
-            popupWindow.dismiss()
-            if (systemMessage.isDefault) {
-                Toast.makeText(context, "Default system message cannot be deleted", Toast.LENGTH_SHORT).show()
-            } else {
-                showDeleteConfirmationDialog(systemMessage)
-            }
-        }
-
-        // --- SMART POSITIONING LOGIC ---
-
-        // Measure the popup content to get its height
-        menuView.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        val popupHeight = menuView.measuredHeight
-
-        // Get the location of the anchor view on screen
-        val location = IntArray(2)
-        anchorView.getLocationOnScreen(location)
-        val anchorY = location[1]
-        val anchorHeight = anchorView.height
-
-        // Get screen height using WindowMetrics (replaces deprecated DisplayMetrics)
-        val windowMetrics = (context as Activity).windowManager.currentWindowMetrics
-        val screenHeight = windowMetrics.bounds.height()
-
-        // Calculate available space below and above the anchor
-        val spaceBelow = screenHeight - anchorY - anchorHeight
-        val spaceAbove = anchorY
-
-        // Decide whether to show above or below based on available space
-        val showAbove = spaceBelow < popupHeight && spaceAbove >= popupHeight
-
-        // Show the popup in the correct position
-        if (showAbove) {
-            // Show above the anchor view
-            popupWindow.showAsDropDown(anchorView, 0, -anchorHeight - popupHeight)
-        } else {
-            // Show below the anchor view (default behavior)
-            popupWindow.showAsDropDown(anchorView)
-        }
-    }
-
-
-    /*private fun showPopupMenu(view: View, systemMessage: SystemMessage) {
-        val popup = PopupMenu(context, view)
-        popup.menuInflater.inflate(R.menu.model_item_menu, popup.menu)
-
-        // Enable edit option for default messages, disable delete
-        if (systemMessage.isDefault) {
-            popup.menu.findItem(R.id.delete_model).isVisible = false
-        }
-
+        val popup = PopupMenu(requireContext(), anchorView)
+        popup.menu.add(0, MENU_EDIT, 0, "Edit")
+        if (!systemMessage.isDefault) popup.menu.add(0, MENU_DELETE, 1, "Delete")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.edit_model -> {
-                    navigateToEditScreen(systemMessage)
-                    true
-                }
-                R.id.delete_model -> {
-                    if (systemMessage.isDefault) {
-                        Toast.makeText(context, "Default system message cannot be deleted", Toast.LENGTH_SHORT).show()
-                    } else {
-                        showDeleteConfirmationDialog(systemMessage)
-                    }
-                    true
-                }
-                else -> false
+                MENU_EDIT -> navigateToEditScreen(systemMessage)
+                MENU_DELETE -> showDeleteConfirmationDialog(systemMessage)
             }
+            true
         }
         popup.show()
-    }*/
+    }
+
+    /** The prompt this screen picks for: the open chat's, or the new-chat default. */
+    private fun currentSelection(): SystemMessage =
+        if (editingDefaults) sharedPreferencesHelper.getDefaultChatSettings().systemMessage
+        else sharedPreferencesHelper.getSelectedSystemMessage()
+
+    private fun saveSelection(message: SystemMessage) {
+        if (editingDefaults) {
+            sharedPreferencesHelper.saveDefaultChatSettings(
+                sharedPreferencesHelper.getDefaultChatSettings().copy(systemMessage = message)
+            )
+        } else {
+            sharedPreferencesHelper.saveSelectedSystemMessage(message)
+        }
+    }
 
     private fun navigateToEditScreen(systemMessage: SystemMessage) {
         val fragment = AddEditSystemMessageFragment().apply {
@@ -398,7 +308,7 @@ class SystemMessageLibraryFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (::systemMessageAdapter.isInitialized) {
-            systemMessageAdapter.selectedMessage = sharedPreferencesHelper.getSelectedSystemMessage()
+            systemMessageAdapter.selectedMessage = currentSelection()
             loadSystemMessages()
         }
     }
@@ -407,10 +317,6 @@ class SystemMessageLibraryFragment : Fragment() {
         allSystemMessages.clear()  // NEW: Clear the full list too
         val defaultMessage = sharedPreferencesHelper.getDefaultSystemMessage()
         val customMessages = sharedPreferencesHelper.getCustomSystemMessages()
-
-        // Reset expand states (compact by default)
-        defaultMessage.isExpanded = false
-        customMessages.forEach { it.isExpanded = false }
 
         systemMessages.add(defaultMessage)
         systemMessages.addAll(customMessages)
@@ -426,7 +332,6 @@ class SystemMessageLibraryFragment : Fragment() {
         }
     }
 
-
     private fun filterSystemMessages(query: String) {
         if (allSystemMessages.isNotEmpty()) {
             // Use the full list for filtering
@@ -440,19 +345,16 @@ class SystemMessageLibraryFragment : Fragment() {
             }
             systemMessages.clear()
             systemMessages.addAll(filteredMessages)
-            // Collapse all filtered items
-            systemMessages.forEach { it.isExpanded = false }
         }
         systemMessageAdapter.notifyDataSetChanged()
+        view?.findViewById<View>(R.id.emptyText)?.visibility =
+            if (systemMessages.isEmpty()) View.VISIBLE else View.GONE
     }
-
-
-
 
     private fun showDeleteConfirmationDialog(systemMessage: SystemMessage) {
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Delete System Message")
-            .setMessage("Are you sure you want to delete this system message?")
+            .setTitle("Delete prompt?")
+            .setMessage("\"${systemMessage.title}\" will be deleted.")
             .setPositiveButton("Delete") { _, _ ->
                 deleteSystemMessage(systemMessage)
             }
@@ -474,11 +376,11 @@ class SystemMessageLibraryFragment : Fragment() {
             customMessages.removeAt(indexToRemove)
             sharedPreferencesHelper.saveCustomSystemMessages(customMessages)
 
-            // Also check if the currently selected message is the one being deleted
-            val currentSelected = sharedPreferencesHelper.getSelectedSystemMessage()
+            // If the deleted prompt was in use here, fall back to the default prompt.
+            val currentSelected = currentSelection()
             if (currentSelected.title == systemMessage.title && currentSelected.prompt == systemMessage.prompt) {
                 val defaultMessage = sharedPreferencesHelper.getDefaultSystemMessage()
-                sharedPreferencesHelper.saveSelectedSystemMessage(defaultMessage)
+                saveSelection(defaultMessage)
                 systemMessageAdapter.selectedMessage = defaultMessage
             }
 
@@ -486,18 +388,13 @@ class SystemMessageLibraryFragment : Fragment() {
             loadSystemMessages()
         }
     }
-    private fun deleteSystemMessageBUGGYOLD(systemMessage: SystemMessage) {
-        val customMessages = sharedPreferencesHelper.getCustomSystemMessages().toMutableList()
-        if (customMessages.remove(systemMessage)) {
-            sharedPreferencesHelper.saveCustomSystemMessages(customMessages)
-            if (sharedPreferencesHelper.getSelectedSystemMessage() == systemMessage) {
-                // Use the saved default message instead of creating a new instance
-                val defaultMessage = sharedPreferencesHelper.getDefaultSystemMessage()
-                sharedPreferencesHelper.saveSelectedSystemMessage(defaultMessage)
-                systemMessageAdapter.selectedMessage = defaultMessage
-            }
-            loadSystemMessages()
-        }
-    }
 
+    companion object {
+        private const val ARG_DEFAULTS = "defaults"
+        private const val MENU_EDIT = 1
+        private const val MENU_DELETE = 2
+
+        /** Picks the system prompt for new chats instead of the open chat. */
+        fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = bundleOf(ARG_DEFAULTS to true) }
+    }
 }

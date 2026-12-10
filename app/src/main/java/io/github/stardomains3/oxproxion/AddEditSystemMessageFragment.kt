@@ -9,7 +9,6 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import kotlin.text.set
 
 class AddEditSystemMessageFragment : Fragment() {
 
@@ -46,14 +45,19 @@ class AddEditSystemMessageFragment : Fragment() {
         val originalPrompt = arguments?.getString(ARG_PROMPT)
 
         if (originalTitle != null) {
-            toolbar.title = "Edit System Message"
+            toolbar.title = "Edit System Prompt"
             titleEditText.setText(originalTitle)
             promptEditText.setText(originalPrompt)
         } else {
-            toolbar.title = "Add System Message"
+            toolbar.title = "New System Prompt"
         }
 
         val isDefaultMessage = arguments?.getBoolean(ARG_IS_DEFAULT, false) ?: false
+
+        // Save is a text button (action layout), which does not go through the menu click listener.
+        toolbar.menu.findItem(R.id.action_save_system_message).actionView?.setOnClickListener {
+            toolbar.menu.performIdentifierAction(R.id.action_save_system_message, 0)
+        }
 
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
@@ -114,13 +118,21 @@ class AddEditSystemMessageFragment : Fragment() {
         }
 
         if (hasDuplicate) {
-            Snackbar.make(requireView(), "A message with this title already exists", Snackbar.LENGTH_LONG)
+            Snackbar.make(requireView(), "A prompt with this title already exists", Snackbar.LENGTH_LONG)
                 .setAction("OK") { }
                 .show()
             return
         }
 
         val newSystemMessage = SystemMessage(newTitle, newPrompt.trim(), isDefault = isDefaultMessage)
+
+        originalTitle?.let { edited ->
+            val defaults = sharedPreferencesHelper.getDefaultChatSettings()
+            val used = defaults.systemMessage
+            if (if (isDefaultMessage) used.isDefault else used.title.equals(edited, ignoreCase = true)) {
+                sharedPreferencesHelper.saveDefaultChatSettings(defaults.copy(systemMessage = newSystemMessage))
+            }
+        }
 
 
         if (isDefaultMessage) {

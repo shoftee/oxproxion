@@ -107,4 +107,10 @@
         <item name="navigationIconTint">?attr/colorOnSurfaceVariant</item>
         <item name="navigationContentDescription">@string/cd_back</item>
     </style>
+
+    <!-- Full-screen editor: close instead of back; Save is @layout/toolbar_save_button. -->
+    <style name="Settings.Toolbar.Editor">
+        <item name="navigationIcon">@drawable/ic_close</item>
+        <item name="navigationContentDescription">Close</item>
+    </style>
 </resources>

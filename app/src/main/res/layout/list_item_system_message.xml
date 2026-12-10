@@ -1,88 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One system prompt: title, start of the prompt, check mark on the one in use, overflow menu. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="8dp"
-    android:background="?attr/selectableItemBackground">
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Settings.Row"
+    android:minHeight="72dp"
+    android:paddingEnd="4dp">
 
-    <androidx.cardview.widget.CardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="?attr/colorSurfaceVariant"
-        app:cardCornerRadius="8dp"
-        app:cardElevation="4dp">
+    <LinearLayout style="@style/Settings.Texts">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+        <TextView
+            android:id="@+id/system_message_title"
+            style="@style/Settings.Title"
+            android:ellipsize="end"
+            android:maxLines="1"
+            tools:text="Prompt title" />
 
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+        <TextView
+            android:id="@+id/system_message_prompt"
+            style="@style/Settings.Summary"
+            android:ellipsize="end"
+            android:maxLines="2"
+            tools:text="You are a helpful assistant." />
+    </LinearLayout>
 
-                <TextView
-                    android:id="@+id/system_message_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/expand_icon"
-                    android:text="Title"
+    <ImageView
+        android:id="@+id/iconSelected"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="16dp"
+        android:contentDescription="In use"
+        android:src="@drawable/ic_check"
+        android:visibility="gone"
+        app:tint="?attr/colorControlActivated" />
 
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackgroundBorderless" />
-
-                <ImageView
-                    android:id="@+id/expand_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_centerVertical="true"
-                    android:layout_toStartOf="@+id/menu_button"
-                    android:layout_marginEnd="8dp"
-                    android:src="@drawable/ic_arrow_downward"
-                    android:rotation="0"
-                    android:padding="8dp"
-                    android:background="@drawable/br_circle"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Expand/collapse"
-
-                    app:tint="?android:attr/textColorSecondary" />
-
-                <ImageView
-                    android:id="@+id/menu_button"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:src="@drawable/ic_editnote"
-                    android:padding="8dp"
-                    android:background="@drawable/br_circle"
-                    android:foreground="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Edit"
-
-                    app:tint="?android:attr/textColorSecondary" />
-            </RelativeLayout>
-
-            <TextView
-                android:id="@+id/system_message_prompt"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="System Message"
-
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp"
-                android:visibility="gone" />
-
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
+    <ImageView
+        android:id="@+id/menu_button"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Prompt options"
+        android:padding="12dp"
+        android:src="@drawable/ic_more_vert"
+        app:tint="@color/icon_secondary" />
 </LinearLayout>

@@ -56,9 +56,10 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
         view.findViewById<View>(R.id.defaultsNote).visibility = if (editingDefaults) View.VISIBLE else View.GONE
 
-        view.findViewById<View>(R.id.systemPromptRow).setOnClickListener { pickSystemPrompt() }
+        view.findViewById<View>(R.id.systemPromptRow).setOnClickListener {
+            open(if (editingDefaults) SystemMessageLibraryFragment.forDefaults() else SystemMessageLibraryFragment())
+        }
         view.findViewById<View>(R.id.chatMemoryRow).setOnClickListener { pickChatMemory() }
-        view.findViewById<View>(R.id.manageSystemPromptsRow).setOnClickListener { open(SystemMessageLibraryFragment()) }
         view.findViewById<View>(R.id.presetRow).setOnClickListener { open(PresetsListFragment()) }
         view.findViewById<View>(R.id.advancedReasoningRow).setOnClickListener { open(AdvancedReasoningFragment()) }
         view.findViewById<View>(R.id.manageToolsRow).setOnClickListener { open(ToolsFragment()) }
@@ -138,23 +139,7 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         root.findViewById<View>(R.id.webSearchRow).show(cloudModel)
         root.findViewById<View>(R.id.webSearchEngineRow).show(cloudModel)
         root.findViewById<View>(R.id.manageToolsRow).show(!editingDefaults)
-        root.findViewById<View>(R.id.manageSystemPromptsRow).show(!editingDefaults)
         root.findViewById<View>(R.id.presetRow).show(!editingDefaults)
-    }
-
-    private fun pickSystemPrompt() {
-        val all = listOf(prefs.getDefaultSystemMessage()) + prefs.getCustomSystemMessages()
-        val current = all.indexOfFirst {
-            it.title == settings.systemMessage.title && it.prompt == settings.systemMessage.prompt
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("System prompt")
-            .setSingleChoiceItems(all.map { it.title }.toTypedArray(), current) { dialog, which ->
-                update { copy(systemMessage = all[which]) }
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     private fun pickChatMemory() {
