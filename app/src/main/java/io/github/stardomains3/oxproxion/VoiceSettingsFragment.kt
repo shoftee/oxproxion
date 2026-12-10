@@ -129,7 +129,6 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         val provider = prefs.getVoiceInputProvider()
         val models = sttModels(prefs, provider)
         val current = prefs.getVoiceInputModel()
-        val labels = models.map { it.displayName } + "Enter a model ID…"
         val note = when {
             models.isNotEmpty() -> null
             provider == "cloud" -> "No transcription models in the OpenRouter list yet."
@@ -138,19 +137,19 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Speech-to-text model")
-            .apply { if (note != null) setMessage(note) }
             .apply {
-                // A dialog shows either a message or a list; with no models, offer the ID entry.
-                if (note == null) {
-                    setSingleChoiceItems(labels.toTypedArray(), models.indexOfFirst { it.apiIdentifier == current }) { dialog, which ->
-                        dialog.dismiss()
-                        if (which < models.size) onPick(models[which].apiIdentifier)
-                        else enterSttModelId(current, onPick)
-                    }
-                } else {
-                    setPositiveButton("Enter a model ID") { _, _ -> enterSttModelId(current, onPick) }
+                // A dialog shows either a message or a list.
+                if (note != null) setMessage(note)
+                else setSingleChoiceItems(
+                    models.map { it.displayName }.toTypedArray(),
+                    models.indexOfFirst { it.apiIdentifier == current }
+                ) { dialog, which ->
+                    dialog.dismiss()
+                    onPick(models[which].apiIdentifier)
                 }
             }
+            // For a model the list does not have.
+            .setNeutralButton("Enter ID") { _, _ -> enterSttModelId(current, onPick) }
             .setNegativeButton("Cancel", null)
             .show()
     }

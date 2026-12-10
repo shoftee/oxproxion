@@ -1039,15 +1039,14 @@ class ChatViewModel(
         }
     }
     suspend fun transcribeAudioForInput(audioBytes: ByteArray, audioFormat: String, fileName: String): String? {
-        val modelId = sharedPreferencesHelper.getVoiceInputModel()
-        if (modelId.isBlank()) {
-            _toastUiEvent.postValue(Event("Voice input model not set"))
-            return null
-        }
-
         val provider = sharedPreferencesHelper.getVoiceInputProvider()
         if (provider == "off") {
             _toastUiEvent.postValue(Event("Voice input is disabled"))
+            return null
+        }
+        val modelId = sharedPreferencesHelper.getVoiceInputModel(provider)
+        if (modelId.isBlank()) {
+            _toastUiEvent.postValue(Event("Voice input model not set"))
             return null
         }
 

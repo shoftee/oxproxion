@@ -50,7 +50,8 @@ class SharedPreferencesHelper(context: Context) {
         const val NOTI_ACTION_DISMISS = "dismiss"
         // In companion object:
 
-        private const val KEY_VOICE_INPUT_MODEL = "voice_input_model"
+        private const val KEY_VOICE_INPUT_MODEL = "voice_input_model"   // before per-provider models
+        private const val KEY_VOICE_INPUT_MODEL_PREFIX = "voice_input_model_"   // + "lan" / "cloud"
         private const val KEY_VOICE_INPUT_PROVIDER = "voice_input_provider" // "lan", "cloud", "off"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_MODEL_LIST_SCHEMA_VERSION = "model_list_schema_version"
@@ -391,8 +392,29 @@ class SharedPreferencesHelper(context: Context) {
             effort
         )
     }
-    fun getVoiceInputModel(): String = mainPrefs.getString(KEY_VOICE_INPUT_MODEL, "") ?: ""
-    fun setVoiceInputModel(model: String) = mainPrefs.edit { putString(KEY_VOICE_INPUT_MODEL, model) }
+    /**
+     * The speech-to-text model of [provider] ("lan" or "cloud"; "" for "off"). Each provider
+     * keeps its own, since a LAN server's model IDs mean nothing to OpenRouter and back.
+     */
+    fun getVoiceInputModel(provider: String = getVoiceInputProvider()): String {
+        migrateVoiceInputModel()
+        if (provider == "off") return ""
+        return mainPrefs.getString(KEY_VOICE_INPUT_MODEL_PREFIX + provider, "") ?: ""
+    }
+    fun setVoiceInputModel(model: String, provider: String = getVoiceInputProvider()) {
+        migrateVoiceInputModel()
+        if (provider != "off") mainPrefs.edit { putString(KEY_VOICE_INPUT_MODEL_PREFIX + provider, model) }
+    }
+
+    /** The single model setting of older versions belonged to whichever provider was chosen. */
+    private fun migrateVoiceInputModel() {
+        val old = mainPrefs.getString(KEY_VOICE_INPUT_MODEL, null) ?: return
+        val provider = getVoiceInputProvider().takeIf { it != "off" } ?: "lan"
+        mainPrefs.edit {
+            if (old.isNotBlank()) putString(KEY_VOICE_INPUT_MODEL_PREFIX + provider, old)
+            remove(KEY_VOICE_INPUT_MODEL)
+        }
+    }
 
     fun getVoiceInputProvider(): String = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") ?: "lan"
     fun setVoiceInputProvider(provider: String) = mainPrefs.edit { putString(KEY_VOICE_INPUT_PROVIDER, provider) }
