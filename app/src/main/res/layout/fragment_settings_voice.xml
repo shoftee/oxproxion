@@ -11,11 +11,12 @@
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         style="@style/Settings.Toolbar"
-        app:title="Voice Input (STT)" />
+        app:title="Voice" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingBottom="16dp">
 
@@ -31,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="8dp"
-                android:hint="STT Model ID"
+                android:hint="Speech-to-text model ID"
                 app:placeholderText="e.g., Qwen3-ASR-1.7B-8bit">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -44,7 +45,7 @@
 
             <TextView
                 style="@style/Settings.Header"
-                android:text="Provider" />
+                android:text="Speech-to-text provider" />
 
 
             <com.google.android.material.button.MaterialButtonToggleGroup
@@ -119,6 +120,68 @@
                     android:id="@+id/pushToTalkSwitch"
                     style="@style/Settings.Trailing"
                     android:checked="false" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Digital Assistant" />
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:text="Used when oxproxion is the device's assistant app (Android Settings > Apps > Default apps). The assistant continues the chat you last had open. A model or prompt chosen here replaces that chat's while the assistant is open." />
+
+            <LinearLayout
+                android:id="@+id/assistantOpensRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Assistant Opens" />
+
+                    <TextView
+                        android:id="@+id/assistantOpensValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/assistantModelRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Assistant Model" />
+
+                    <TextView
+                        android:id="@+id/assistantModelValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/assistantPromptRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Assistant System Prompt" />
+
+                    <TextView
+                        android:id="@+id/assistantPromptValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

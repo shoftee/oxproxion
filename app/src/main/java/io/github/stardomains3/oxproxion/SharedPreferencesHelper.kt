@@ -9,6 +9,10 @@ import android.util.Base64
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -108,8 +112,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_CUSTOM_PROMPTS = "custom_prompts"
         private const val KEY_SCROLL_PROGRESS_ENABLED = "scroll_progress_enabled"
         private const val KEY_FONT_SIZE = "font_size"
-        private const val KEY_CLEAR_CHAT_DEFAULT = "clear_chat_default"
-        private const val KEY_CLEAR_CHAT_DEFAULT2 = "clear_chat_default2"
         const val LAN_PROVIDER_KEY = "lan_provider"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_LAST_AI_RESPONSE_CHANNEL = "last_ai_response_channel_"
@@ -121,7 +123,12 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_WEB_SEARCH_ENABLED = "web_search_enabled"
         const val LAN_PROVIDER_LM_STUDIO = "lm_studio"
         private const val KEY_LAN_ENDPOINT = "lan_endpoint"
-        private const val KEY_PRESETS = "user_presets"
+        private const val KEY_PRESETS = "user_presets"   // removed feature; read once by migrateAssistantPresets
+        private const val KEY_ASSISTANT_MODE = "assistant_mode"
+        private const val KEY_ASSISTANT_MODEL = "assistant_model"
+        private const val KEY_ASSISTANT_SYSTEM_MESSAGE = "assistant_system_message"
+        const val ASSISTANT_CHAT = "chat"
+        const val ASSISTANT_TRANSCRIPTION = "transcription"
         private const val KEY_SELECTED_FONT = "selected_font"
         private const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
         private const val KEY_CONVERSATION_MODE_ENABLED = "conversation_mode_enabled"
@@ -139,7 +146,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_OPEN_ROUTER_MODELS = "open_router_models"
         private const val KEY_NOTI_ENABLED = "noti_enabled"
         private const val KEY_EXT_ENABLED = "ext_enabled"
-        private const val KEY_EXT_ENABLED2 = "ext_enabled2"
         const val REQ_API_KEY_CHANGED = "api_key_changed"
         const val REQ_OAUTH_RESULT = "oauth_result"
         // in the REQ_OAUTH_RESULT bundle: "key" = String? (null/absent = failed/cancelled)
@@ -777,14 +783,6 @@ class SharedPreferencesHelper(context: Context) {
             putBoolean(KEY_EXT_ENABLED, isEnabled)
         }
     }
-    fun saveExtPreference2(isEnabled: Boolean) {
-        mainPrefs.edit {
-            putBoolean(KEY_EXT_ENABLED2, isEnabled)
-        }
-    }
-    fun getExtPreference2(): Boolean {
-        return mainPrefs.getBoolean(KEY_EXT_ENABLED2, false)
-    }
     fun saveKeepScreenOnPreference(enabled: Boolean) {
         mainPrefs.edit { putBoolean(KEY_KEEP_SCREEN_ON, enabled) }
     }
@@ -1057,21 +1055,55 @@ class SharedPreferencesHelper(context: Context) {
         val jsonString = json.encodeToString(systemMessage)
         mainPrefs.edit { putString(KEY_DEFAULT_SYSTEM_MESSAGE, jsonString) }
     }
-    fun savePresets(presets: List<Preset>) {
-        val jsonString = json.encodeToString(presets)
-        mainPrefs.edit { putString(KEY_PRESETS, jsonString) }
+    // ---- Digital assistant (Settings > Voice) ----
+
+    /** What the system assistant gesture opens: [ASSISTANT_CHAT] or [ASSISTANT_TRANSCRIPTION]. */
+    fun getAssistantMode(): String {
+        migrateAssistantPresets()
+        return mainPrefs.getString(KEY_ASSISTANT_MODE, ASSISTANT_CHAT) ?: ASSISTANT_CHAT
+    }
+    fun saveAssistantMode(mode: String) = mainPrefs.edit { putString(KEY_ASSISTANT_MODE, mode) }
+
+    /** The model the assistant uses, or null for the open chat's model. */
+    fun getAssistantModel(): String? {
+        migrateAssistantPresets()
+        return mainPrefs.getString(KEY_ASSISTANT_MODEL, null)
+    }
+    fun saveAssistantModel(modelId: String?) = mainPrefs.edit {
+        if (modelId == null) remove(KEY_ASSISTANT_MODEL) else putString(KEY_ASSISTANT_MODEL, modelId)
     }
 
-    fun getPresets(): List<Preset> {
-        val jsonString = mainPrefs.getString(KEY_PRESETS, null)
-        return if (jsonString != null) {
-            try {
-                json.decodeFromString(jsonString)
-            } catch (e: Exception) {
-                emptyList()
+    /** The system prompt the assistant uses, or null for the open chat's prompt. */
+    fun getAssistantSystemMessage(): SystemMessage? {
+        migrateAssistantPresets()
+        val text = mainPrefs.getString(KEY_ASSISTANT_SYSTEM_MESSAGE, null) ?: return null
+        return runCatching { json.decodeFromString<SystemMessage>(text) }.getOrNull()
+    }
+    fun saveAssistantSystemMessage(message: SystemMessage?) = mainPrefs.edit {
+        if (message == null) remove(KEY_ASSISTANT_SYSTEM_MESSAGE)
+        else putString(KEY_ASSISTANT_SYSTEM_MESSAGE, json.encodeToString(message))
+    }
+
+    /**
+     * Presets were removed. The assistant used to be configured by presets titled "Digital
+     * Assistant" (its model and system prompt) and "Transcription" (open speech-to-text);
+     * those become the settings above, once, and the stored presets are dropped.
+     */
+    private fun migrateAssistantPresets() {
+        val text = mainPrefs.getString(KEY_PRESETS, null) ?: return
+        val presets = runCatching { json.parseToJsonElement(text).jsonArray.map { it.jsonObject } }
+            .getOrDefault(emptyList())
+        fun titled(title: String) =
+            presets.find { it["title"]?.jsonPrimitive?.contentOrNull?.trim()?.lowercase() == title }
+        val assistant = titled("digital assistant")
+        mainPrefs.edit {
+            if (assistant != null) {
+                assistant["modelIdentifier"]?.jsonPrimitive?.contentOrNull?.let { putString(KEY_ASSISTANT_MODEL, it) }
+                assistant["systemMessage"]?.let { putString(KEY_ASSISTANT_SYSTEM_MESSAGE, it.toString()) }
+            } else if (titled("transcription") != null) {
+                putString(KEY_ASSISTANT_MODE, ASSISTANT_TRANSCRIPTION)
             }
-        } else {
-            emptyList()
+            remove(KEY_PRESETS)
         }
     }
     fun setLanEndpoint(url: String?) {
@@ -1099,20 +1131,6 @@ class SharedPreferencesHelper(context: Context) {
     }
     fun setLanProvider(provider: String) {
         mainPrefs.edit { putString(LAN_PROVIDER_KEY, provider) }
-    }
-    fun saveClearChatDefault(checked: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_CLEAR_CHAT_DEFAULT, checked) }
-    }
-
-    fun getClearChatDefault(): Boolean {
-        return mainPrefs.getBoolean(KEY_CLEAR_CHAT_DEFAULT, false)  // Default to unchecked (false)
-    }
-    fun saveClearChatDefault2(checked: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_CLEAR_CHAT_DEFAULT2, checked) }
-    }
-
-    fun getClearChatDefault2(): Boolean {
-        return mainPrefs.getBoolean(KEY_CLEAR_CHAT_DEFAULT2, false)  // Default to unchecked (false)
     }
 
 }

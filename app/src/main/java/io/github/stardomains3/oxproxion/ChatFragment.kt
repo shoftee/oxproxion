@@ -1249,7 +1249,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
             }
         }*/
-        viewModel.presetAppliedEvent.observe(viewLifecycleOwner) { event ->
+        viewModel.chatSettingsAppliedEvent.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandled()?.let {
                 updateSystemMessageButtonState()
             }

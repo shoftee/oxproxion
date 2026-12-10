@@ -84,7 +84,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             null, // defensive: unknown root → treat as trampoline, never kill the service
             AutosendActivity::class.java.name,
             ChooserActivity::class.java.name,
-            PresetChooserActivity::class.java.name,
             SpellCheckActivity::class.java.name,
             AssistantActivity::class.java.name,
             Transactivity::class.java.name

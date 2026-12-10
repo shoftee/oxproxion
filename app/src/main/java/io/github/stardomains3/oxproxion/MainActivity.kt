@@ -215,17 +215,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (intent?.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)) {
-            val digitalAssistantPreset = findDigitalAssistantPreset()
-            if (digitalAssistantPreset != null) {
-                val vm: ChatViewModel by viewModels()
-                PresetManager.applyPreset(this, vm, digitalAssistantPreset)
-                vm.signalPresetApplied()
-            }
+            val vm: ChatViewModel by viewModels()
+            if (AssistantSettings.hasOverrides(this)) AssistantSettings.apply(this, vm)
         }
         // A restored activity (theme change, rotation, process death) still carries the
         // launch intent; only act on it the first time, or the shared text is sent again.
         if (!restored) {
-            handlePresetIntent(intent)
             handleSharedTextIntent(intent)
         }
         // Back is left to the system: FragmentManager pops its back stack, ChatFragment
@@ -278,7 +273,6 @@ class MainActivity : AppCompatActivity() {
         // Everything an incoming intent can ask for happens in the chat; if the user is on
         // the chat list (or in settings), bring the chat back first.
         val targetsChat = intent.getBooleanExtra("from_notification", false) ||
-                intent.getBooleanExtra("apply_preset", false) ||
                 intent.getBooleanExtra("autosend", false) ||
                 intent.getBooleanExtra("input_only", false) ||
                 intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
@@ -290,7 +284,6 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra("from_notification", false)) {
             chatFragment()?.onOpenedFromNotification()
         }
-        handlePresetIntent(intent)
 
         if (intent.action == Intent.ACTION_SEND && "text/plain" == intent.type && !intent.getBooleanExtra("autosend", false)) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
@@ -317,12 +310,8 @@ class MainActivity : AppCompatActivity() {
         handleSharedTextIntent(intent)
         val isAssistLaunch = intent.action in listOf(Intent.ACTION_ASSIST)
         if (isAssistLaunch) {
-            val digitalAssistantPreset = findDigitalAssistantPreset()
-            if (digitalAssistantPreset != null) {
-                val assistVm: ChatViewModel by viewModels()
-                PresetManager.applyPreset(this, assistVm, digitalAssistantPreset)
-                assistVm.signalPresetApplied()
-            }
+            val assistVm: ChatViewModel by viewModels()
+            if (AssistantSettings.hasOverrides(this)) AssistantSettings.apply(this, assistVm)
             chatFragment()?.startSpeechRecognitionSafely()
         }
     }
@@ -330,13 +319,6 @@ class MainActivity : AppCompatActivity() {
     private fun chatFragment(): ChatFragment? =
         supportFragmentManager.findFragmentByTag(ChatNavigation.TAG_CHAT) as? ChatFragment
 
-    private fun findDigitalAssistantPreset(): Preset? {
-        val repository = PresetRepository(this)
-        val allPresets = repository.getAll()
-        return allPresets.find { preset ->
-            preset.title.lowercase().trim() == "digital assistant"
-        }
-    }
     /**
      * Hands text from the share choosers to the chat: "autosend" sends it, "input_only"
      * puts it in the input box. The extras are removed afterwards so the same intent
@@ -363,52 +345,6 @@ class MainActivity : AppCompatActivity() {
         intent.removeExtra("autosend")
         intent.removeExtra("input_only")
         intent.removeExtra("shared_text")
-    }
-
-    private fun handlePresetIntent(intent: Intent) {
-        if (intent.getBooleanExtra("apply_preset", false)) {
-            val presetId = intent.getStringExtra("preset_id") ?: return
-
-            val repository = PresetRepository(this)
-            val preset = repository.findById(presetId)
-
-            if (preset == null) {
-                Toast.makeText(this, "Preset not found (ID: $presetId)", Toast.LENGTH_LONG).show()
-                return
-            }
-
-            val vm: ChatViewModel by viewModels()
-
-            val allModels = (vm.getBuiltInModels() + prefs.getCustomModels()).distinctBy { it.apiIdentifier.lowercase() }
-            if (allModels.none { it.apiIdentifier.equals(preset.modelIdentifier, ignoreCase = true) }) {
-                Toast.makeText(this, "Preset not applied: Model \"${preset.modelIdentifier}\" no longer exists.", Toast.LENGTH_LONG).show()
-                return
-            }
-
-            val allMessages = listOf(prefs.getDefaultSystemMessage()) + prefs.getCustomSystemMessages()
-            if (allMessages.none { it.title == preset.systemMessage.title && it.prompt == preset.systemMessage.prompt }) {
-                Toast.makeText(this, "Preset not applied: System message \"${preset.systemMessage.title}\" no longer exists.", Toast.LENGTH_LONG).show()
-                return
-            }
-
-            PresetManager.applyPreset(this, vm, preset)
-            vm.signalPresetApplied()
-
-            val sharedText = intent.getStringExtra("shared_text")
-            if (sharedText != null) {
-                if (intent.getBooleanExtra("clear_chat", false)) {
-                    vm.startNewChat()
-                }
-
-                if (intent.getBooleanExtra("autosend_preset", false)) {
-                    vm.consumeSharedTextautosend(sharedText)
-                } else if (intent.getBooleanExtra("input_only_preset", false)) {
-                    vm.consumeSharedText(sharedText)
-                }
-            }
-
-            intent.removeExtra("apply_preset")
-        }
     }
 
     private fun ensureServiceRunning() {

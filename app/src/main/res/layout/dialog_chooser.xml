@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Body of the share-target choosers (system message and preset). The title,
+<!-- Body of the share-target choosers (system message). The title,
      buttons and outer padding come from MaterialAlertDialogBuilder. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

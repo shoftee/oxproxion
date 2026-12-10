@@ -92,7 +92,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             "ic_mic" to R.drawable.ic_mic,
             "ic_convo" to R.drawable.ic_convo,
             "ic_fingerprint" to R.drawable.ic_fingerprint,
-            "ic_presets" to R.drawable.ic_presets,
             "ic_fonts" to R.drawable.ic_fonts,
              "ic_format" to R.drawable.ic_format,
             "ic_backlight" to R.drawable.ic_backlight,
@@ -264,7 +263,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Palette Button** {{ic_palette}} : If using Nano-Banana, tap to set aspect ratio of returned generated image.
             
             ### Other Buttons
-            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, presets, reasoning, web search, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
+            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, reasoning, web search, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
             *   **Chats** : Back arrow at the top left returns to the list of your chats.
             *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
             
@@ -291,19 +290,17 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Conversation Button** {{ic_convo}} : Toggles "Audio Conversation" mode on or off. When enabled, Speech-to-Text automatically sends recognized prompts to the model, and responses are automatically read aloud via Text-to-Speech.
             *   **Fonts Button** {{ic_fonts}} : Opens the fonts dialog where you can choose one of many different fonts for the main chat screen.
             *   **Font Size Button** {{ic_format}} : Makes visible the font resizing buttons for to change the size of the font in the main chat screen.
-            *   **Presets Button** {{ic_presets}} : Opens the Presets screen.
             *   **Settings Button** {{ic_settings}} : Opens the Settings screen.
             *   **Paste Button** {{ic_paste}} : Pastes the contents of your clipboard to the prompt box; When long-pressed, pastes the clipboard to the prompt box and auto-sends it to your selected model. (This button only appears when extended dock is on.)
             *   **Speech-to-Text Button** {{ic_mic}} : Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
-            *   **Back to App Button** {{backtoapp}} : Returns to the previous app. Appears when notification clicked or text shared to Preset target.
-            *   **Copy/Back to App Button** {{backcopy}} : Copies last response and returns to the previous app.  Appears when notification clicked or text shared to Preset target.
+            *   **Back to App Button** {{backtoapp}} : Returns to the previous app. Appears when a notification is clicked.
+            *   **Copy/Back to App Button** {{backcopy}} : Copies last response and returns to the previous app.  Appears when a notification is clicked.
            
             ### Settings Screen
             *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.
             *   **Scroll Progress Indicator** : It gives you an indication where you are in the chat.
             *   **Scroll Buttons on screen** {{ic_scrollers}} : If toggled on, shows up and down buttons to scroll on the chat screen. Tap them to go to top or bottom of chat respectively. Long-press them to scroll one screen's length in respective direction.
             *   **Volume Keys Scroll to Top/Bottom** : On the main chat screen, if this setting is enabled, single click of volume button up/down takes you one page up/down respectively. Long-click of volume button up/down takes you to chat very top/bottom respectively. If no messages are present it will work as a normal volume key.  
-            *   **Presets Button on chat screen** {{ic_presets}} : Option to have Preset button in menu or on chat screen. Presets enable the user to have pre-selected settings applied to the app: model, system message, reasoning on/off, streaming on/off, and conversation mode on/off, with one tap. These are also exposed as a share target, "Presets", when sharing text to the app; thus making functions like summarization, spelling correction, audio reply, etc with different models/combos fast and easy. Note: because the user can change the model and system message outside the preset, if they are to do that, it will invalidate the preset(it won't apply) and will require the user to edit/save the preset again with the current desired model/system message for it to work.
             *   **Keep Screen On** {{ic_backlight}} : When active it overrides the system settings and keeps the screen on.
             *   **Biometric Check** {{ic_fingerprint}} : Toggles fingerprint biometric security on or off. If on, the app will not open without a successful fingerprint reading by the system. 
             *   **Notification** {{ic_notinew}} : Receive notifications when the app is backgrounded and you receive a response.
@@ -396,9 +393,9 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
              *   For a transcription model on oMLX, toggle the Transcription toggle in the edit model screen for it to be allowed to attach an audio file.
              *   Different models may support a different set of audio file formats.
              *   Non-streaming only. No tools are available for use.
-             *   You can use one of these models as an alternate STT by long-pressing the microphone icon in the chat box. Set your STT model in Settings.
+             *   You can use one of these models as an alternate speech-to-text engine by long-pressing the microphone icon in the chat box. Set your speech-to-text model in Settings > Voice.
              *   If your have watermark transcription setting on, press and hold the watermark in the main chat screen while you talk. When you lift your finger, your speech is transcribed, copied to the clipboard and entered into the prompt box.
-             *   If you have a transcription model set, make a preset entitled "Transcription"(case insensitive) and have oxproxion set as your system's digital assistant(And do not have a preset entitled "Digital Assistant"), when you call the app using it as the assistant it will act as speech to text transcriber. It will automatically put the transcribed text on your clipboard and quit.
+             *   If you have a transcription model set, set Settings > Voice > Assistant Opens to "Transcription" and have oxproxion set as your system's digital assistant; when you call the app using it as the assistant it will act as speech to text transcriber. It will automatically put the transcribed text on your clipboard and quit.
             ---
             
             ## Advanced Reasoning Settings
@@ -427,12 +424,12 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while Saved Chats add new entries even when titles match, leaving all existing items intact.
             *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
             *   OpenRouter allows Presets which allow you to manage your LLM configurations—models, provider routing, and other features. You can use Presets in oxproxion by just manually adding them in your model list. [https://openrouter.ai/docs/features/presets/](https://openrouter.ai/docs/features/presets/)
-            *   The app is a target for multiple text shares: "Prompt"(set the prompt to the shared text), "System Message Chooser"(set the prompt to the shared text and sets the System Message as chosen in the popup), "Auto Send"(Auto sends the prompt to current model with current settings), and "Presets"(Allows the user to apply a chosen preset and options for the shared text.) You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
+            *   The app is a target for multiple text shares: "Prompt"(set the prompt to the shared text), "System Message Chooser"(set the prompt to the shared text and sets the System Message as chosen in the popup), and "Auto Send"(Auto sends the prompt to current model with current settings). You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
             *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent endpoint default is plain http, therefore the chat is passed via unencrypted text on your LAN. Unless you have an https endpoint for them.
             *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent function is nascent and might not support all capabilities at this time. Furthermore you must set them to be served properly on your LAN.
             *   Notifications and Connectivity Service: The "Connectivity Service Channel" runs and you can hide that; go into your app settings in the system and go to notifications and you can toggle that notification off. ("Connectivity Service Channel") And the only notifications you will receive(if in the app you have the notification bell active) is if the app is back-grounded and there's either an error or you receive the response from the model. Notifications won't show if app is in the foreground. Notifications are auto-dismissed when returning to the app. Closing the app by swiping it away in Recents will shut down the service properly.
             *   Notifications Buttons: "Dismiss" closes the notification. "Open" will bring oxproxion to the foreground. "Speak" will speak aloud the last AI response. You stop the audio here too by pressing stop, dismissing, or swiping the notification away. This is separate from the main app's text-to-speak function.
-            *   If you make a preset titled "Digital Assistant"(case-insensitive), and have oxproxion as your system digital assistant in your Android settings(Settings->Apps->Default apps), this preset will be applied for when you use it as the system digital assistant.
+            *   If oxproxion is your system digital assistant in your Android settings(Settings->Apps->Default apps), Settings > Voice > Digital Assistant chooses what it opens and, for the chat, which model and system prompt it uses while open. The assistant continues the chat you last had open; "The chat's own model/prompt" leaves that chat's unchanged.
             *   **Variable Substitution**: Use `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO), or `{{oxhdt}}` (human-readable) in prompts/system messages. Auto-replaces with current date/time on send.
             *   GitHub Changelogs: <br>[https://github.com/stardomains3/oxproxion/releases](https://github.com/stardomains3/oxproxion/releases)
             *   If tools are not working, you may not have selected the correct folder. The app requires the **Download/oxproxion** folder for tools to work. [Click here to re-select it.](action://reselect-folder)

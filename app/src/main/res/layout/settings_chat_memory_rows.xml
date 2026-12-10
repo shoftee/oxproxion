@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Chat memory: a switch to limit it, and a slider for how many recent messages to send.
-     Shared by Chat Settings and the preset editor; see ChatMemoryRows.kt. -->
+     Used by Chat Settings; see ChatMemoryRows.kt. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 

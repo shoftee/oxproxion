@@ -60,7 +60,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
             open(if (editingDefaults) SystemMessageLibraryFragment.forDefaults() else SystemMessageLibraryFragment())
         }
         chatMemoryRows = ChatMemoryRows(view) { count -> update { copy(chatMemoryCount = count) } }
-        view.findViewById<View>(R.id.presetRow).setOnClickListener { open(PresetsListFragment()) }
         view.findViewById<View>(R.id.advancedReasoningRow).setOnClickListener { open(AdvancedReasoningFragment()) }
         view.findViewById<View>(R.id.manageToolsRow).setOnClickListener { open(ToolsFragment()) }
         view.findViewById<View>(R.id.webSearchEngineRow).setOnClickListener {
@@ -97,7 +96,7 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        // Sub-screens (prompt library, presets) can change the open chat's settings.
+        // Sub-screens (the prompt library) can change the open chat's settings.
         if (!hidden) reload()
     }
 
@@ -139,7 +138,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         root.findViewById<View>(R.id.webSearchRow).show(cloudModel)
         root.findViewById<View>(R.id.webSearchEngineRow).show(cloudModel)
         root.findViewById<View>(R.id.manageToolsRow).show(!editingDefaults)
-        root.findViewById<View>(R.id.presetRow).show(!editingDefaults)
     }
 
     private fun hasToolsFolder(): Boolean {

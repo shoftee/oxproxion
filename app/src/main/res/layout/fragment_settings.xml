@@ -106,11 +106,11 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Voice Input (STT)" />
+                        android:text="Voice" />
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Speech-to-text model &amp; provider" />
+                        android:text="Speech-to-text and the digital assistant" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />

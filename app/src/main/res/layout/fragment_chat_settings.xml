@@ -59,25 +59,6 @@
                     style="@style/Settings.Chevron" />
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/presetRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Apply a Preset" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Replace this chat's settings with a saved preset" />
-                </LinearLayout>
-
-                <ImageView
-                    style="@style/Settings.Chevron" />
-            </LinearLayout>
-
             <TextView
                 style="@style/Settings.Header"
                 android:text="Behavior" />

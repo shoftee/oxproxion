@@ -417,8 +417,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val isChatLoading: LiveData<Boolean> = _isChatLoading
     private val _isExtendedDockEnabled = MutableLiveData<Boolean>()
     val isExtendedDockEnabled: LiveData<Boolean> = _isExtendedDockEnabled
-    private val _isPresetsExtendedEnabled = MutableLiveData<Boolean>()
-    val isPresetsExtendedEnabled: LiveData<Boolean> = _isPresetsExtendedEnabled
     private var networkJob: Job? = null
     private val _autosendEvent = MutableLiveData<Event<Unit>>()
     val autosendEvent: LiveData<Event<Unit>> = _autosendEvent
@@ -426,8 +424,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val userScrolledDuringStream: LiveData<Boolean> = _userScrolledDuringStream
     val _isToolsEnabled = MutableLiveData(false)
     val isToolsEnabled: LiveData<Boolean> = _isToolsEnabled
-    private val _presetAppliedEvent = MutableLiveData<Event<Unit>>()
-    val presetAppliedEvent: LiveData<Event<Unit>> = _presetAppliedEvent
+    private val _chatSettingsAppliedEvent = MutableLiveData<Event<Unit>>()
+    val chatSettingsAppliedEvent: LiveData<Event<Unit>> = _chatSettingsAppliedEvent
     private val _isScrollProgressEnabled = MutableLiveData<Boolean>()
     val isScrollProgressEnabled: LiveData<Boolean> = _isScrollProgressEnabled
     private val _lanModels = MutableLiveData<List<LlmModel>>()
@@ -460,8 +458,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val outputFormats: List<String> = emptyList(),
         val maxInputReferences: Int = 0
     )
-    fun signalPresetApplied() {
-        _presetAppliedEvent.value = Event(Unit)
+    /** Settings were applied from outside Chat Settings (the assistant); the chat screen refreshes. */
+    fun signalChatSettingsApplied() {
+        _chatSettingsAppliedEvent.value = Event(Unit)
     }
 
     fun toggleStreaming() {
@@ -488,11 +487,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val newValue = !(_isExtendedDockEnabled.value ?: false)
         _isExtendedDockEnabled.value = newValue
         sharedPreferencesHelper.saveExtPreference(newValue)
-    }
-    fun togglePresetsExtended() {
-        val newValue = !(_isPresetsExtendedEnabled.value ?: false)
-        _isPresetsExtendedEnabled.value = newValue
-        sharedPreferencesHelper.saveExtPreference2(newValue)
     }
     fun toggleWebSearch() {
         val newNotiState = !(_isWebSearchEnabled.value ?: false)
@@ -595,7 +589,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         _isExtendedDockEnabled.value = sharedPreferencesHelper.getExtPreference()
         _isExtendedTopBarEnabled.value = sharedPreferencesHelper.getExtendedTopBarEnabled()
         _isExpandableInputEnabled.value =  sharedPreferencesHelper.getExpandableInput()
-        _isPresetsExtendedEnabled.value = sharedPreferencesHelper.getExtPreference2()
         _isScrollProgressEnabled.value = sharedPreferencesHelper.getScrollProgressEnabled()
         llmService = LlmService(httpClient, activeChatUrl)
         activeChatApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
@@ -5267,7 +5260,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * @param useDefaults start from the default chat settings (the user asked for a new
-     * chat). Shares and presets pass false: they have just set up the settings themselves.
+     * chat). Shares pass false: they have just set up the settings themselves.
      */
     fun startNewChat(useDefaults: Boolean = false) {
         leaveCurrentChat()
