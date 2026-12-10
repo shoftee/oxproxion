@@ -1,60 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Presets: apply one to the open chat, manage the saved presets. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="?attr/colorSurface"
+    android:orientation="vertical"
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings"
     tools:context=".PresetsListFragment">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
-        app:navigationIcon="@drawable/is_backarrow"
-        app:navigationIconTint="?attr/colorOnSurfaceVariant"
-        app:title="Presets"
-        app:titleTextColor="?android:attr/textColorPrimary" >
+        style="@style/Settings.Toolbar"
+        app:title="Presets" />
 
-        <!-- Note: If you want the switch to look like the Settings layout,
-             it is best placed inside a LinearLayout within the Toolbar or
-             handled via a Menu. For now, I have kept your structure but themed it. -->
+    <LinearLayout
+        android:id="@+id/clearChatRow"
+        style="@style/Settings.Row"
+        android:tag="switch_row">
+
+        <LinearLayout style="@style/Settings.Texts">
+
+            <TextView
+                style="@style/Settings.Title"
+                android:text="Start a New Chat" />
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:text="Clear the current chat when applying a preset" />
+        </LinearLayout>
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchClearChat"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="8dp"
-            android:textSize="14sp"
-            android:layout_gravity="end|center_vertical"
-            android:text="Clear chat?"
-            android:contentDescription="Toggle to clear chat history when applying a preset"
-            app:useMaterialThemeColors="true" />
-    </com.google.android.material.appbar.MaterialToolbar>
+            style="@style/Settings.Trailing" />
+    </LinearLayout>
 
+    <TextView
+        style="@style/Settings.Header"
+        android:text="Saved Presets" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerViewPresets"
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:padding="8dp"
-        android:scrollbars="vertical"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+        android:layout_weight="1">
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddPreset"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:contentDescription="Add Preset"
-        android:src="@drawable/ic_addmod"
-        app:backgroundTint="#767676"
-        app:tint="?attr/colorSurfaceVariant"
-        app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior"
-        />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerViewPresets"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="88dp"
+            android:scrollbars="vertical"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            tools:listitem="@layout/list_item_preset" />
 
+        <TextView
+            android:id="@+id/emptyText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginHorizontal="32dp"
+            android:gravity="center"
+            android:text="No presets yet. A preset saves a model and its chat settings so you can switch to them in one tap."
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?android:attr/textColorSecondary"
+            android:visibility="gone" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabAddPreset"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:contentDescription="Add preset"
+            android:tooltipText="Add preset"
+            app:backgroundTint="?attr/colorPrimary"
+            app:srcCompat="@drawable/ic_add"
+            app:tint="?attr/colorOnPrimary" />
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </LinearLayout>

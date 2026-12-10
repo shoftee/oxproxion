@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -29,6 +30,7 @@ class PresetsListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         view.applyEdgeToEdgeInsets()
+        view.setupSettingsRows()
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerViewPresets)
         val fab = view.findViewById<FloatingActionButton>(R.id.fabAddPreset)
@@ -41,36 +43,13 @@ class PresetsListFragment : Fragment() {
         repository = PresetRepository(requireContext())
 
         adapter = PresetAdapter(
+            describe = ::describe,
             onItemClicked = { preset ->
                 if (applyPresetSafely(preset)) {
                     parentFragmentManager.popBackStack()
                 }
             },
-            onItemEdit = { preset ->
-                val dialog = PresetEditFragment.newInstance(preset)
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.fragment_container, dialog)
-                    .addToBackStack(null)
-                    .commit()
-            },
-            onItemDelete = { preset ->
-                val dialog = MaterialAlertDialogBuilder(requireContext())
-                    .setMessage("Delete \"${preset.title}\"?")
-                    .setPositiveButton("Delete") { _, _ ->
-                        repository.deleteById(preset.id)
-                        refresh()
-                        Toast.makeText(requireContext(), "Preset deleted", Toast.LENGTH_SHORT).show()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .create()
-
-                dialog.show()
-            },
-            onExpandToggle = { position ->
-                recycler.post {
-                    recycler.smoothScrollToPosition(position)
-                }
-            }
+            onMenuClicked = ::showPresetMenu
         )
 
         recycler.layoutManager = LinearLayoutManager(requireContext())
@@ -107,20 +86,59 @@ class PresetsListFragment : Fragment() {
         val itemTouchHelper = ItemTouchHelper(callback)
         itemTouchHelper.attachToRecyclerView(recycler)
 
-        fab.setOnClickListener {
-            val dialog = PresetEditFragment.newInstance(null)
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, dialog)
-                .addToBackStack(null)
-                .commit()
-        }
+        fab.setOnClickListener { openEditor(null) }
 
         refresh()
     }
 
     private fun refresh() {
         // Load presets in saved order (no sorting)
-        adapter.update(repository.getAll())
+        val presets = repository.getAll()
+        adapter.update(presets)
+        view?.findViewById<View>(R.id.emptyText)?.visibility = if (presets.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** "Model · System prompt", plus the memory limit when there is one. */
+    private fun describe(preset: Preset): String {
+        val models = viewModel.getBuiltInModels() + SharedPreferencesHelper(requireContext()).getCustomModels()
+        val model = models.find { it.apiIdentifier.equals(preset.modelIdentifier, ignoreCase = true) }?.displayName
+            ?: "Missing: ${preset.modelIdentifier}"
+        val parts = mutableListOf(model, preset.systemMessage.title)
+        if (preset.chatMemoryCount != Int.MAX_VALUE) parts += "Last ${preset.chatMemoryCount} messages"
+        return parts.joinToString(" \u00b7 ")
+    }
+
+    private fun showPresetMenu(anchor: View, preset: Preset) {
+        val popup = PopupMenu(requireContext(), anchor)
+        popup.menu.add(0, MENU_EDIT, 0, "Edit")
+        popup.menu.add(0, MENU_DELETE, 1, "Delete")
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                MENU_EDIT -> openEditor(preset)
+                MENU_DELETE -> confirmDelete(preset)
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun confirmDelete(preset: Preset) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Delete preset?")
+            .setMessage("\"${preset.title}\" will be deleted.")
+            .setPositiveButton("Delete") { _, _ ->
+                repository.deleteById(preset.id)
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun openEditor(preset: Preset?) {
+        parentFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, PresetEditFragment.newInstance(preset))
+            .addToBackStack(null)
+            .commit()
     }
     private fun setupClearChatSwitch() {
         val switch = view?.findViewById<MaterialSwitch>(R.id.switchClearChat)  // Updated type
@@ -129,26 +147,21 @@ class PresetsListFragment : Fragment() {
             val sharedPrefs = SharedPreferencesHelper(requireContext())
             isChecked = sharedPrefs.getClearChatDefault2()
 
-            // One-tap toggle: Saves state immediately
-            setOnCheckedChangeListener { _, isChecked ->
-                sharedPrefs.saveClearChatDefault2(isChecked)
-                // Optional: Toast feedback
-                // Toast.makeText(requireContext(), if (isChecked) "Will clear chat" else "Won't clear", Toast.LENGTH_SHORT).show()
-            }
+            setOnCheckedChangeListener { _, isChecked -> sharedPrefs.saveClearChatDefault2(isChecked) }
         }
     }
     private fun applyPresetSafely(preset: Preset): Boolean {
         val allModels = (viewModel.getBuiltInModels() + SharedPreferencesHelper(requireContext()).getCustomModels()).distinctBy { it.apiIdentifier.lowercase() }
         val selectedModel = allModels.find { it.apiIdentifier.equals(preset.modelIdentifier, ignoreCase = true) }
         if (selectedModel == null) {
-            Toast.makeText(requireContext(), "Preset not applied: Model \"${preset.modelIdentifier}\" no longer exists.", Toast.LENGTH_LONG).show()
+            Toast.makeText(requireContext(), "Preset not applied: model \"${preset.modelIdentifier}\" no longer exists.", Toast.LENGTH_LONG).show()
             return false
         }
 
         val allMessages = listOf(SharedPreferencesHelper(requireContext()).getDefaultSystemMessage()) + SharedPreferencesHelper(requireContext()).getCustomSystemMessages()
         val existsMessage = allMessages.any { it.title == preset.systemMessage.title && it.prompt == preset.systemMessage.prompt }
         if (!existsMessage) {
-            Toast.makeText(requireContext(), "Preset not applied: Saved system message not found.", Toast.LENGTH_LONG).show()
+            Toast.makeText(requireContext(), "Preset not applied: its system prompt no longer exists.", Toast.LENGTH_LONG).show()
             return false
         }
 
@@ -164,5 +177,10 @@ class PresetsListFragment : Fragment() {
 
        // Toast.makeText(requireContext(), "Preset applied: ${preset.title}", Toast.LENGTH_SHORT).show()
         return true
+    }
+
+    companion object {
+        private const val MENU_EDIT = 1
+        private const val MENU_DELETE = 2
     }
 }
