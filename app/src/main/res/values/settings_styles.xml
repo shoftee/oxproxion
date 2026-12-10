@@ -80,6 +80,15 @@
         <item name="android:importantForAccessibility">no</item>
     </style>
 
+    <!-- Inline slider in a settings row, in the accent colour like the switches. -->
+    <style name="Settings.Slider" parent="Widget.Material3.Slider">
+        <item name="thumbColor">@color/your_orange_color</item>
+        <item name="trackColorActive">@color/your_orange_color</item>
+        <item name="trackColorInactive">?attr/colorOutlineVariant</item>
+        <item name="tickColorActive">?attr/colorSurface</item>
+        <item name="tickColorInactive">?attr/colorOnSurfaceVariant</item>
+    </style>
+
     <style name="Settings.Header" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

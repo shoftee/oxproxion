@@ -14,7 +14,6 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import java.io.File
 
@@ -31,6 +30,7 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
     private val editingDefaults get() = arguments?.getBoolean(ARG_DEFAULTS) == true
 
     private lateinit var settings: ChatSettings
+    private lateinit var chatMemoryRows: ChatMemoryRows
     /** True while the switches are being set from [settings], so that is not taken as a change. */
     private var binding = false
 
@@ -59,7 +59,7 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         view.findViewById<View>(R.id.systemPromptRow).setOnClickListener {
             open(if (editingDefaults) SystemMessageLibraryFragment.forDefaults() else SystemMessageLibraryFragment())
         }
-        view.findViewById<View>(R.id.chatMemoryRow).setOnClickListener { pickChatMemory() }
+        chatMemoryRows = ChatMemoryRows(view) { count -> update { copy(chatMemoryCount = count) } }
         view.findViewById<View>(R.id.presetRow).setOnClickListener { open(PresetsListFragment()) }
         view.findViewById<View>(R.id.advancedReasoningRow).setOnClickListener { open(AdvancedReasoningFragment()) }
         view.findViewById<View>(R.id.manageToolsRow).setOnClickListener { open(ToolsFragment()) }
@@ -122,7 +122,7 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         val root = view ?: return
         binding = true
         root.findViewById<TextView>(R.id.systemPromptValue).text = settings.systemMessage.title
-        root.findViewById<TextView>(R.id.chatMemoryValue).text = memoryLabel(settings.chatMemoryCount)
+        chatMemoryRows.bind(settings.chatMemoryCount)
         switch(R.id.reasoningSwitch).isChecked = settings.reasoning
         switch(R.id.webSearchSwitch).isChecked = settings.webSearch
         switch(R.id.toolsSwitch).isChecked = settings.tools
@@ -141,23 +141,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         root.findViewById<View>(R.id.manageToolsRow).show(!editingDefaults)
         root.findViewById<View>(R.id.presetRow).show(!editingDefaults)
     }
-
-    private fun pickChatMemory() {
-        val counts = listOf(2, 4, 6, 8, 10, 12, 16, 20, Int.MAX_VALUE)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Chat memory")
-            .setSingleChoiceItems(
-                counts.map(::memoryLabel).toTypedArray(),
-                counts.indexOf(settings.chatMemoryCount)
-            ) { dialog, which ->
-                update { copy(chatMemoryCount = counts[which]) }
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun memoryLabel(count: Int) = if (count == Int.MAX_VALUE) "All messages" else "Last $count messages"
 
     private fun hasToolsFolder(): Boolean {
         val treeUri = prefs.getSafFolderUri()?.toUri() ?: return false

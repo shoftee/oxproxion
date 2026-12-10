@@ -25,6 +25,7 @@ class PresetEditFragment : Fragment() {
     private var modelIdentifier: String? = null
     private var systemMessage: SystemMessage? = null
     private var chatMemoryCount: Int = Int.MAX_VALUE
+    private lateinit var chatMemoryRows: ChatMemoryRows
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
         inflater.inflate(R.layout.fragment_preset_edit, container, false)
@@ -70,7 +71,7 @@ class PresetEditFragment : Fragment() {
 
         view.findViewById<View>(R.id.modelRow).setOnClickListener { pickModel() }
         view.findViewById<View>(R.id.systemPromptRow).setOnClickListener { pickSystemPrompt() }
-        view.findViewById<View>(R.id.chatMemoryRow).setOnClickListener { pickChatMemory() }
+        chatMemoryRows = ChatMemoryRows(view) { chatMemoryCount = it }
 
         bind()
     }
@@ -85,7 +86,7 @@ class PresetEditFragment : Fragment() {
         }
         root.findViewById<TextView>(R.id.systemPromptValue).text =
             (systemMessage ?: prefs.getDefaultSystemMessage()).title
-        root.findViewById<TextView>(R.id.chatMemoryValue).text = memoryLabel(chatMemoryCount)
+        chatMemoryRows.bind(chatMemoryCount)
 
         // Show only what the chosen model can use, as Chat Settings does.
         val reasoningModel = modelId == null || viewModel.isReasoningModel(modelId)
@@ -117,21 +118,6 @@ class PresetEditFragment : Fragment() {
             .setTitle("System prompt")
             .setSingleChoiceItems(prompts.map { it.title }.toTypedArray(), checked) { dialog, which ->
                 systemMessage = prompts[which]
-                bind()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun pickChatMemory() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Chat memory")
-            .setSingleChoiceItems(
-                MEMORY_COUNTS.map(::memoryLabel).toTypedArray(),
-                MEMORY_COUNTS.indexOf(chatMemoryCount)
-            ) { dialog, which ->
-                chatMemoryCount = MEMORY_COUNTS[which]
                 bind()
                 dialog.dismiss()
             }
@@ -185,14 +171,11 @@ class PresetEditFragment : Fragment() {
         (listOf(prefs.getDefaultSystemMessage()) + prefs.getCustomSystemMessages())
             .sortedBy { it.title.lowercase() }
 
-    private fun memoryLabel(count: Int) = if (count == Int.MAX_VALUE) "All messages" else "Last $count messages"
-
     private fun switch(id: Int) = requireView().findViewById<MaterialSwitch>(id)
     private fun View.show(visible: Boolean) { visibility = if (visible) View.VISIBLE else View.GONE }
 
     companion object {
         private const val ARG_PRESET_ID = "preset_id"
-        private val MEMORY_COUNTS = listOf(2, 4, 6, 8, 10, 12, 16, 20, Int.MAX_VALUE)
 
         fun newInstance(preset: Preset?): PresetEditFragment = PresetEditFragment().apply {
             arguments = Bundle().apply { putString(ARG_PRESET_ID, preset?.id) }

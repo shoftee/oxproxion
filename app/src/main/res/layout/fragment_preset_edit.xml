@@ -201,22 +201,7 @@
                 style="@style/Settings.Header"
                 android:text="Context" />
 
-            <LinearLayout
-                android:id="@+id/chatMemoryRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Chat Memory" />
-
-                    <TextView
-                        android:id="@+id/chatMemoryValue"
-                        style="@style/Settings.Summary"
-                        android:text="" />
-                </LinearLayout>
-            </LinearLayout>
+            <include layout="@layout/settings_chat_memory_rows" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat memory: a switch to limit it, and a slider for how many recent messages to send.
+     Shared by Chat Settings and the preset editor; see ChatMemoryRows.kt. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <LinearLayout
+        android:id="@+id/chatMemoryLimitRow"
+        style="@style/Settings.Row"
+        android:tag="switch_row">
+
+        <LinearLayout style="@style/Settings.Texts">
+
+            <TextView
+                style="@style/Settings.Title"
+                android:text="Limit Chat Memory" />
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:text="Send only the most recent messages to the model" />
+        </LinearLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/chatMemoryLimitSwitch"
+            style="@style/Settings.Trailing"
+            android:checked="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/chatMemorySliderRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:visibility="gone">
+
+        <TextView
+            style="@style/Settings.Title"
+            android:text="Recent Messages" />
+
+        <TextView
+            android:id="@+id/chatMemoryCountValue"
+            style="@style/Settings.Summary"
+            android:text="" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/chatMemorySlider"
+            style="@style/Settings.Slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="Recent messages to send"
+            android:stepSize="2"
+            android:value="10"
+            android:valueFrom="2"
+            android:valueTo="20" />
+    </LinearLayout>
+</merge>
