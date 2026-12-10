@@ -8,7 +8,6 @@ import android.widget.ArrayAdapter
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
@@ -19,7 +18,7 @@ class PresetEditFragment : Fragment() {
     private lateinit var viewModel: ChatViewModel
     private lateinit var prefs: SharedPreferencesHelper
     private lateinit var toolbar: MaterialToolbar
-    private lateinit var chatMemoryButton: MaterialButton
+    private lateinit var chatMemoryAutoComplete: MaterialAutoCompleteTextView
     private var selectedChatMemoryCount: Int = Int.MAX_VALUE
 
 
@@ -33,8 +32,6 @@ class PresetEditFragment : Fragment() {
     private lateinit var streamingSwitch: MaterialSwitch
     private lateinit var reasoningSwitch: MaterialSwitch
     private lateinit var conversationSwitch: MaterialSwitch
-    private lateinit var saveBtn: MaterialButton
-    private lateinit var cancelBtn: MaterialButton
 
     private var selectedModelIdentifier: String? = null
 
@@ -59,24 +56,12 @@ class PresetEditFragment : Fragment() {
         // Setup AutoComplete dropdowns
         setupModelAutoComplete()
         setupSystemMessageAutoComplete()
+        setupChatMemoryAutoComplete()
 
         // Load data if editing
         if (editingPreset != null) {
             populateEditData(editingPreset!!)
         }
-        // Setup click listeners
-        chatMemoryButton.setOnClickListener {
-            val dialog = PresetChatMemoryDialogFragment.newInstance(selectedChatMemoryCount)
-            dialog.onSelected = { count ->
-                selectedChatMemoryCount = count
-                chatMemoryButton.text = formatMemoryLabel(count)
-            }
-            dialog.show(childFragmentManager, "PresetChatMemoryDialogFragment")
-        }
-
-        // Setup click listeners
-        saveBtn.setOnClickListener { save() }
-        cancelBtn.setOnClickListener { parentFragmentManager.popBackStack() }
     }
 
     private fun initViews(view: View) {
@@ -89,14 +74,11 @@ class PresetEditFragment : Fragment() {
         streamingSwitch = view.findViewById(R.id.switchStreaming)
         reasoningSwitch = view.findViewById(R.id.switchReasoning)
         conversationSwitch = view.findViewById(R.id.switchConversation)
-        saveBtn = view.findViewById(R.id.buttonSave)
-        cancelBtn = view.findViewById(R.id.buttonCancel)
         toolsSwitch.isChecked = false
         streamingSwitch.isChecked = false // default: off
         reasoningSwitch.isChecked = true // default: on
         conversationSwitch.isChecked = false // default: off
-        chatMemoryButton = view.findViewById(R.id.buttonChatMemory)
-        chatMemoryButton.text = formatMemoryLabel(selectedChatMemoryCount)
+        chatMemoryAutoComplete = view.findViewById(R.id.autoCompleteChatMemory)
 
     }
 
@@ -146,6 +128,15 @@ class PresetEditFragment : Fragment() {
         systemMessageAutoComplete.setAdapter(adapter)
     }
 
+    private fun setupChatMemoryAutoComplete() {
+        val labels = MEMORY_COUNTS.map(::formatMemoryLabel)
+        chatMemoryAutoComplete.setSimpleItems(labels.toTypedArray())
+        chatMemoryAutoComplete.setText(formatMemoryLabel(selectedChatMemoryCount), false)
+        chatMemoryAutoComplete.setOnItemClickListener { _, _, position, _ ->
+            selectedChatMemoryCount = MEMORY_COUNTS[position]
+        }
+    }
+
     private fun populateEditData(preset: Preset) {
         titleInput.setText(preset.title)
 
@@ -163,7 +154,7 @@ class PresetEditFragment : Fragment() {
         }?.title ?: preset.systemMessage.title
         systemMessageAutoComplete.setText(systemMessageTitle, false)
         selectedChatMemoryCount = preset.chatMemoryCount
-        chatMemoryButton.text = formatMemoryLabel(preset.chatMemoryCount)
+        chatMemoryAutoComplete.setText(formatMemoryLabel(preset.chatMemoryCount), false)
 
         // Set toggles
         toolsSwitch.isChecked = preset.tools
@@ -271,11 +262,11 @@ class PresetEditFragment : Fragment() {
         parentFragmentManager.popBackStack()
     }
     private fun formatMemoryLabel(count: Int): String =
-        if (count == Int.MAX_VALUE) "Chat Memory: All messages"
-        else "Chat Memory: $count messages"
+        if (count == Int.MAX_VALUE) "All messages" else "Last $count messages"
 
     companion object {
         private const val ARG_PRESET_ID = "preset_id"
+        private val MEMORY_COUNTS = listOf(2, 4, 6, 8, 10, 12, 16, 20, Int.MAX_VALUE)
         fun newInstance(preset: Preset?): PresetEditFragment {
             return PresetEditFragment().apply {
                 arguments = Bundle().apply {
