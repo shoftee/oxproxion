@@ -54,10 +54,7 @@ class AddEditSystemMessageFragment : Fragment() {
 
         val isDefaultMessage = arguments?.getBoolean(ARG_IS_DEFAULT, false) ?: false
 
-        // Save is a text button (action layout), which does not go through the menu click listener.
-        toolbar.menu.findItem(R.id.action_save_system_message).actionView?.setOnClickListener {
-            toolbar.menu.performIdentifierAction(R.id.action_save_system_message, 0)
-        }
+        toolbar.routeTextAction(R.id.action_save_system_message)
 
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {

@@ -101,7 +101,8 @@ class PresetEditFragment : Fragment() {
     }
 
     private fun setupToolbar() {
-        toolbar.title = if (editingPreset == null) "Create Preset" else "Edit Preset"
+        toolbar.title = if (editingPreset == null) "New Preset" else "Edit Preset"
+        toolbar.routeTextAction(R.id.action_save_prompt)
         toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }

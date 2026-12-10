@@ -10,14 +10,9 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="Edit Preset"
-        app:titleTextColor="?android:attr/textColorPrimary"
-        android:background="?attr/colorSurface"
-        app:navigationIconTint="?attr/colorOnSurfaceVariant"
-        app:navigationIcon="@drawable/is_backarrow"
-        app:menu="@menu/add_edit_preset_menu" />
+        style="@style/Settings.Toolbar.Editor"
+        app:menu="@menu/add_edit_preset_menu"
+        app:title="Preset" />
 
     <ScrollView
         android:id="@+id/presetEditScrollView"

@@ -9,11 +9,7 @@
     <!-- Toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:titleTextColor="?android:attr/textColorPrimary"
-        android:background="?attr/colorSurface"
-        app:navigationIcon="@drawable/is_backarrow"
+        style="@style/Settings.Toolbar.Editor"
         app:menu="@menu/menu_edit_message" />
 
     <!-- Main Content -->

@@ -10,14 +10,9 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="Add/Edit Prompt"
-        app:titleTextColor="?android:attr/textColorPrimary"
-        android:background="?attr/colorSurface"
-        app:navigationIcon="@drawable/is_backarrow"
-        app:navigationIconTint="?attr/colorOnSurfaceVariant"
-        app:menu="@menu/add_edit_prompt_menu" />
+        style="@style/Settings.Toolbar.Editor"
+        app:menu="@menu/add_edit_prompt_menu"
+        app:title="Prompt" />
 
     <LinearLayout
         android:layout_width="match_parent"

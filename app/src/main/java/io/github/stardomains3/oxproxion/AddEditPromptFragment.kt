@@ -51,10 +51,10 @@ class AddEditPromptFragment : Fragment() {
             titleEditText.setSelection(titleEditText.text.length)
             promptEditText.setSelection(promptEditText.text.length)
         } else {
-            toolbar.title = "Add Prompt"
+            toolbar.title = "New Prompt"
         }
 
-        //toolbar.inflateMenu(R.menu.add_edit_prompt_menu)  // ✅ Explicit inflate (safe, matches XML app:menu)
+        toolbar.routeTextAction(R.id.action_save_prompt)
 
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {

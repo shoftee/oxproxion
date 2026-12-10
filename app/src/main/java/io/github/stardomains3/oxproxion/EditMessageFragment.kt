@@ -42,6 +42,7 @@ class EditMessageFragment : Fragment() {
 
         // 1. Setup Toolbar
         toolbar.title = "Edit Message"
+        toolbar.routeTextAction(R.id.action_save_message)
         toolbar.setNavigationOnClickListener {
             // Back button acts as Cancel (just pop back)
             parentFragmentManager.popBackStack()
