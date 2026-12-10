@@ -3,13 +3,15 @@ package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.widget.doAfterTextChanged
+import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import android.widget.TextView
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
 
@@ -25,8 +27,8 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
 
         val prefs = SharedPreferencesHelper(requireContext())
 
-        val voiceModelEdit =
-            view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.voiceInputModelEdit)
+        val voiceModelRow = view.findViewById<View>(R.id.voiceInputModelRow)
+        val voiceModelValue = view.findViewById<TextView>(R.id.voiceInputModelValue)
         val voiceProviderToggle =
             view.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.voiceInputProviderToggle)
         val watermarkSttSwitch = view.findViewById<MaterialSwitch>(R.id.watermarkSttSwitch)
@@ -35,7 +37,6 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         val pushToTalkSwitch = view.findViewById<MaterialSwitch>(R.id.pushToTalkSwitch)
 
         // ---- Load current state ----
-        voiceModelEdit.setText(prefs.getVoiceInputModel())
         watermarkSttSwitch.isChecked = prefs.getWatermarkSttEnabled()
         pushToTalkSwitch.isChecked = prefs.getPushToTalkEnabled()
 
@@ -47,6 +48,11 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
 
         // ---- Visibility logic (unchanged from your original) ----
         fun updateVoiceSettingsVisibility() {
+            val provider = prefs.getVoiceInputProvider()
+            voiceModelRow.visibility = if (provider == "off") View.GONE else View.VISIBLE
+            val modelId = prefs.getVoiceInputModel()
+            voiceModelValue.text = if (modelId.isBlank()) "Not set"
+                else sttModels(prefs, provider).find { it.apiIdentifier == modelId }?.displayName ?: modelId
             val hasTranscription = when (prefs.getVoiceInputProvider()) {
                 "cloud" -> true
                 "lan"   -> prefs.getVoiceInputModel().isNotBlank()
@@ -68,9 +74,15 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         updateVoiceSettingsVisibility()
 
         // ---- Listeners (unchanged logic, just relocated) ----
-        voiceModelEdit.doAfterTextChanged { text ->
-            prefs.setVoiceInputModel(text?.toString() ?: "")
-            updateVoiceSettingsVisibility()
+        // The LAN server's model list, for the model picker.
+        if (prefs.getVoiceInputProvider() == "lan") viewModel.startLanModelsFetch()
+        viewModel.lanModels.observe(viewLifecycleOwner) { updateVoiceSettingsVisibility() }
+
+        voiceModelRow.setOnClickListener {
+            pickSttModel(prefs) {
+                prefs.setVoiceInputModel(it)
+                updateVoiceSettingsVisibility()
+            }
         }
 
         voiceProviderToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -81,6 +93,7 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
                     else                     -> "lan"
                 }
                 prefs.setVoiceInputProvider(provider)
+                if (provider == "lan") viewModel.startLanModelsFetch()
                 updateVoiceSettingsVisibility()
             }
         }
@@ -94,6 +107,67 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         }
 
         setupAssistantRows(view, prefs)
+    }
+
+    /**
+     * Models that can transcribe for [provider]. Cloud: OpenRouter's transcription models.
+     * LAN: models marked as transcription models, then everything the LAN server reports
+     * (servers do not say which of their models transcribe).
+     */
+    private fun sttModels(prefs: SharedPreferencesHelper, provider: String): List<LlmModel> {
+        val custom = prefs.getCustomModels()
+        val models = if (provider == "cloud") {
+            prefs.getOpenRouterModels().filter { it.isTranscription } +
+                custom.filter { it.isTranscription && !it.isLANModel }
+        } else {
+            custom.filter { it.isTranscription && it.isLANModel } + viewModel.lanModels.value.orEmpty()
+        }
+        return models.distinctBy { it.apiIdentifier }
+    }
+
+    private fun pickSttModel(prefs: SharedPreferencesHelper, onPick: (String) -> Unit) {
+        val provider = prefs.getVoiceInputProvider()
+        val models = sttModels(prefs, provider)
+        val current = prefs.getVoiceInputModel()
+        val labels = models.map { it.displayName } + "Enter a model ID…"
+        val note = when {
+            models.isNotEmpty() -> null
+            provider == "cloud" -> "No transcription models in the OpenRouter list yet."
+            viewModel.lanModelsLoading.value == true -> "Loading the LAN server's models…"
+            else -> "The LAN server reported no models."
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Speech-to-text model")
+            .apply { if (note != null) setMessage(note) }
+            .apply {
+                // A dialog shows either a message or a list; with no models, offer the ID entry.
+                if (note == null) {
+                    setSingleChoiceItems(labels.toTypedArray(), models.indexOfFirst { it.apiIdentifier == current }) { dialog, which ->
+                        dialog.dismiss()
+                        if (which < models.size) onPick(models[which].apiIdentifier)
+                        else enterSttModelId(current, onPick)
+                    }
+                } else {
+                    setPositiveButton("Enter a model ID") { _, _ -> enterSttModelId(current, onPick) }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun enterSttModelId(current: String, onPick: (String) -> Unit) {
+        val content = layoutInflater.inflate(R.layout.dialog_rename_chat, null)
+        (content as ViewGroup).getChildAt(0).let { (it as TextInputLayout).hint = "Model ID" }
+        val edit = content.findViewById<TextInputEditText>(R.id.renameEdit)
+        edit.inputType = android.text.InputType.TYPE_CLASS_TEXT
+        edit.setText(current)
+        edit.setSelection(current.length)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Speech-to-text model")
+            .setView(content)
+            .setPositiveButton("OK") { _, _ -> onPick(edit.text?.toString()?.trim().orEmpty()) }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /** What the system assistant gesture opens, and the model and prompt it uses. */

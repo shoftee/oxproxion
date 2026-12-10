@@ -26,22 +26,6 @@
             android:orientation="vertical">
 
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="8dp"
-                android:hint="Speech-to-text model ID"
-                app:placeholderText="e.g., Qwen3-ASR-1.7B-8bit">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/voiceInputModelEdit"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
                 style="@style/Settings.Header"
@@ -80,6 +64,23 @@
                     android:layout_weight="1"
                     android:text="Off" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <LinearLayout
+                android:id="@+id/voiceInputModelRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Speech-to-text model" />
+
+                    <TextView
+                        android:id="@+id/voiceInputModelValue"
+                        style="@style/Settings.Summary"
+                        android:text="" />
+                </LinearLayout>
+            </LinearLayout>
 
             <Space
                 android:layout_width="match_parent"
