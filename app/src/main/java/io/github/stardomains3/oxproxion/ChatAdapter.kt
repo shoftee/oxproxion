@@ -805,6 +805,8 @@ class ChatAdapter(
 
             val isError = message.role == "assistant" && text.startsWith("**Error:**")
             val isThinking = text == "working..."
+            // The placeholder text doubles as a marker elsewhere; only its display is capitalised.
+            if (isThinking) messageTextView.text = "Working…"
             val hasActiveTools = message.toolCalls != null && message.toolCalls.isNotEmpty()
 
             when {
