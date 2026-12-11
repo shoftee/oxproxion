@@ -105,28 +105,6 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/collapseThinkingRow"
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Collapse Thinking" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Show only the Thinking header until it is tapped" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/collapseThinkingSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="true" />
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/webSearchRow"
                 style="@style/Settings.Row"
                 android:tag="switch_row">

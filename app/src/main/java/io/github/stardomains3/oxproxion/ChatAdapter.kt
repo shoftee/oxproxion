@@ -74,8 +74,6 @@ class ChatAdapter(
     private var customUserTextColor: Int? = null
 
     private val collapsedStates = mutableMapOf<String, Boolean>()
-    /** The Collapse Thinking setting the per-block states in [collapsedStates] were made under. */
-    private var thinkingCollapsedByDefault: Boolean? = null
     private data class CachedRender(
         val textSizePx: Float,
         val textColor: Int,
@@ -903,13 +901,7 @@ class ChatAdapter(
                 reasoningBlock.hide()
                 return
             }
-            val collapsedByDefault = prefs.getCollapseThinking()
-            if (thinkingCollapsedByDefault != collapsedByDefault) {
-                // A changed setting applies to every block, including ones toggled by hand.
-                thinkingCollapsedByDefault = collapsedByDefault
-                collapsedStates.keys.removeAll { it.startsWith("reasoning_") }
-            }
-            reasoningBlock.show("reasoning_${reasoning.hashCode()}", collapsedByDefault, italic = true) { reasoning }
+            reasoningBlock.show("reasoning_${reasoning.hashCode()}", collapsedByDefault = true, italic = true) { reasoning }
         }
 
         private fun bindToolUse(message: FlexibleMessage) {

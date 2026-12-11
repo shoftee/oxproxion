@@ -69,7 +69,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         switch(R.id.reasoningSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(reasoning = on) } }
         switch(R.id.webSearchSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(webSearch = on) } }
         switch(R.id.convoModeSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(conversationMode = on) } }
-        switch(R.id.collapseThinkingSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(collapseThinking = on) } }
         switch(R.id.streamingSwitch).setOnCheckedChangeListener { _, on ->
             if (binding) return@setOnCheckedChangeListener
             if (!on && !editingDefaults && viewModel.activeChatModel.value.orEmpty().contains("google/lyria", ignoreCase = true)) {
@@ -128,7 +127,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         switch(R.id.toolsSwitch).isChecked = settings.tools
         switch(R.id.streamingSwitch).isChecked = settings.streaming
         switch(R.id.convoModeSwitch).isChecked = settings.conversationMode
-        switch(R.id.collapseThinkingSwitch).isChecked = settings.collapseThinking
         binding = false
 
         // For a chat, show only what its model can use. Defaults apply to any model.
