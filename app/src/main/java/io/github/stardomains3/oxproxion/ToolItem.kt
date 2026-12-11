@@ -65,6 +65,12 @@ data class ToolItem(
                 isEnabled = "find_nearby_places" in enabledSet
             ),
             ToolItem(
+                name = "exa_search",
+                displayName = "Exa Search",
+                description = "Semantic web search that returns the most relevant passages or page text per result. Works in LAN chats too. Customizable: result count (1-25), speed (fast/auto/deep), category (news, papers, companies, people), published date range, and included or excluded domains.",
+                isEnabled = "exa_search" in enabledSet
+            ),
+            ToolItem(
                 name = "set_timer",
                 displayName = "Set Timer",
                 description = "Launch Android timer with optional title",

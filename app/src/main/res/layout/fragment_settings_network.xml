@@ -231,6 +231,36 @@
                     android:layout_marginEnd="-12dp"
                     android:text="Clear" />
             </LinearLayout>
+
+            <TextView
+                style="@style/Settings.Header"
+                android:text="Exa Search" />
+
+            <LinearLayout
+                android:id="@+id/exaApiKeyButton"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="API Key" />
+
+                    <TextView
+                        android:id="@+id/exaApiKeyValue"
+                        style="@style/Settings.Summary"
+                        android:text="Not set" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/exaApiKeyClearButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="-12dp"
+                    android:text="Clear" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

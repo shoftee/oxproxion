@@ -2067,6 +2067,102 @@ class ChatViewModel(
             Tool(
                 type = "function",
                 function = FunctionTool(
+                    name = "exa_search",
+                    description = "Search the web with Exa, a semantic search engine, and get the most relevant passages (or the page text) of each result. Works well with natural-language queries that describe the page you want, e.g. 'blog post comparing SQLite and DuckDB for analytics'. Use for research, technical questions, papers, company or people lookups, and recent news (category 'news' plus a start date).",
+                    parameters = buildJsonObject {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("query") {
+                                put("type", "string")
+                                put(
+                                    "description",
+                                    "What to search for. A descriptive sentence usually works better than keywords."
+                                )
+                            }
+                            putJsonObject("num_results") {
+                                put("type", "integer")
+                                put("description", "Number of results, 1-25. Default 5.")
+                            }
+                            putJsonObject("search_type") {
+                                put("type", "string")
+                                put("enum", buildJsonArray {
+                                    add("auto")
+                                    add("fast")
+                                    add("deep")
+                                })
+                                put(
+                                    "description",
+                                    "'auto' (default) balances quality and speed. 'fast' for quick lookups. 'deep' for thorough multi-step research; slower and more expensive."
+                                )
+                            }
+                            putJsonObject("category") {
+                                put("type", "string")
+                                put("enum", buildJsonArray {
+                                    add("news")
+                                    add("publication")
+                                    add("company")
+                                    add("people")
+                                    add("personal site")
+                                    add("financial report")
+                                })
+                                put(
+                                    "description",
+                                    "Optional. Restrict results to one kind of page. 'company' and 'people' do not support date filters or exclude_domains."
+                                )
+                            }
+                            putJsonObject("contents") {
+                                put("type", "string")
+                                put("enum", buildJsonArray {
+                                    add("highlights")
+                                    add("text")
+                                })
+                                put(
+                                    "description",
+                                    "'highlights' (default) returns the passages most relevant to the query. 'text' returns the page text from the top, for reading a page in full."
+                                )
+                            }
+                            putJsonObject("max_characters") {
+                                put("type", "integer")
+                                put(
+                                    "description",
+                                    "Characters of content per result, 500-10000. Default 2000 for highlights, 5000 for text."
+                                )
+                            }
+                            putJsonObject("start_published_date") {
+                                put("type", "string")
+                                put(
+                                    "description",
+                                    "Optional. Only pages published on or after this date, YYYY-MM-DD."
+                                )
+                            }
+                            putJsonObject("end_published_date") {
+                                put("type", "string")
+                                put(
+                                    "description",
+                                    "Optional. Only pages published on or before this date, YYYY-MM-DD."
+                                )
+                            }
+                            putJsonObject("include_domains") {
+                                put("type", "array")
+                                putJsonObject("items") { put("type", "string") }
+                                put(
+                                    "description",
+                                    "Optional. Only return results from these domains, e.g. [\"arxiv.org\", \"github.com\"]."
+                                )
+                            }
+                            putJsonObject("exclude_domains") {
+                                put("type", "array")
+                                putJsonObject("items") { put("type", "string") }
+                                put("description", "Optional. Never return results from these domains.")
+                            }
+                        }
+                        putJsonArray("required") { add(JsonPrimitive("query")) }
+                    }
+                )
+            ),
+            Tool(
+                type = "function",
+                function = FunctionTool(
                     name = "add_calendar_event",
                     description = "Adds an event to the user's calendar. Provide a title and start date/time; the AI will populate optional fields like location, description, all-day status, and end time as needed (e.g., default end to 1 hour after start for timed events, or next day for all-day). Dates/times should be in ISO 8601 format (e.g., '2023-10-05T14:30:00' for Oct 5, 2023 at 2:30 PM). If the user says a time without specifying AM/PM, ask them to clarify before calling this tool. If you need the current time to resolve a relative date (e.g., 'tomorrow', 'next Friday'), call get_current_datetime first.",
                     parameters = buildJsonObject {
@@ -2243,6 +2339,8 @@ class ChatViewModel(
                 // web_search is LAN-only (it hits the Mac, not Brave directly)
                 add("web_search")
             }
+            // Exa runs on the user's own key; without one the tool can only fail
+            if (!sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_EXA)) add("exa_search")
         }
         // ------------------------------------------------------------
 
@@ -2997,6 +3095,38 @@ class ChatViewModel(
                         }
                     } catch (e: Exception) {
                         "Error: Failed to search with Brave LLM Context – ${e.message}"
+                    }
+                }
+
+                "exa_search" -> {
+                    try {
+                        val arguments =
+                            json.decodeFromString<JsonObject>(toolCall.function.arguments)
+                        val query = arguments["query"]?.jsonPrimitive?.contentOrNull
+                        fun string(name: String) =
+                            arguments[name]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        fun domains(name: String) = (arguments[name] as? JsonArray)
+                            ?.mapNotNull { it.jsonPrimitive.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }
+                            ?.takeIf { it.isNotEmpty() }
+
+                        if (query.isNullOrBlank()) {
+                            "Error: No search query provided."
+                        } else {
+                            searchExa(
+                                query = query,
+                                numResults = arguments["num_results"]?.jsonPrimitive?.intOrNull ?: 5,
+                                searchType = string("search_type"),
+                                category = string("category"),
+                                fullText = string("contents") == "text",
+                                maxCharacters = arguments["max_characters"]?.jsonPrimitive?.intOrNull,
+                                startPublished = string("start_published_date"),
+                                endPublished = string("end_published_date"),
+                                includeDomains = domains("include_domains"),
+                                excludeDomains = domains("exclude_domains")
+                            )
+                        }
+                    } catch (e: Exception) {
+                        "Error: Failed to search with Exa – ${e.message}"
                     }
                 }
 
@@ -3952,6 +4082,109 @@ class ChatViewModel(
             } catch (e: Exception) {
                 "Error: Brave LLM Context failed – ${e.message}"
             }
+        }
+    }
+
+    /** Exa /search with highlights or page text per result, using the user's Exa API key. */
+    private suspend fun searchExa(
+        query: String,
+        numResults: Int,
+        searchType: String?,
+        category: String?,
+        fullText: Boolean,
+        maxCharacters: Int?,
+        startPublished: String?,
+        endPublished: String?,
+        includeDomains: List<String>?,
+        excludeDomains: List<String>?
+    ): String = withContext(Dispatchers.IO) {
+        try {
+            val apiKey = sharedPreferencesHelper.getApiKeyFromPrefs(SharedPreferencesHelper.ALIAS_EXA)
+            if (apiKey.isBlank()) return@withContext "Error: No Exa API key is set. The user can add one in Settings > Network & API."
+
+            // Exa takes ISO 8601 date-times; the model is asked for plain dates.
+            fun isoDate(value: String?, endOfDay: Boolean): String? = when {
+                value.isNullOrBlank() -> null
+                value.contains('T') -> value
+                endOfDay -> "${value}T23:59:59.999Z"
+                else -> "${value}T00:00:00.000Z"
+            }
+            val dateless = category == "company" || category == "people"
+            val chars = (maxCharacters ?: if (fullText) 5000 else 2000).coerceIn(500, 10000)
+
+            val requestBody = buildJsonObject {
+                put("query", query)
+                put("numResults", numResults.coerceIn(1, 25))
+                put("type", searchType?.takeIf { it in listOf("auto", "fast", "deep") } ?: "auto")
+                category?.let { put("category", it) }
+                if (!dateless) {
+                    isoDate(startPublished, endOfDay = false)?.let { put("startPublishedDate", it) }
+                    isoDate(endPublished, endOfDay = true)?.let { put("endPublishedDate", it) }
+                    excludeDomains?.let { list -> putJsonArray("excludeDomains") { list.forEach { add(it) } } }
+                }
+                includeDomains?.let { list -> putJsonArray("includeDomains") { list.forEach { add(it) } } }
+                putJsonObject("contents") {
+                    if (fullText) {
+                        putJsonObject("text") { put("maxCharacters", chars) }
+                    } else {
+                        putJsonObject("highlights") {
+                            put("query", query)
+                            put("maxCharacters", chars)
+                        }
+                    }
+                }
+            }
+
+            val response = httpClient.post("https://api.exa.ai/search") {
+                header("x-api-key", apiKey)
+                contentType(ContentType.Application.Json)
+                setBody(requestBody)
+            }
+
+            if (!response.status.isSuccess()) {
+                val errorBody = try {
+                    response.bodyAsText()
+                } catch (ex: Exception) {
+                    "No details"
+                }
+                return@withContext "Exa Search Error: ${response.status} – $errorBody"
+            }
+
+            val results = response.body<JsonObject>()["results"]?.jsonArray
+            if (results == null || results.isEmpty()) {
+                return@withContext "No results found for: $query"
+            }
+
+            val sb = StringBuilder()
+            sb.appendLine("## Exa Search Results for: \"$query\"")
+            sb.appendLine()
+            results.forEachIndexed { index, element ->
+                val item = element.jsonObject
+                val title = item["title"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "Untitled"
+                val url = item["url"]?.jsonPrimitive?.contentOrNull ?: ""
+                val published = item["publishedDate"]?.jsonPrimitive?.contentOrNull?.take(10)
+                val author = item["author"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+
+                sb.appendLine("### ${index + 1}. $title")
+                sb.appendLine("URL: $url")
+                if (!published.isNullOrBlank()) sb.appendLine("Published: $published")
+                if (author != null) sb.appendLine("Author: $author")
+                sb.appendLine()
+                if (fullText) {
+                    item["text"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?.let { sb.appendLine(it.trim()) }
+                } else {
+                    (item["highlights"] as? JsonArray)
+                        ?.mapNotNull { it.jsonPrimitive.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }
+                        ?.forEach { sb.appendLine(it); sb.appendLine() }
+                }
+                sb.appendLine()
+                sb.appendLine("---")
+                sb.appendLine()
+            }
+            sb.toString()
+        } catch (e: Exception) {
+            "Error: Exa Search failed – ${e.message}"
         }
     }
 

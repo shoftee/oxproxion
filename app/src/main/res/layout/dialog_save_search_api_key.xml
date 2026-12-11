@@ -7,10 +7,10 @@
     android:padding="24dp">
 
     <TextView
-        android:id="@+id/dialog_title_brave_api"
+        android:id="@+id/dialog_title_search_api_key"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Save Brave Search API Key"
+        android:text="Save API Key"
         android:textColor="?attr/colorOnSurface"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"
         android:layout_marginBottom="16dp" />
@@ -18,13 +18,13 @@
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Enter Brave API Key"
-        android:id="@+id/edit_text_lay_brave_api"
+        android:hint="API Key"
+        android:id="@+id/edit_text_lay_search_api_key"
         app:endIconMode="password_toggle"
         app:boxBackgroundMode="outline">
 
         <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/edit_text_brave_api"
+            android:id="@+id/edit_text_search_api_key"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="20sp"
@@ -40,14 +40,14 @@
         android:layout_marginTop="24dp">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/button_cancel_brave_api"
+            android:id="@+id/button_cancel_search_api_key"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Cancel" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/button_save_brave_api"
+            android:id="@+id/button_save_search_api_key"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

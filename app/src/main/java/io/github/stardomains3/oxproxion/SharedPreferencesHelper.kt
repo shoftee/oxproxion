@@ -45,6 +45,7 @@ class SharedPreferencesHelper(context: Context) {
     companion object {
         const val ALIAS_OPENROUTER = "openrouter_api_key"
         const val ALIAS_BRAVE = "brave_search_api_key"
+        const val ALIAS_EXA = "exa_api_key"
         private const val KEY_PROXY_ENABLED = "proxy_enabled"
         private const val KEY_PROXY_MODE = "proxy_mode"
         private const val KEY_PROXY_HOST = "proxy_host"

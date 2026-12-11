@@ -29,6 +29,9 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     private lateinit var orSetButton: View
     private lateinit var orKeyValue: TextView
     private lateinit var braveKeyValue: TextView
+    private lateinit var exaSetButton: View
+    private lateinit var exaClearButton: MaterialButton
+    private lateinit var exaKeyValue: TextView
     private lateinit var timeoutValue: TextView
     private lateinit var creditsButton: View
     private lateinit var creditsSummary: TextView
@@ -77,6 +80,9 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         braveClearButton.visibility = if (hasBraveKey) View.VISIBLE else View.GONE
         orKeyValue.text = if (hasOrKey) "Saved. Tap to replace" else "Not set"
         braveKeyValue.text = if (hasBraveKey) "Saved. Tap to replace" else "Not set"
+        val hasExaKey = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_EXA)
+        exaClearButton.visibility = if (hasExaKey) View.VISIBLE else View.GONE
+        exaKeyValue.text = if (hasExaKey) "Saved. Tap to replace" else "Not set"
 
         timeoutValue.text = "${prefs.getTimeoutMinutes()} min"
 
@@ -100,6 +106,24 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         creditsButton.setRowEnabled(hasOrKey)
         creditsSummary.text =
             if (hasOrKey) "Shows your OpenRouter balance in the chat" else "OpenRouter API key is not set"
+    }
+
+    private fun confirmClearSearchKey(alias: String, service: String) {
+        val prefs = SharedPreferencesHelper(requireContext())
+        if (!prefs.hasApiKey(alias)) {
+            Toast.makeText(requireContext(), "No $service API key saved.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Clear $service API Key")
+            .setMessage("Remove the saved $service API key from this device?")
+            .setPositiveButton("Clear") { _, _ ->
+                prefs.clearApiKey(alias)
+                refreshApiKeyButtons()
+                Toast.makeText(requireContext(), "$service API key cleared.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // The WireGuard and Proxy screens are added over this one, which is only hidden meanwhile.
@@ -138,6 +162,9 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         wireGuardSwitch = view.findViewById(R.id.wireGuardSwitch)
         orKeyValue = view.findViewById(R.id.apiKeyValue)
         braveKeyValue = view.findViewById(R.id.braveApiKeyValue)
+        exaSetButton = view.findViewById(R.id.exaApiKeyButton)
+        exaClearButton = view.findViewById(R.id.exaApiKeyClearButton)
+        exaKeyValue = view.findViewById(R.id.exaApiKeyValue)
         timeoutValue = view.findViewById(R.id.timeoutValue)
 
         // Dialog rows show their current value, so refresh whenever a dialog closes.
@@ -238,30 +265,18 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         }
 
         braveSetButton.setOnClickListener {
-            SaveBraveApiDialogFragment().show(childFragmentManager, SaveBraveApiDialogFragment.TAG)
+            SaveSearchApiKeyDialogFragment.newInstance(SharedPreferencesHelper.ALIAS_BRAVE, "Brave Search")
+                .show(childFragmentManager, SaveSearchApiKeyDialogFragment.TAG)
         }
-
         braveClearButton.setOnClickListener {
-            val prefs = SharedPreferencesHelper(requireContext())
-
-            if (!prefs.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)) {
-                Toast.makeText(requireContext(), "No Brave API key saved.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val dialog = MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Clear Brave API Key")
-                .setMessage("Remove the saved Brave Search API key from this device?")
-                .setPositiveButton("Clear") { _, _ ->
-                    prefs.clearApiKey(SharedPreferencesHelper.ALIAS_BRAVE)
-                    refreshApiKeyButtons()
-                    Toast.makeText(requireContext(), "Brave API key cleared.", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("Cancel", null)
-                .create()
-
-            dialog.show()
-
+            confirmClearSearchKey(SharedPreferencesHelper.ALIAS_BRAVE, "Brave Search")
+        }
+        exaSetButton.setOnClickListener {
+            SaveSearchApiKeyDialogFragment.newInstance(SharedPreferencesHelper.ALIAS_EXA, "Exa")
+                .show(childFragmentManager, SaveSearchApiKeyDialogFragment.TAG)
+        }
+        exaClearButton.setOnClickListener {
+            confirmClearSearchKey(SharedPreferencesHelper.ALIAS_EXA, "Exa")
         }
 // ---- OAuth Authorize ----
         orAuthorizeButton.setOnClickListener {

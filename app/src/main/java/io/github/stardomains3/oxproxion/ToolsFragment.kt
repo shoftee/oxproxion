@@ -106,6 +106,8 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         allItems = allItems.filter { item ->
             if (item.name == "brave_search" || item.name == "brave_news" || item.name == "find_nearby_places") {
                 hasBraveKey
+            } else if (item.name == "exa_search") {
+                sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_EXA)
             } else {
                 true
             }

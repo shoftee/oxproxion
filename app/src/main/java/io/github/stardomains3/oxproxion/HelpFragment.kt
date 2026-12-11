@@ -299,6 +299,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **API Key Button** {{ic_key}} : Opens a dialog to enter your OpenRouter API key.
             *   **Chat Memory : Allows the user to control context by limiting the amount of past messages sent in chat.
             *   **Brave Search API Key Button** {{ic_key}} : Opens a dialog to enter your Brave Search API key. The option for the tool will appear when long-pressing tools button. Allows for local or cloud models to have Brave search results injected into context.
+            *   **Exa Search API Key Button** {{ic_key}} : Opens a dialog to enter your Exa API key. With a key saved, the Exa Search tool appears in the tools list and works with LAN and OpenRouter models alike. It is separate from the Exa engine in OpenRouter's web search, which OpenRouter bills and which only OpenRouter models can use.
             *   **OpenRouter Transforms** : To help with prompts that exceed the maximum context size of a model, OpenRouter supports a custom parameter called transforms. https://openrouter.ai/docs/guides/features/message-transforms
             *   **Home Button in Top Bar** : Shows a button in the chat that goes to the home screen.
             *   **Auto Back after receiving a Share** : If on, when you share text to a share target of the app, it will automatically take you back to the app you shared it from.
