@@ -255,7 +255,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private lateinit var chatAdapter: ChatAdapter
     private lateinit var markwon: Markwon
-    private lateinit var pdfGenerator: PdfGenerator
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
     private lateinit var attachmentPreviewContainer: View
     private lateinit var previewImageView: ImageView
@@ -669,7 +668,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             chatEditText.setText(it)
             chatEditText.setSelection(it.length)
         }
-        pdfGenerator = PdfGenerator(requireContext())
         btnDecreaseFont = view.findViewById(R.id.btnDecreaseFont)
         btnIncreaseFont = view.findViewById(R.id.btnIncreaseFont)
         btnDoneFont = view.findViewById(R.id.btnDoneFont)
@@ -2480,92 +2478,13 @@ $cleanContent
             }
             item("Copy chat", hasMessages) { copyChat() }
             item("Copy chat as Markdown", hasMessages) { copyChatAsMarkdown() }
-            item("Save as Markdown", hasMessages) { saveChatMarkdown() }
-            item("Save as text", hasMessages) { saveChatText() }
             item("Save as HTML", hasMessages) { saveChatHtml() }
-            item("Save as EPUB", hasMessages) { saveChatEpub() }
-            item("Save as PDF", hasMessages) { exportChatPdf() }
             item("Print", hasMessages) { printChat() }
             item("Correct typed text", !chatEditText.text.isNullOrBlank()) { correctInputText() }
             item("Settings") { openAppSettings() }
         }.show()
     }
 
-    private fun exportChatPdf() {
-        val messages = viewModel.chatMessages.value ?: emptyList()
-
-        if (messages.isEmpty()) {
-            Toast.makeText(requireContext(), "No chat history to export", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-
-        lifecycleScope.launch {
-            val modelIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-            val modelName = viewModel.getModelDisplayName(modelIdentifier)
-
-            val filePath = withContext(Dispatchers.IO) {
-                try {
-                    val messages = viewModel.chatMessages.value ?: emptyList()
-                    val generatedImagesMap = mutableMapOf<Int, String>()
-                    messages.forEachIndexed { index, message ->
-                        if (message.role == "assistant" && !message.imageUri.isNullOrEmpty()) {
-                            generatedImagesMap[index] = message.imageUri
-                        }
-                    }
-                    when {
-                        generatedImagesMap.isNotEmpty() -> {
-                            pdfGenerator.generateStyledChatPdfWithGeneratedImages(requireContext(), messages, modelName, generatedImagesMap)
-                        }
-                        viewModel.hasImagesInChat() -> {
-                            pdfGenerator.generateStyledChatPdfWithImages(requireContext(), messages, modelName)
-                        }
-                        else -> {
-                            val markdownText = viewModel.getFormattedChatHistory()
-                            pdfGenerator.generateStyledChatPdf(requireContext(), markdownText, modelName)
-                        }
-                    }
-                } catch (e: Exception) {
-                    null
-                }
-            }
-
-            withContext(Dispatchers.Main) {
-                if (filePath != null) {
-                    val rootView = requireView()
-                    val context = rootView.context
-
-                    // Disable StrictMode check for file:// URI
-                    try {
-                        val m = StrictMode::class.java.getMethod("disableDeathOnFileUriExposure")
-                        m.invoke(null)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-
-                    // Define the target folder path (keeping 'oxproxion')
-                    val path = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "oxproxion")
-
-                    // Create intent to view the folder
-                    val intent = Intent(Intent.ACTION_VIEW)
-                    intent.setDataAndType("file://${path.absolutePath}".toUri(), "resource/folder")
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-                    // Create the system chooser intent
-                    val chooserIntent = Intent.createChooser(intent, "Open Folder")
-
-                    // Show Snackbar with the action
-                    Snackbar.make(rootView, "PDF saved to Downloads", Snackbar.LENGTH_LONG)
-                        .setAction("Open Folder") {
-                            context.startActivity(chooserIntent)
-                        }
-                        .show()
-                } else {
-                    Toast.makeText(requireContext(), "PDF Failed", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
 
     private fun copyChatAsMarkdown() {
         val chatText = viewModel.getFormattedChatHistory()  // Raw Markdown
@@ -2602,38 +2521,8 @@ $cleanContent
         }
     }
 
-    private fun saveChatMarkdown() {
-        val chatText = viewModel.getFormattedChatHistoryMarkdownandPrint()
-        if (chatText.isNotBlank()) {
-            viewModel.saveMarkdownToDownloads(chatText)
-            // No need for local Toast - ViewModel handles UI event via _toolUiEvent
-        } else {
-            Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-        }
-    }
 
-    private fun saveChatEpub() {
-        lifecycleScope.launch {
-            // Reuse your existing HTML generation logic
-            val innerHtml = viewModel.getFormattedChatHistoryEpubHtml()
 
-            if (innerHtml.isNotBlank()) {
-                // Call the new ViewModel function
-                viewModel.saveEpubToDownloads(innerHtml)
-            } else {
-                Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun saveChatText() {
-        val chatText = viewModel.getFormattedChatHistoryTxt()
-        if (chatText.isNotBlank()) {
-            viewModel.saveTxtToDownloads(chatText)
-        } else {
-            Toast.makeText(requireContext(), "Nothing to save", Toast.LENGTH_SHORT).show()
-        }
-    }
 
     private fun saveChatHtml() {
         lifecycleScope.launch {

@@ -75,9 +75,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             "ic_savechat" to R.drawable.ic_savechat,
             "ic_copi" to R.drawable.ic_copi,
             "ic_html" to R.drawable.ic_html,
-             "ic_epub" to R.drawable.ic_epub,
             "ic_print" to R.drawable.ic_print,
-            "ic_pdfnew" to R.drawable.ic_pdfnew,
             "ic_stream" to R.drawable.ic_stream,
              "ic_tools" to R.drawable.ic_tools,
             "ic_reasoning" to R.drawable.ic_reasoning,
@@ -269,11 +267,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ### Contextual Buttons (Enabled during a chat)
             *   **Copy chat** : Copies the full conversation to your clipboard. **Copy chat as Markdown** copies the raw Markdown.
-            *   **Save as Markdown** : Saves the full conversation to a markdown file in your downloads folder. **Save as text** saves a .txt file.
             *   **Save to HTML** {{ic_html}} : Saves the full conversation to an HTML file in your downloads folder.
-            *   **Save to EPUB** {{ic_epub}} : Saves the full conversation to an EPUB file in your downloads folder. Note: Chats with large tables will not render well in EPUB readers.
             *   **Print Chat** {{ic_print}} : Prints the full conversation. You can save as PDF here too. You can select page size too.
-            *   **PDF Button** {{ic_pdfnew}} : Creates a PDF of the entire chat in your downloads folder.
             
             ### Standard Buttons
             *   **Reasoning** (in Chat Settings) : Appears only for models that support reasoning. When enabled, the model thinks before answering; when disabled, it is explicitly told not to. Advanced Reasoning (effort level, token limit) is the row below it.
@@ -496,8 +491,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ### Professional Development
             Get tailored career advice, resume feedback, interview preparation, and industry-specific guidance to advance your professional journey. "You are a career coach who provides actionable advice on resume improvement, interview preparation, and professional growth. Be specific, constructive, and tailored to my industry and experience level."
                 
-            ### Share Chats
-            Use the PDF button and share you chats with family, friends and co-workers.
             
             ---
             
