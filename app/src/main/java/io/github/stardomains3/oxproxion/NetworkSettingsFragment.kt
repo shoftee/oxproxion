@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import kotlinx.coroutines.launch
 
 class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
@@ -30,6 +31,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     private lateinit var creditsSummary: TextView
     private lateinit var wireGuardValue: TextView
     private lateinit var proxyValue: TextView
+    private lateinit var proxySwitch: MaterialSwitch
+    private var bindingProxy = false
     private val viewModel: ChatViewModel by activityViewModels()
 
     private fun refreshApiKeyButtons() {
@@ -48,10 +51,13 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         wireGuardValue.text =
             if (prefs.getWgAutoEnabled() && tunnel.isNotBlank()) "Auto-activates $tunnel" else "Off"
         val proxy = prefs.getProxyConfig()
-        proxyValue.text = if (proxy.enabled) {
+        proxyValue.text = if (proxy.host.isNotBlank()) {
             val type = if (proxy.mode == AppProxyMode.SOCKS5) "SOCKS5" else "HTTP(S)"
             "$type, ${proxy.host}:${proxy.port}"
-        } else "Off"
+        } else "Not set"
+        bindingProxy = true
+        proxySwitch.isChecked = proxy.enabled
+        bindingProxy = false
 
         // Credits come from OpenRouter and can only be queried with its key, so say that instead of failing on tap.
         creditsButton.setRowEnabled(hasOrKey)
@@ -91,6 +97,7 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         creditsSummary = view.findViewById(R.id.creditsSummary)
         wireGuardValue = view.findViewById(R.id.wireGuardValue)
         proxyValue = view.findViewById(R.id.proxyValue)
+        proxySwitch = view.findViewById(R.id.proxySwitch)
         orKeyValue = view.findViewById(R.id.apiKeyValue)
         braveKeyValue = view.findViewById(R.id.braveApiKeyValue)
         timeoutValue = view.findViewById(R.id.timeoutValue)
@@ -126,7 +133,19 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
                 .commit()
         }
         view.findViewById<View>(R.id.wireGuardButton).setOnClickListener { open(WireGuardSettingsFragment()) }
-        view.findViewById<View>(R.id.proxyButton).setOnClickListener { open(ProxySettingsFragment()) }
+        view.findViewById<View>(R.id.proxyButton).setOnClickListener { open(ProxySettingsFragment.newInstance()) }
+        proxySwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (bindingProxy) return@setOnCheckedChangeListener
+            val config = SharedPreferencesHelper(requireContext()).getProxyConfig()
+            if (isChecked && config.validationError() != null) {
+                // Nothing usable to turn on yet: set it up first; saving there turns it on.
+                refreshApiKeyButtons()
+                open(ProxySettingsFragment.newInstance(enableOnSave = true))
+                return@setOnCheckedChangeListener
+            }
+            SharedPreferencesHelper(requireContext()).saveProxyConfig(config.copy(enabled = isChecked))
+            viewModel.refreshPublicHttpClient()
+        }
 
         // ---- Request Timeout ----
         timeoutButton.setOnClickListener {

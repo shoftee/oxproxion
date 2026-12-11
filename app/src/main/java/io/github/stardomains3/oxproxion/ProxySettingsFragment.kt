@@ -1,119 +1,128 @@
 package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.View
-import android.widget.TextView
-import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.core.os.bundleOf
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Proxy for public traffic. Every change is saved at once; a config that is switched on
- * must be valid, so an invalid edit is refused rather than saved.
+ * Editor for the proxy's type, host and port. Whether the proxy is in use is the switch on
+ * the Proxy row in Network & API; opened from that switch ([newInstance] with
+ * enableOnSave), saving also turns the proxy on.
  */
 class ProxySettingsFragment : Fragment(R.layout.fragment_settings_proxy) {
     private val viewModel: ChatViewModel by activityViewModels()
 
     private lateinit var prefs: SharedPreferencesHelper
-    private lateinit var enabledSwitch: MaterialSwitch
-    private lateinit var typeValue: TextView
-    private lateinit var hostValue: TextView
-    private lateinit var portValue: TextView
-    private lateinit var toolbar: MaterialToolbar
-    private var binding = false
+    private lateinit var saved: AppProxyConfig
+    private lateinit var typeToggle: MaterialButtonToggleGroup
+    private lateinit var hostLayout: TextInputLayout
+    private lateinit var hostEdit: TextInputEditText
+    private lateinit var portLayout: TextInputLayout
+    private lateinit var portEdit: TextInputEditText
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
-        view.setupSettingsRows()
-        toolbar = view.findViewById(R.id.toolbar)
-        toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
+        prefs = SharedPreferencesHelper(requireContext())
+        saved = prefs.getProxyConfig()
+
+        typeToggle = view.findViewById(R.id.proxyTypeToggle)
+        hostLayout = view.findViewById(R.id.proxyHostLayout)
+        hostEdit = view.findViewById(R.id.proxyHostEdit)
+        portLayout = view.findViewById(R.id.proxyPortLayout)
+        portEdit = view.findViewById(R.id.proxyPortEdit)
+
+        if (savedInstanceState == null) {
+            typeToggle.check(
+                if (saved.mode == AppProxyMode.SOCKS5) R.id.proxyTypeSocks else R.id.proxyTypeHttp
+            )
+            hostEdit.setText(saved.host)
+            if (saved.port > 0) portEdit.setText(saved.port.toString())
+        }
+        hostEdit.doAfterTextChanged { hostLayout.error = null }
+        portEdit.doAfterTextChanged { portLayout.error = null }
+
+        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.menu.findItem(R.id.action_remove_proxy).isVisible = saved != AppProxyConfig()
+        toolbar.routeTextAction(R.id.action_save_proxy)
         toolbar.setOnMenuItemClickListener {
-            if (it.itemId != R.id.action_clear_proxy) return@setOnMenuItemClickListener false
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Clear Proxy")
-                .setMessage("Turn the proxy off and remove its host and port?")
-                .setPositiveButton("Clear") { _, _ -> update(AppProxyConfig()) }
-                .setNegativeButton("Cancel", null)
-                .show()
+            when (it.itemId) {
+                R.id.action_save_proxy -> save()
+                R.id.action_remove_proxy -> confirmRemove()
+                else -> return@setOnMenuItemClickListener false
+            }
             true
         }
-
-        prefs = SharedPreferencesHelper(requireContext())
-        enabledSwitch = view.findViewById(R.id.proxyEnabledSwitch)
-        typeValue = view.findViewById(R.id.proxyTypeValue)
-        hostValue = view.findViewById(R.id.proxyHostValue)
-        portValue = view.findViewById(R.id.proxyPortValue)
-
-        enabledSwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (!binding) update(prefs.getProxyConfig().copy(enabled = isChecked))
-        }
-
-        view.findViewById<View>(R.id.proxyTypeRow).setOnClickListener {
-            val config = prefs.getProxyConfig()
-            val modes = AppProxyMode.entries
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Proxy Type")
-                .setSingleChoiceItems(
-                    modes.map { it.label() }.toTypedArray(), modes.indexOf(config.mode)
-                ) { dialog, which ->
-                    update(config.copy(mode = modes[which]))
-                    dialog.dismiss()
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-        view.findViewById<View>(R.id.proxyHostRow).setOnClickListener {
-            val config = prefs.getProxyConfig()
-            showTextEntryDialog(
-                "Proxy Host", "Host name or IP address", config.host,
-                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            ) { update(config.copy(host = it)) }
-        }
-        view.findViewById<View>(R.id.proxyPortRow).setOnClickListener {
-            val config = prefs.getProxyConfig()
-            showTextEntryDialog(
-                "Proxy Port", "Port", if (config.port > 0) config.port.toString() else "",
-                InputType.TYPE_CLASS_NUMBER
-            ) { update(config.copy(port = it.toIntOrNull() ?: 0)) }
-        }
-
-        bind()
+        toolbar.setNavigationOnClickListener { leave() }
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = leave()
+            },
+        )
     }
 
-    /** Saves [config] unless it is switched on and invalid; the rows always show what is saved. */
-    private fun update(config: AppProxyConfig) {
-        val error = if (config.enabled) config.validationError() else null
-        if (error != null) {
-            Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show()
-        } else {
-            prefs.saveProxyConfig(config)
-            viewModel.refreshPublicHttpClient()
+    private fun draft() = saved.copy(
+        mode = if (typeToggle.checkedButtonId == R.id.proxyTypeSocks) AppProxyMode.SOCKS5 else AppProxyMode.HTTP,
+        host = hostEdit.text?.toString()?.trim().orEmpty(),
+        port = portEdit.text?.toString()?.trim()?.toIntOrNull() ?: 0,
+    )
+
+    private fun save() {
+        val draft = draft()
+        // validationError() reports the host first; check each field against a valid other one.
+        val hostError = draft.copy(port = 1).validationError()
+        val portError = draft.copy(host = "proxy").validationError()
+        hostLayout.error = hostError
+        portLayout.error = portError
+        if (hostError != null || portError != null) return
+
+        val enable = arguments?.getBoolean(ARG_ENABLE_ON_SAVE) == true
+        commit(draft.copy(enabled = draft.enabled || enable))
+    }
+
+    private fun confirmRemove() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Remove Proxy")
+            .setMessage("Turn the proxy off and remove its settings?")
+            .setPositiveButton("Remove") { _, _ -> commit(AppProxyConfig()) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun commit(config: AppProxyConfig) {
+        prefs.saveProxyConfig(config)
+        viewModel.refreshPublicHttpClient()
+        parentFragmentManager.popBackStack()
+    }
+
+    private fun leave() {
+        if (draft() == saved) {
+            parentFragmentManager.popBackStack()
+            return
         }
-        bind()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Discard changes?")
+            .setMessage("Your proxy changes have not been saved.")
+            .setPositiveButton("Discard") { _, _ -> parentFragmentManager.popBackStack() }
+            .setNegativeButton("Keep Editing", null)
+            .show()
     }
 
-    private fun bind() {
-        val config = prefs.getProxyConfig()
-        binding = true
-        enabledSwitch.isChecked = config.enabled
-        binding = false
-        typeValue.text = config.mode.label()
-        hostValue.text = config.host.ifBlank { NOT_SET }
-        portValue.text = if (config.port > 0) config.port.toString() else NOT_SET
-        toolbar.menu.findItem(R.id.action_clear_proxy).isVisible = config != AppProxyConfig()
-    }
+    companion object {
+        private const val ARG_ENABLE_ON_SAVE = "enable_on_save"
 
-    private fun AppProxyMode.label() = when (this) {
-        AppProxyMode.HTTP -> "HTTP(S)"
-        AppProxyMode.SOCKS5 -> "SOCKS5"
-    }
-
-    private companion object {
-        const val NOT_SET = "Not set"
+        fun newInstance(enableOnSave: Boolean = false) = ProxySettingsFragment().apply {
+            arguments = bundleOf(ARG_ENABLE_ON_SAVE to enableOnSave)
+        }
     }
 }

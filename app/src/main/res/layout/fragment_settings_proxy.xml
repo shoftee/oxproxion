@@ -9,7 +9,7 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        style="@style/Settings.Toolbar"
+        style="@style/Settings.Toolbar.Editor"
         app:menu="@menu/proxy_settings_menu"
         app:title="Proxy" />
 
@@ -22,79 +22,71 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp">
 
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/proxyTypeToggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleSelection="true">
 
-                <LinearLayout style="@style/Settings.Texts">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/proxyTypeHttp"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="HTTP(S)" />
 
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Use Proxy" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/proxyTypeSocks"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="SOCKS5" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
 
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Send OpenRouter and web traffic through a proxy" />
-                </LinearLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/proxyHostLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:hint="Host"
+                app:helperText="Host name or IP address, e.g. 192.168.1.10">
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/proxyEnabledSwitch"
-                    style="@style/Settings.Trailing" />
-            </LinearLayout>
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/proxyHostEdit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionNext"
+                    android:inputType="textUri"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-            <LinearLayout
-                android:id="@+id/proxyTypeRow"
-                style="@style/Settings.Row">
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/proxyPortLayout"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Port">
 
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Type" />
-
-                    <TextView
-                        android:id="@+id/proxyTypeValue"
-                        style="@style/Settings.Summary" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/proxyHostRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Host" />
-
-                    <TextView
-                        android:id="@+id/proxyHostValue"
-                        style="@style/Settings.Summary" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/proxyPortRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Port" />
-
-                    <TextView
-                        android:id="@+id/proxyPortValue"
-                        style="@style/Settings.Summary" />
-                </LinearLayout>
-            </LinearLayout>
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/proxyPortEdit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
                 style="@style/Settings.Summary"
-                android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="16dp"
                 android:text="Experimental. Covers chats, the model list, images and web search. LAN traffic and the browser sign-in never use the proxy. If the proxy can't be reached, requests fail instead of going direct." />
         </LinearLayout>

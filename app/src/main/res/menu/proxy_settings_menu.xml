@@ -2,9 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_clear_proxy"
+        android:id="@+id/action_remove_proxy"
         android:icon="@drawable/ic_trash"
-        android:title="Clear"
+        android:title="Remove"
         app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_save_proxy"
+        android:title="Save"
+        app:actionLayout="@layout/toolbar_save_button"
         app:showAsAction="always" />
 </menu>
