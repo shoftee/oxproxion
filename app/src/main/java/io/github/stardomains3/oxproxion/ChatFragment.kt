@@ -4539,9 +4539,9 @@ $cleanContent
                 "For better security, this version now validates HTTPS certificates when " +
                         "connecting to your LAN server.\n\n" +
                         "Your endpoint ($endpoint) uses HTTPS. If your server has a valid " +
-                        "certificate, nothing changes. If it uses a self-signed certificate " +
-                        "(typical for home servers), connections will fail until you enable " +
-                        "\"Allow Insecure LAN Certificates\" in LAN settings."
+                        "certificate, nothing changes. If its certificate doesn't validate, " +
+                        "for example because it is self-signed, connections will fail until " +
+                        "you turn on \"Skip Certificate Checks\" in LAN Settings."
             )
             .setPositiveButton("Open LAN Settings") { _, _ ->
                 parentFragmentManager.beginTransaction()

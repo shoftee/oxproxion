@@ -61,12 +61,12 @@
 
                         <TextView
                             style="@style/Settings.Title"
-                            android:text="Allow Insecure LAN Certificates (self-signed)" />
+                            android:text="Skip Certificate Checks" />
 
                         <TextView
                             android:id="@+id/tlsWarningText"
                             style="@style/Settings.Summary"
-                            android:text="If using HTTPS and its certificate is self-signed (typical for home servers), enable this or the connection will fail. Leave off if your server has a valid certificate." />
+                            android:text="Accept any HTTPS certificate from the LAN server, without checking who issued it, its host name or expiry. Needed for self-signed certificates. Leave off if the server has a valid certificate; with it on, anyone on the network path could intercept LAN traffic." />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch

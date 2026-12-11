@@ -5703,8 +5703,8 @@ class ChatViewModel(
         **Error:**
         ---
         HTTPS certificate validation failed for your LAN server.
-        If it uses a **self-signed certificate** (typical for home servers), enable
-        **"Allow Insecure LAN Certificates"** in LAN Settings and try again.
+        If the server uses a certificate that can't be validated, such as a self-signed one,
+        turn on **"Skip Certificate Checks"** in LAN Settings and try again.
         """.trimIndent()
                 } else {
                     "**Error:**\n---\nTLS error: ${e.localizedMessage ?: "Certificate validation failed"}"
