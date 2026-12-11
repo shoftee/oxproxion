@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_remove_wg"
+        android:icon="@drawable/ic_trash"
+        android:title="Remove"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_save_wg"
+        android:title="Save"
+        app:actionLayout="@layout/toolbar_save_button"
+        app:showAsAction="always" />
+</menu>

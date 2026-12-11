@@ -47,26 +47,43 @@
                     style="@style/Settings.Chevron" />
             </LinearLayout>
 
+            <!-- Split rows: the text opens the editor, the switch turns the feature on and off. -->
             <LinearLayout
-                android:id="@+id/wireGuardButton"
-                style="@style/Settings.Row">
+                style="@style/Settings.Row.Static"
+                android:paddingStart="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp">
 
-                <LinearLayout style="@style/Settings.Texts">
+                <LinearLayout
+                    android:id="@+id/wireGuardButton"
+                    style="@style/Settings.Row"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingEnd="16dp">
 
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="WireGuard" />
+                    <LinearLayout style="@style/Settings.Texts">
 
-                    <TextView
-                        android:id="@+id/wireGuardValue"
-                        style="@style/Settings.Summary" />
+                        <TextView
+                            style="@style/Settings.Title"
+                            android:text="WireGuard" />
+
+                        <TextView
+                            android:id="@+id/wireGuardValue"
+                            style="@style/Settings.Summary" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <ImageView
-                    style="@style/Settings.Chevron" />
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/colorOutlineVariant" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/wireGuardSwitch"
+                    style="@style/Settings.Trailing"
+                    android:contentDescription="Auto-activate WireGuard" />
             </LinearLayout>
 
-            <!-- Split row: the text opens the proxy editor, the switch turns the proxy on and off. -->
             <LinearLayout
                 style="@style/Settings.Row.Static"
                 android:paddingStart="0dp"

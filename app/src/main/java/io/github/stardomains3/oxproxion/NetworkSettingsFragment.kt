@@ -1,10 +1,13 @@
 package io.github.stardomains3.oxproxion
 
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -32,7 +35,37 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     private lateinit var wireGuardValue: TextView
     private lateinit var proxyValue: TextView
     private lateinit var proxySwitch: MaterialSwitch
-    private var bindingProxy = false
+    private lateinit var wireGuardSwitch: MaterialSwitch
+    private var bindingSwitches = false
+
+    // Registered at property initialization so view recreation never throws.
+    private val wgPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            SharedPreferencesHelper(requireContext()).saveWgAutoEnabled(true)
+        } else {
+            Toast.makeText(
+                requireContext(),
+                "WireGuard tunnel control permission denied, so auto-activation stays off.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+        refreshApiKeyButtons()
+    }
+
+    /** Turns WireGuard auto-activation on once the WireGuard app's permission is granted. */
+    private fun enableWireGuard() {
+        if (ContextCompat.checkSelfPermission(requireContext(), WG_CONTROL_TUNNELS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            SharedPreferencesHelper(requireContext()).saveWgAutoEnabled(true)
+            refreshApiKeyButtons()
+        } else {
+            refreshApiKeyButtons()
+            wgPermissionLauncher.launch(WG_CONTROL_TUNNELS)
+        }
+    }
     private val viewModel: ChatViewModel by activityViewModels()
 
     private fun refreshApiKeyButtons() {
@@ -48,16 +81,20 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         timeoutValue.text = "${prefs.getTimeoutMinutes()} min"
 
         val tunnel = prefs.getWgTunnelName()
-        wireGuardValue.text =
-            if (prefs.getWgAutoEnabled() && tunnel.isNotBlank()) "Auto-activates $tunnel" else "Off"
+        wireGuardValue.text = when {
+            tunnel.isBlank() -> "Not set"
+            prefs.getWgAutoEnabled() -> "Auto-activates \"$tunnel\""
+            else -> "\"$tunnel\", auto-activate off"
+        }
         val proxy = prefs.getProxyConfig()
         proxyValue.text = if (proxy.host.isNotBlank()) {
             val type = if (proxy.mode == AppProxyMode.SOCKS5) "SOCKS5" else "HTTP(S)"
             "$type, ${proxy.host}:${proxy.port}"
         } else "Not set"
-        bindingProxy = true
+        bindingSwitches = true
         proxySwitch.isChecked = proxy.enabled
-        bindingProxy = false
+        wireGuardSwitch.isChecked = prefs.getWgAutoEnabled() && tunnel.isNotBlank()
+        bindingSwitches = false
 
         // Credits come from OpenRouter and can only be queried with its key, so say that instead of failing on tap.
         creditsButton.setRowEnabled(hasOrKey)
@@ -98,6 +135,7 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         wireGuardValue = view.findViewById(R.id.wireGuardValue)
         proxyValue = view.findViewById(R.id.proxyValue)
         proxySwitch = view.findViewById(R.id.proxySwitch)
+        wireGuardSwitch = view.findViewById(R.id.wireGuardSwitch)
         orKeyValue = view.findViewById(R.id.apiKeyValue)
         braveKeyValue = view.findViewById(R.id.braveApiKeyValue)
         timeoutValue = view.findViewById(R.id.timeoutValue)
@@ -132,10 +170,28 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
                 .addToBackStack(null)
                 .commit()
         }
-        view.findViewById<View>(R.id.wireGuardButton).setOnClickListener { open(WireGuardSettingsFragment()) }
+        view.findViewById<View>(R.id.wireGuardButton).setOnClickListener {
+            open(WireGuardSettingsFragment.newInstance())
+        }
+        wireGuardSwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (bindingSwitches) return@setOnCheckedChangeListener
+            val prefs = SharedPreferencesHelper(requireContext())
+            when {
+                !isChecked -> prefs.saveWgAutoEnabled(false)
+                prefs.getWgTunnelName().isBlank() -> {
+                    // No tunnel to activate yet: name it first; saving there comes back here.
+                    refreshApiKeyButtons()
+                    open(WireGuardSettingsFragment.newInstance(enableOnSave = true))
+                }
+                else -> enableWireGuard()
+            }
+        }
+        parentFragmentManager.setFragmentResultListener(
+            WireGuardSettingsFragment.RESULT_ENABLE, viewLifecycleOwner
+        ) { _, _ -> enableWireGuard() }
         view.findViewById<View>(R.id.proxyButton).setOnClickListener { open(ProxySettingsFragment.newInstance()) }
         proxySwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (bindingProxy) return@setOnCheckedChangeListener
+            if (bindingSwitches) return@setOnCheckedChangeListener
             val config = SharedPreferencesHelper(requireContext()).getProxyConfig()
             if (isChecked && config.validationError() != null) {
                 // Nothing usable to turn on yet: set it up first; saving there turns it on.
@@ -250,5 +306,7 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         refreshApiKeyButtons()
     }
 
+    private companion object {
+        const val WG_CONTROL_TUNNELS = "com.wireguard.android.permission.CONTROL_TUNNELS"
+    }
 }
-

@@ -1,100 +1,106 @@
 package io.github.stardomains3.oxproxion
 
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
-import android.widget.TextView
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
+import androidx.activity.OnBackPressedCallback
+import androidx.core.os.bundleOf
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 /**
- * WireGuard auto-activation for the LAN server. Changes are saved at once. Turning it on
- * needs a tunnel name and the WireGuard app's tunnel control permission.
+ * Editor for the WireGuard tunnel name. Auto-activation is the switch on the WireGuard row
+ * in Network & API. Opened from that switch ([newInstance] with enableOnSave), saving
+ * sends [RESULT_ENABLE] back so the row can ask for the tunnel permission and turn it on.
  */
 class WireGuardSettingsFragment : Fragment(R.layout.fragment_settings_wireguard) {
 
     private lateinit var prefs: SharedPreferencesHelper
-    private lateinit var autoSwitch: MaterialSwitch
-    private lateinit var tunnelValue: TextView
-    private var binding = false
-
-    // Registered at property initialization so view recreation never throws.
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            prefs.saveWgAutoEnabled(true)
-        } else {
-            Toast.makeText(
-                requireContext(),
-                "WireGuard tunnel control permission denied, so auto-activation stays off.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-        bind()
-    }
+    private lateinit var saved: String
+    private lateinit var nameLayout: TextInputLayout
+    private lateinit var nameEdit: TextInputEditText
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
-        view.setupSettingsRows()
-        view.findViewById<MaterialToolbar>(R.id.toolbar)
-            .setNavigationOnClickListener { parentFragmentManager.popBackStack() }
-
         prefs = SharedPreferencesHelper(requireContext())
-        autoSwitch = view.findViewById(R.id.wgAutoSwitch)
-        tunnelValue = view.findViewById(R.id.wgTunnelNameValue)
+        saved = prefs.getWgTunnelName()
 
-        autoSwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (binding) return@setOnCheckedChangeListener
-            if (!isChecked) {
-                prefs.saveWgAutoEnabled(false)
-            } else if (prefs.getWgTunnelName().isBlank()) {
-                bind()
-                editTunnelName { if (it.isNotBlank()) enable() }
-            } else {
-                enable()
+        nameLayout = view.findViewById(R.id.wgTunnelNameLayout)
+        nameEdit = view.findViewById(R.id.wgTunnelNameEdit)
+        if (savedInstanceState == null) nameEdit.setText(saved)
+        nameEdit.doAfterTextChanged { nameLayout.error = null }
+
+        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.menu.findItem(R.id.action_remove_wg).isVisible = saved.isNotBlank()
+        toolbar.routeTextAction(R.id.action_save_wg)
+        toolbar.setOnMenuItemClickListener {
+            when (it.itemId) {
+                R.id.action_save_wg -> save()
+                R.id.action_remove_wg -> confirmRemove()
+                else -> return@setOnMenuItemClickListener false
             }
+            true
         }
-        view.findViewById<View>(R.id.wgTunnelNameRow).setOnClickListener {
-            editTunnelName { if (it.isBlank()) prefs.saveWgAutoEnabled(false) }
-        }
-
-        bind()
+        toolbar.setNavigationOnClickListener { leave() }
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = leave()
+            },
+        )
     }
 
-    private fun editTunnelName(then: (String) -> Unit) {
-        showTextEntryDialog("Tunnel Name", "Tunnel name (exact)", prefs.getWgTunnelName()) {
-            prefs.saveWgTunnelName(it)
-            then(it)
-            bind()
+    private fun draft() = nameEdit.text?.toString()?.trim().orEmpty()
+
+    private fun save() {
+        val name = draft()
+        if (name.isBlank()) {
+            nameLayout.error = "Tunnel name is required"
+            return
         }
-    }
-
-    private fun enable() {
-        if (ContextCompat.checkSelfPermission(requireContext(), CONTROL_TUNNELS) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            prefs.saveWgAutoEnabled(true)
-            bind()
-        } else {
-            bind()
-            permissionLauncher.launch(CONTROL_TUNNELS)
+        prefs.saveWgTunnelName(name)
+        if (arguments?.getBoolean(ARG_ENABLE_ON_SAVE) == true) {
+            parentFragmentManager.setFragmentResult(RESULT_ENABLE, Bundle.EMPTY)
         }
+        parentFragmentManager.popBackStack()
     }
 
-    private fun bind() {
-        binding = true
-        autoSwitch.isChecked = prefs.getWgAutoEnabled()
-        binding = false
-        tunnelValue.text = prefs.getWgTunnelName().ifBlank { "Not set" }
+    private fun confirmRemove() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Remove WireGuard")
+            .setMessage("Turn auto-activate off and remove the tunnel name?")
+            .setPositiveButton("Remove") { _, _ ->
+                prefs.saveWgAutoEnabled(false)
+                prefs.saveWgTunnelName("")
+                parentFragmentManager.popBackStack()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
-    private companion object {
-        const val CONTROL_TUNNELS = "com.wireguard.android.permission.CONTROL_TUNNELS"
+    private fun leave() {
+        if (draft() == saved) {
+            parentFragmentManager.popBackStack()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Discard changes?")
+            .setMessage("Your WireGuard changes have not been saved.")
+            .setPositiveButton("Discard") { _, _ -> parentFragmentManager.popBackStack() }
+            .setNegativeButton("Keep Editing", null)
+            .show()
+    }
+
+    companion object {
+        const val RESULT_ENABLE = "wireguard_enable"
+        private const val ARG_ENABLE_ON_SAVE = "enable_on_save"
+
+        fun newInstance(enableOnSave: Boolean = false) = WireGuardSettingsFragment().apply {
+            arguments = bundleOf(ARG_ENABLE_ON_SAVE to enableOnSave)
+        }
     }
 }
