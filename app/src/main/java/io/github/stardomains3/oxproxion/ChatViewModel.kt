@@ -2339,7 +2339,10 @@ class ChatViewModel(
                 // web_search is LAN-only (it hits the Mac, not Brave directly)
                 add("web_search")
             }
-            // Exa runs on the user's own key; without one the tool can only fail
+            // Brave and Exa run on the user's own keys; without one their tools can only fail
+            if (!sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)) {
+                addAll(listOf("brave_search", "brave_news", "find_nearby_places"))
+            }
             if (!sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_EXA)) add("exa_search")
         }
         // ------------------------------------------------------------
