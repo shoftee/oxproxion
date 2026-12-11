@@ -114,38 +114,6 @@
                 android:text="Chat colors" />
 
             <LinearLayout
-                android:id="@+id/aiColorButton"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="AI Bubble Color" />
-
-                    <TextView
-                        android:id="@+id/aiColorValue"
-                        style="@style/Settings.Summary"
-                        android:text="Default" />
-                </LinearLayout>
-
-                <View
-                    android:id="@+id/aiColorSwatch"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="16dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/aiColorDefaultButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="-12dp"
-                    android:text="Reset" />
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/userColorButton"
                 style="@style/Settings.Row">
 

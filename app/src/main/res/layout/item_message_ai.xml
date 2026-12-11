@@ -1,191 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- A model reply: no bubble. Text, the Thinking / Tool Used rows and the action icons share
+     one 16dp inset from the screen edge (8dp here, plus 8dp on the parts or inside the icons). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="8dp"
     android:paddingVertical="4dp">
 
+    <include
+        android:id="@+id/reasoningBlock"
+        layout="@layout/item_disclosure" />
+
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/aiGroup"
-        android:layout_width="0dp"
+        android:id="@+id/messageContainer"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_percent="1.0"
-        app:layout_constraintHorizontal_bias="0.0">
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/reasoningContainer"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_reasoning"
-            android:paddingStart="8dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="4dp">
 
-            <TextView
-                android:id="@+id/reasoningHeader"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Thinking"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="#9E9E9E"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@id/reasoningToggleButton"
-                app:layout_constraintBottom_toBottomOf="@id/reasoningToggleButton" />
-
-            <ImageButton
-                android:id="@+id/reasoningToggleButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Toggle reasoning"
-                android:padding="14dp"
-                android:src="@drawable/ic_expand_more"
-                app:tint="#777777"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/reasoningTextView"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:textColor="#9E9E9E"
-                android:textIsSelectable="true"
-                android:textSize="13sp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/reasoningToggleButton" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/messageContainer"
+        <ImageView
+            android:id="@+id/generatedImageView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_ai_message"
-            android:padding="10dp"
-            android:layout_marginTop="16dp"
-            app:layout_goneMarginTop="0dp"
+            android:layout_marginBottom="8dp"
+            android:adjustViewBounds="true"
+            android:maxHeight="300dp"
+            android:scaleType="centerInside"
+            android:visibility="gone"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-            app:layout_constraintTop_toBottomOf="@id/reasoningContainer"
-            app:layout_constraintHorizontal_bias="0.0">
-
-            <ImageView
-                android:id="@+id/generatedImageView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="4dp"
-                android:layout_marginTop="8dp"
-                android:adjustViewBounds="true"
-                android:maxHeight="300dp"
-                android:scaleType="centerInside"
-                android:visibility="gone"
-                app:layout_constrainedWidth="true"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/messageTextView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="start|top"
-                android:text="AI message here"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textColorLink="@android:color/holo_blue_dark"
-                android:textIsSelectable="true"
-                android:textSize="16sp"
-                android:linksClickable="true"
-                app:layout_constrainedWidth="true"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/generatedImageView" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <!-- Horizontal scroll wrapper for AI Buttons -->
-        <HorizontalScrollView
-            android:id="@+id/buttonScrollView"
+        <TextView
+            android:id="@+id/messageTextView"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:scrollbars="none"
-            android:overScrollMode="never"
+            android:gravity="start|top"
+            android:text="AI message here"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorLink="@android:color/holo_blue_dark"
+            android:textIsSelectable="true"
+            android:textSize="16sp"
+            android:linksClickable="true"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/messageContainer">
-
-            <LinearLayout
-                android:id="@+id/buttonContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp">
-
-                <!-- Copy button kept at far left (closest to screen edge) -->
-                <ImageButton
-                    android:id="@+id/copyButton"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:scaleType="fitCenter"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Copy text"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_copi"
-                    app:tint="#777777" />
-
-
-
-
-
-
-                <ImageButton
-                    android:id="@+id/ttsButton"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:scaleType="fitCenter"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Speak text"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_volume_up"
-                    app:tint="#777777" />
-
-                <ImageButton
-                    android:id="@+id/saveFileButton"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:scaleType="fitCenter"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Save as file"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_filesave"
-                    app:tint="#777777" />
-
-                <ImageButton
-                    android:id="@+id/collapseToggleButton"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:scaleType="fitCenter"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Toggle expand"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_expand_more"
-                    android:visibility="visible"
-                    app:tint="#777777" />
-
-            </LinearLayout>
-        </HorizontalScrollView>
+            app:layout_constraintTop_toBottomOf="@id/generatedImageView" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <include
+        android:id="@+id/toolBlock"
+        layout="@layout/item_disclosure" />
+
+    <!-- Horizontal scroll wrapper for AI Buttons -->
+    <HorizontalScrollView
+        android:id="@+id/buttonScrollView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:scrollbars="none"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/buttonContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+>
+
+            <ImageButton
+                android:id="@+id/copyButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:scaleType="fitCenter"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Copy text"
+                android:padding="8dp"
+                android:src="@drawable/ic_copi"
+                app:tint="#777777" />
+
+
+
+
+
+
+            <ImageButton
+                android:id="@+id/ttsButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:scaleType="fitCenter"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Speak text"
+                android:padding="8dp"
+                android:src="@drawable/ic_volume_up"
+                app:tint="#777777" />
+
+            <ImageButton
+                android:id="@+id/saveFileButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:scaleType="fitCenter"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Save as file"
+                android:padding="8dp"
+                android:src="@drawable/ic_filesave"
+                app:tint="#777777" />
+
+            <ImageButton
+                android:id="@+id/collapseToggleButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:scaleType="fitCenter"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Toggle expand"
+                android:padding="8dp"
+                android:src="@drawable/ic_expand_more"
+                android:visibility="visible"
+                app:tint="#777777" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+</LinearLayout>

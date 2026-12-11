@@ -22,13 +22,10 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
     private lateinit var prefs: SharedPreferencesHelper
     private lateinit var amoledContainer: View
     private lateinit var amoledSwitch: MaterialSwitch
-    private lateinit var aiColorButton: View
     private lateinit var userColorButton: View
 
     private lateinit var aiTextColorButton: View
     private lateinit var userTextColorButton: View
-    private val DEFAULT_AI_DAY = 0xFFFFFFFF.toInt()
-    private val DEFAULT_AI_NIGHT = 0xFF2C2C2C.toInt()
     private val DEFAULT_USER_DAY = 0xFFEAEAEA.toInt()
     private val DEFAULT_USER_NIGHT = 0xFF222f3d.toInt()
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -38,10 +35,8 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
-        aiColorButton = view.findViewById(R.id.aiColorButton)
         userColorButton = view.findViewById(R.id.userColorButton)
 
-        val aiDefaultButton = view.findViewById<MaterialButton>(R.id.aiColorDefaultButton)
         val userDefaultButton = view.findViewById<MaterialButton>(R.id.userColorDefaultButton)
         aiTextColorButton = view.findViewById(R.id.aiTextColorButton)
         userTextColorButton = view.findViewById(R.id.userTextColorButton)
@@ -80,19 +75,10 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         }
         keepScreenOnSwitch.isChecked = prefs.getKeepScreenOnPreference()
 
-        aiColorButton.setOnClickListener {
-            val ctx = requireContext()
-            val initial = prefs.getAiBubbleColor(ctx) ?: defaultFor(ctx, isAi = true)
-            showColorPickerDialog("AI Bubble Color", initial) { prefs.setAiBubbleColor(ctx, it) }
-        }
         userColorButton.setOnClickListener {
             val ctx = requireContext()
-            val initial = prefs.getUserBubbleColor(ctx) ?: defaultFor(ctx, isAi = false)
+            val initial = prefs.getUserBubbleColor(ctx) ?: defaultUserColor(ctx)
             showColorPickerDialog("User Bubble Color", initial) { prefs.setUserBubbleColor(ctx, it) }
-        }
-        aiDefaultButton.setOnClickListener {
-            prefs.resetAiBubbleColor(requireContext())
-            updateColorRows()
         }
         userDefaultButton.setOnClickListener {
             prefs.resetUserBubbleColor(requireContext())
@@ -209,7 +195,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             }
             root.findViewById<View>(resetId).visibility = if (color == null) View.GONE else View.VISIBLE
         }
-        bind(R.id.aiColorValue, R.id.aiColorSwatch, R.id.aiColorDefaultButton, prefs.getAiBubbleColor(ctx))
         bind(R.id.userColorValue, R.id.userColorSwatch, R.id.userColorDefaultButton, prefs.getUserBubbleColor(ctx))
         bind(R.id.aiTextColorValue, R.id.aiTextColorSwatch, R.id.aiTextColorDefaultButton, prefs.getAiTextColor(ctx))
         bind(R.id.userTextColorValue, R.id.userTextColorSwatch, R.id.userTextColorDefaultButton, prefs.getUserTextColor(ctx))
@@ -282,15 +267,10 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             setColor(color)
             cornerRadius = 16f * context.resources.displayMetrics.density
         }
-    private fun defaultFor(ctx: Context, isAi: Boolean): Int {
+    private fun defaultUserColor(ctx: Context): Int {
         val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
-        return when {
-            isAi && night -> DEFAULT_AI_NIGHT
-            isAi -> DEFAULT_AI_DAY
-            night -> DEFAULT_USER_NIGHT
-            else -> DEFAULT_USER_DAY
-        }
+        return if (night) DEFAULT_USER_NIGHT else DEFAULT_USER_DAY
     }
 
     private fun resolveTextColorPrimary(context: Context): Int {

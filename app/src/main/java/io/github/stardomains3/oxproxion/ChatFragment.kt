@@ -3942,12 +3942,14 @@ $cleanContent
         val prism4j = Prism4j(ExampleGrammarLocator())
         val theme = Prism4jThemeDarkula.create()
         val syntaxHighlightPlugin = SyntaxHighlightPlugin.create(prism4j, theme)
-        val aiBubble = sharedPreferencesHelper.getAiBubbleColor(requireContext())
-            ?: requireContext().getColor(R.color.ai_bubble)
+        // Replies sit on the screen background (no bubble).
+        val aiBubble = TypedValue().also {
+            requireContext().theme.resolveAttribute(android.R.attr.colorBackground, it, true)
+        }.data
         // Code keeps a solid dark background in both themes (the Darcula syntax colours need it).
         val codeBg = requireContext().getColor(R.color.code_background)
         val quoteColor = requireContext().getColor(R.color.block_quote_bar)
-        // On a light bubble the near-black header and dark green highlight hid the dark text.
+        // On a light background the near-black header and dark green highlight hid the dark text.
         val lightBubble = luminance(aiBubble) > 0.5f
         val tableHeaderColor = if (lightBubble) 0xFFE6E6E6.toInt() else 0xFF121314.toInt()
         val highlightColor = if (lightBubble) 0xFFA8DDBE.toInt() else TypedValue().also {

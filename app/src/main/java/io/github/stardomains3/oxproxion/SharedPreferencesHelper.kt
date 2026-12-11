@@ -100,8 +100,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_TIMEOUT_MINUTES = "timeout_minutes"
         private const val KEY_DISABLE_WEB_SEARCH_AFTER_SEND = "disable_web_search_after_send"
         const val BUBBLE_COLOR_UNSET = Int.MIN_VALUE   // -1 is a valid color (white), so use this
-        private const val KEY_AI_DAY = "bubble_ai_color_day"
-        private const val KEY_AI_NIGHT = "bubble_ai_color_night"
         private const val KEY_USER_DAY = "bubble_user_color_day"
         private const val KEY_USER_NIGHT = "bubble_user_color_night"
         private const val KEY_AI_TEXT_DAY = "bubble_ai_text_day"
@@ -523,7 +521,7 @@ class SharedPreferencesHelper(context: Context) {
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
 
-    // --- AI bubble ---
+    // --- AI text ---
     fun getAiTextColor(context: Context): Int? = readBubbleColor(context,
         Companion.KEY_AI_TEXT_DAY,
         Companion.KEY_AI_TEXT_NIGHT
@@ -554,15 +552,6 @@ class SharedPreferencesHelper(context: Context) {
             Companion.KEY_USER_TEXT_NIGHT,
             Companion.BUBBLE_COLOR_UNSET
         )
-
-    fun getAiBubbleColor(context: Context): Int? =
-        readBubbleColor(context, KEY_AI_DAY, KEY_AI_NIGHT)
-
-    fun setAiBubbleColor(context: Context, color: Int) =
-        writeBubbleColor(context, KEY_AI_DAY, KEY_AI_NIGHT, color)
-
-    fun resetAiBubbleColor(context: Context) =
-        writeBubbleColor(context, KEY_AI_DAY, KEY_AI_NIGHT, BUBBLE_COLOR_UNSET)
 
     // --- User bubble ---
     fun getUserBubbleColor(context: Context): Int? =

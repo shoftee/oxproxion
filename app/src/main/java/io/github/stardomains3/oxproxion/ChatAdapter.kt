@@ -1,6 +1,5 @@
 package io.github.stardomains3.oxproxion
 
-import androidx.core.view.updatePadding
 import android.animation.ObjectAnimator
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -41,6 +40,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -68,7 +68,6 @@ class ChatAdapter(
 
 
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    private var customAiColor: Int? = null
     private var customUserColor: Int? = null
     private var bubbleColorsLoaded = false
     private var customAiTextColor: Int? = null
@@ -118,6 +117,9 @@ class ChatAdapter(
         const val VIEW_TYPE_ASSISTANT = 2
         const val VIEW_TYPE_THINKING = 3
         const val VIEW_TYPE_HIDDEN = 4
+        /** Characters of a tool result shown in the Tool Used details. */
+        private const val TOOL_RESULT_PREVIEW = 1500
+        private val prettyJsonFormat = Json { prettyPrint = true; prettyPrintIndent = "  " }
     }
 
     // --- DATA HELPERS ---
@@ -194,20 +196,7 @@ class ChatAdapter(
             }
         }
 
-        val text =
-            if (message.role == "assistant" &&
-                message.toolCalls != null &&
-                getMessageText(message.content).isBlank()
-            ) {
-                "🔧 **Tool Used:** ${
-                    message.toolCalls
-                        .map { it.function.name }
-                        .distinct()
-                        .joinToString()
-                }"
-            } else {
-                getMessageText(message.content)
-            }
+        val text = getMessageText(message.content)
 
         val rendered = renderMarkdown(text, textView)
 
@@ -402,12 +391,6 @@ class ChatAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
 
         val message = messages[position]
-        var contentText = getMessageText(message.content)
-
-        if (message.role == "assistant" && message.toolCalls != null && contentText.isBlank()) {
-            contentText = "🔧 **Tool Used:**  ${message.toolCalls.map { it.function.name }.distinct().joinToString()}"
-        }
-
         when (holder) {
             is UserViewHolder -> holder.bind(message)
             is AssistantViewHolder -> holder.bind(message, position, isSpeaking, currentSpeakingPosition)
@@ -423,6 +406,41 @@ class ChatAdapter(
     }
 
     // --- VIEW HOLDERS ---
+
+    /** A collapsible row under a reply: chevron and label, the details shown when expanded. */
+    private inner class Disclosure(private val root: View, label: String) {
+        private val header: View = root.findViewById(R.id.disclosureHeader)
+        private val chevron: ImageView = root.findViewById(R.id.disclosureChevron)
+        private val labelView: TextView = root.findViewById<TextView>(R.id.disclosureLabel).apply { text = label }
+        private val body: TextView = root.findViewById(R.id.disclosureBody)
+
+        fun hide() { root.visibility = View.GONE }
+
+        private var details: () -> String = { "" }
+
+        /** [details] is read when the row is expanded, so it can include what arrived later. */
+        fun show(key: String, collapsedByDefault: Boolean, italic: Boolean = false, details: () -> String) {
+            this.details = details
+            root.visibility = View.VISIBLE
+            val scale = currentFontScale / 100f
+            labelView.textSize = 13f * scale
+            body.textSize = 13f * scale
+            body.typeface = if (italic) Typeface.create(currentTypeface, Typeface.ITALIC) else Typeface.MONOSPACE
+            apply(collapsedStates.getOrDefault(key, collapsedByDefault))
+            header.setOnClickListener {
+                val collapsed = !collapsedStates.getOrDefault(key, collapsedByDefault)
+                collapsedStates[key] = collapsed
+                apply(collapsed)
+            }
+        }
+
+        private fun apply(collapsed: Boolean) {
+            if (!collapsed) body.text = details()
+            body.visibility = if (collapsed) View.GONE else View.VISIBLE
+            chevron.rotation = if (collapsed) 0f else 90f
+            header.contentDescription = labelView.text.toString() + if (collapsed) ", collapsed" else ", expanded"
+        }
+    }
 
     inner class UserViewHolder(itemView: View, private val markwon: Markwon) : RecyclerView.ViewHolder(itemView) {
         private val messageTextView: TextView = itemView.findViewById(R.id.messageTextView)
@@ -618,11 +636,8 @@ class ChatAdapter(
         private val onSynthesizeToWavFile: (String, Int) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
         private val buttonScrollView: HorizontalScrollView = itemView.findViewById(R.id.buttonScrollView)
-        private val reasoningContainer: ConstraintLayout = itemView.findViewById(R.id.reasoningContainer)
-        private val reasoningTextView: TextView = itemView.findViewById(R.id.reasoningTextView)
-        private val reasoningToggleButton: ImageButton = itemView.findViewById(R.id.reasoningToggleButton)
-        private val reasoningHeader: TextView = itemView.findViewById(R.id.reasoningHeader)
-        private val reasoningBottomPadding = reasoningContainer.paddingBottom
+        private val reasoningBlock = Disclosure(itemView.findViewById(R.id.reasoningBlock), "Thinking")
+        private val toolBlock = Disclosure(itemView.findViewById(R.id.toolBlock), "Tool Used")
 
         private val messageTextView: TextView = itemView.findViewById(R.id.messageTextView)
         private val copyButton: ImageButton = itemView.findViewById(R.id.copyButton)
@@ -630,7 +645,6 @@ class ChatAdapter(
         private val generatedImageView: ImageView = itemView.findViewById(R.id.generatedImageView)
         val messageContainer: ConstraintLayout = itemView.findViewById(R.id.messageContainer)
         private var pulseAnimator: ObjectAnimator? = null
-        private var bgColorAnimator: ObjectAnimator? = null
         private val collapseToggleButton: ImageButton = itemView.findViewById(R.id.collapseToggleButton)
         private val saveFileButton: ImageButton = itemView.findViewById(R.id.saveFileButton)
         private val CHAR_THRESHOLD = 350
@@ -669,46 +683,24 @@ class ChatAdapter(
 
         }
 
-        /**
-         * The bubble normally hugs its text. A table is laid out in whatever width the text
-         * view has, so next to short lines it would be squeezed; give it the full row instead.
-         */
-        private fun fitBubbleWidth(content: CharSequence) {
-            val hasTable = content is android.text.Spanned &&
-                content.getSpans(0, content.length, io.noties.markwon.ext.tables.TableRowSpan::class.java).isNotEmpty()
-            val width = if (hasTable) ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
-            else ViewGroup.LayoutParams.WRAP_CONTENT
-            for (v in listOf(messageContainer, messageTextView)) {
-                if (v.layoutParams.width != width) {
-                    v.layoutParams = (v.layoutParams as ConstraintLayout.LayoutParams).apply {
-                        this.width = width
-                        // ConstraintLayout turns a width-constrained wrap_content into
-                        // "match constraint, wrap" and keeps that mode; reset it so a
-                        // table really gets the full width.
-                        matchConstraintDefaultWidth = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_SPREAD
-                    }
-                }
-            }
-        }
-
         fun bind(message: FlexibleMessage, position: Int, isSpeaking: Boolean, currentPosition: Int) {
             ensureBubbleColors(itemView.context)
             messageTextView.setTextColor(customAiTextColor ?: resolveTextColorPrimary(itemView.context))
             bindReasoning(message)
+            bindToolUse(message)
             messageTextView.textSize = 16f * currentFontScale / 100f
             messageTextView.typeface = currentTypeface
 
             // 1. DISPLAY TEXT (Optimized: Uses Cache)
             val finalContent = getPreRenderedContent(message, messageTextView)
-            fitBubbleWidth(finalContent)
             markwon.setParsedMarkdown(messageTextView, finalContent)
 
             // 2. LOGIC TEXT (Fast extraction)
-            val text = if (message.role == "assistant" && message.toolCalls != null && getMessageText(message.content).isBlank()) {
-                "Tool Call: ${message.toolCalls.map { it.function.name }.distinct().joinToString()}"
-            } else {
-                getMessageText(message.content)
-            }
+            val text = getMessageText(message.content)
+            // A tool-call step with no text is only its Tool Used row.
+            val textVisibility = if (text.isBlank() && !message.toolCalls.isNullOrEmpty()) View.GONE else View.VISIBLE
+            messageContainer.visibility = textVisibility
+            buttonScrollView.visibility = textVisibility
 
             // --- NEW COLLAPSE LOGIC (INSTANT, NO POST DELAY) ---
             // We use the raw text length to decide if it's collapsible.
@@ -762,45 +754,14 @@ class ChatAdapter(
             // 3. UI STATE LOGIC
             ttsButton.visibility = if (ttsAvailable) View.VISIBLE else View.GONE
 
-            val isError = message.role == "assistant" && text.startsWith("**Error:**")
             val isThinking = text == "working..."
             // The placeholder text doubles as a marker elsewhere; only its display is capitalised.
             if (isThinking) messageTextView.text = "Working…"
-            val hasActiveTools = message.toolCalls != null && message.toolCalls.isNotEmpty()
-
-            when {
-                isError -> messageContainer.setBackgroundResource(R.drawable.bg_error_message)
-                hasActiveTools -> {
-                    val c = customAiColor
-                    if (c != null) messageContainer.background = bubbleDrawable(itemView.context, c, strokeWidthDp = 1)
-                    else messageContainer.setBackgroundResource(R.drawable.bg_ai_message_outlined)
-                }
-
-                else -> {
-                    val c = customAiColor
-                    if (c != null) messageContainer.background = bubbleDrawable(itemView.context, c)
-                    else messageContainer.setBackgroundResource(R.drawable.bg_ai_message)
-                }
-            }
-
 
             // 4. ANIMATIONS
             pulseAnimator?.cancel()
-            bgColorAnimator?.cancel()
             pulseAnimator = null
-            bgColorAnimator = null
             if (isThinking) {
-                val baseColor = customAiColor ?: ContextCompat.getColor(itemView.context, R.color.ai_bubble)
-                val darkColor = darken(baseColor, 0.75f)
-
-                val animatedDrawable = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    setColor(baseColor)
-                    cornerRadius = 16f * itemView.resources.displayMetrics.density
-                }
-
-                messageContainer.background = animatedDrawable
-
                 // 1. Alpha pulse: fades the WHOLE container (bubble + text) in and out.
                 //    This always runs — it's the primary "thinking" signal.
                 val alphaAnimator = ObjectAnimator.ofFloat(messageContainer, "alpha", 0.2f, 1f).apply {
@@ -811,24 +772,6 @@ class ChatAdapter(
                 alphaAnimator.start()
                 pulseAnimator = alphaAnimator
 
-                // 2. Color pulse: background-only bonus. Skip it if the two endpoints
-                //    are identical (e.g. pure black) — it would be invisible anyway.
-                if (darkColor != baseColor) {
-                    val colorAnimator = ObjectAnimator.ofArgb(
-                        animatedDrawable,
-                        "color",
-                        darkColor,
-                        baseColor
-                    ).apply {
-                        duration = 2000
-                        repeatCount = ObjectAnimator.INFINITE
-                        repeatMode = ObjectAnimator.REVERSE
-                    }
-                    colorAnimator.start()
-                    bgColorAnimator = colorAnimator
-                } else {
-                    bgColorAnimator = null   // nothing running; stopPulse() null-checks this
-                }
             }
             else {
                 messageContainer.alpha = 1f
@@ -920,16 +863,9 @@ class ChatAdapter(
 
         internal fun stopPulse() {
             pulseAnimator?.cancel()
-            bgColorAnimator?.cancel()
             pulseAnimator = null
-            bgColorAnimator = null
             messageContainer.alpha = 1f
             messageContainer.clearAnimation()
-
-            val c = customAiColor
-            messageContainer.background =
-                if (c != null) bubbleDrawable(itemView.context,c )
-                else ContextCompat.getDrawable(itemView.context, R.drawable.bg_ai_message)
         }
 
         private fun applyCollapseState(isCollapsed: Boolean) {
@@ -941,47 +877,47 @@ class ChatAdapter(
             val prefs = SharedPreferencesHelper(itemView.context)
             val suppress = prefs.getAdvancedReasoningEnabled() && prefs.getReasoningExclude()
             if (reasoning.isBlank() || suppress) {
-                reasoningContainer.visibility = View.GONE
+                reasoningBlock.hide()
                 return
             }
-            reasoningContainer.visibility = View.VISIBLE
-            reasoningTextView.text = reasoning
-            reasoningTextView.textSize = 13f * currentFontScale / 100f
-            reasoningTextView.typeface = Typeface.create(currentTypeface, Typeface.ITALIC)
-            reasoningHeader.textSize = 13f * currentFontScale / 100f
-
-
-            val msgKey = "reasoning_${reasoning.hashCode()}"
             val collapsedByDefault = prefs.getCollapseThinking()
             if (thinkingCollapsedByDefault != collapsedByDefault) {
                 // A changed setting applies to every block, including ones toggled by hand.
                 thinkingCollapsedByDefault = collapsedByDefault
                 collapsedStates.keys.removeAll { it.startsWith("reasoning_") }
             }
-            val isCollapsed = collapsedStates.getOrDefault(msgKey, collapsedByDefault)
+            reasoningBlock.show("reasoning_${reasoning.hashCode()}", collapsedByDefault, italic = true) { reasoning }
+        }
 
-            applyReasoningCollapse(isCollapsed)
-            reasoningToggleButton.setImageResource(
-                if (isCollapsed) R.drawable.ic_expand_more else R.drawable.ic_expand_less2
-            )
-
-            val toggle = {
-                val newState = !collapsedStates.getOrDefault(msgKey, collapsedByDefault)
-                collapsedStates[msgKey] = newState
-                applyReasoningCollapse(newState)
-                reasoningToggleButton.setImageResource(
-                    if (newState) R.drawable.ic_expand_more else R.drawable.ic_expand_less2
-                )
+        private fun bindToolUse(message: FlexibleMessage) {
+            val calls = message.toolCalls
+            if (calls.isNullOrEmpty()) {
+                toolBlock.hide()
+                return
             }
-            reasoningToggleButton.setOnClickListener { toggle() }
-            reasoningHeader.setOnClickListener { toggle() }  // tap the header too
+            toolBlock.show("tool_${calls.joinToString { it.id + it.function.name }.hashCode()}", collapsedByDefault = true) {
+                toolDetails(calls)
+            }
         }
 
-        /** Collapsed shows only the header row. */
-        private fun applyReasoningCollapse(collapsed: Boolean) {
-            reasoningTextView.visibility = if (collapsed) View.GONE else View.VISIBLE
-            reasoningContainer.updatePadding(bottom = if (collapsed) 0 else reasoningBottomPadding)
-        }
+        private fun toolDetails(calls: List<ToolCall>): String =
+            calls.joinToString("\n\n") { call ->
+                val result = messages.firstOrNull { it.role == "tool" && it.toolCallId == call.id && call.id.isNotEmpty() }
+                    ?.let { prettyJson(getMessageText(it.content).trim()) }
+                buildString {
+                    append(call.function.name)
+                    val args = call.function.arguments.trim()
+                    if (args.isNotEmpty() && args != "{}") append("\nArguments:\n").append(prettyJson(args))
+                    if (result != null) append("\nResult:\n").append(result.take(TOOL_RESULT_PREVIEW).let {
+                        if (result.length > TOOL_RESULT_PREVIEW) "$it…" else it
+                    })
+                }
+            }
+
+        /** [text] indented if it is JSON, otherwise unchanged. */
+        private fun prettyJson(text: String): String = runCatching {
+            prettyJsonFormat.encodeToString(JsonElement.serializer(), Json.parseToJsonElement(text))
+        }.getOrDefault(text)
 
         private fun getCleanReasoning(message: FlexibleMessage): String {
             var r = message.reasoning ?: return ""
@@ -1004,7 +940,6 @@ class ChatAdapter(
         if (bubbleColorsLoaded) return
         bubbleColorsLoaded = true
         val prefs = SharedPreferencesHelper(context)
-        customAiColor = prefs.getAiBubbleColor(context)
         customUserColor = prefs.getUserBubbleColor(context)
         customAiTextColor = prefs.getAiTextColor(context)
         customUserTextColor = prefs.getUserTextColor(context)
@@ -1016,30 +951,10 @@ class ChatAdapter(
         notifyDataSetChanged()
     }
 
-    private fun bubbleDrawable(
-        context: Context,
-        color: Int,
-        strokeWidthDp: Int = 0,
-        strokeColor: Int = 0xFFA0610A.toInt()   // your existing outline color
-    ): GradientDrawable = GradientDrawable().apply {
+    private fun bubbleDrawable(context: Context, color: Int): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         setColor(color)
         cornerRadius = 16f * context.resources.displayMetrics.density
-        if (strokeWidthDp > 0) {
-            setStroke(
-                strokeWidthDp * context.resources.displayMetrics.density.toInt(),
-                strokeColor
-            )
-        }
-    }
-    private fun darken(color: Int, factor: Float): Int {
-        val r = (color shr 16 and 0xFF)
-        val g = (color shr 8 and 0xFF)
-        val b = (color and 0xFF)
-        return (color and 0xFF000000.toInt()) or
-                ((r * factor).toInt() shl 16) or
-                ((g * factor).toInt() shl 8) or
-                (b * factor).toInt()
     }
     private fun resolveTextColorPrimary(context: Context): Int {
         val tv = android.util.TypedValue()
