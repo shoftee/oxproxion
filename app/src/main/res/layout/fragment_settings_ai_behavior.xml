@@ -71,12 +71,14 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Utility Model" />
+                        android:text="Utility Models" />
 
                     <TextView
-                        android:id="@+id/utilityModelValue"
-                        style="@style/Settings.Summary" />
+                        style="@style/Settings.Summary"
+                        android:text="Models for chat titles, AI Fix and Correct Text" />
                 </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
             </LinearLayout>
 
             <LinearLayout

@@ -169,7 +169,8 @@ class SharedPreferencesHelper(context: Context) {
         // in the REQ_OAUTH_RESULT bundle: "key" = String? (null/absent = failed/cancelled)
         const val EXTRA_OAUTH_KEY = "key"
         private const val KEY_UTILITY_MODEL =
-            "utility_model"  // OpenRouter helper model for AI Fix / Correct / Title
+            "utility_model"  // helper model for AI Fix / Correct / Title in OpenRouter chats
+        private const val KEY_LAN_UTILITY_MODEL = "lan_utility_model"  // the same in LAN chats
         const val DEFAULT_UTILITY_MODEL = "google/gemma-4-26b-a4b-it"
         private const val KEY_REASONING_ENABLED = "reasoning_enabled"
         private const val KEY_INFO_BAR_DISMISSED = "info_bar_dismissed"
@@ -264,9 +265,16 @@ class SharedPreferencesHelper(context: Context) {
         }
     }
 
-    // --- Utility model (AI Fix / Correct Text / Suggested Title) ---
-// Only used when the active chat model is an OpenRouter model.
-// LAN chats always use the active LAN model. Blank = default gemma.
+    // --- Utility models (AI Fix / Correct Text / Suggested Title) ---
+    // getUtilityModel: for OpenRouter chats, LAN or cloud; blank = default gemma.
+    // getLanUtilityModel: for LAN chats, LAN only; blank = the chat's own model.
+    fun getLanUtilityModel(): String =
+        mainPrefs.getString(KEY_LAN_UTILITY_MODEL, "")?.trim() ?: ""
+
+    fun saveLanUtilityModel(modelId: String) {
+        mainPrefs.edit { putString(KEY_LAN_UTILITY_MODEL, modelId.trim()) }
+    }
+
     fun getUtilityModel(): String =
         mainPrefs.getString(KEY_UTILITY_MODEL, "")?.trim() ?: ""
 

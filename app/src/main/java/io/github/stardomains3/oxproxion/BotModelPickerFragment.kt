@@ -4,9 +4,11 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -40,6 +42,34 @@ class BotModelPickerFragment : Fragment() {
 
     companion object {
         const val TAG = "BotModelPickerFragment"
+        const val RESULT_MODEL = "model"
+        private const val ARG_REQUEST_KEY = "request_key"
+        private const val ARG_TITLE = "title"
+        private const val ARG_CURRENT = "current"
+        private const val ARG_DEFAULT_DETAIL = "default_detail"
+        private const val ARG_LAN_ONLY = "lan_only"
+
+        /**
+         * Picks the model of a setting instead of the chat's. The choice comes back as a
+         * fragment result under [requestKey], with [RESULT_MODEL] set to the model ID, or to ""
+         * for the pinned Default entry ([defaultDetail] describes what Default means).
+         * [lanOnly] limits the list to LAN models and hides the LAN/Cloud chips.
+         */
+        fun forSetting(
+            requestKey: String,
+            title: String,
+            current: String,
+            defaultDetail: String,
+            lanOnly: Boolean,
+        ) = BotModelPickerFragment().apply {
+            arguments = bundleOf(
+                ARG_REQUEST_KEY to requestKey,
+                ARG_TITLE to title,
+                ARG_CURRENT to current,
+                ARG_DEFAULT_DETAIL to defaultDetail,
+                ARG_LAN_ONLY to lanOnly,
+            )
+        }
     }
 
     override fun onCreateView(
@@ -83,6 +113,35 @@ class BotModelPickerFragment : Fragment() {
         typeIds.entries.firstOrNull { it.value == currentFilterType }?.let { typeChips.check(it.key) }
         costIds.entries.firstOrNull { it.value == currentCostFilter }?.let { costChips.check(it.key) }
         sourceIds.entries.firstOrNull { it.value == currentSourceFilter }?.let { sourceChips.check(it.key) }
+
+        val requestKey = arguments?.getString(ARG_REQUEST_KEY)
+        if (arguments?.getBoolean(ARG_LAN_ONLY) == true) {
+            currentSourceFilter = SourceFilter.LAN
+            sourceChips.visibility = View.GONE
+            view.findViewById<View>(R.id.sourceDivider).visibility = View.GONE
+        }
+        arguments?.getString(ARG_TITLE)?.let { toolbar.title = it }
+        fun deliver(modelId: String) {
+            if (requestKey != null) {
+                parentFragmentManager.setFragmentResult(requestKey, bundleOf(RESULT_MODEL to modelId))
+            } else {
+                onModelSelected?.invoke(modelId)
+            }
+            parentFragmentManager.popBackStack()
+        }
+        val currentModelId =
+            if (requestKey != null) arguments?.getString(ARG_CURRENT) else sharedPreferencesHelper.getPreferenceModelnew()
+        if (requestKey != null) {
+            val row = view.findViewById<View>(R.id.defaultModelRow)
+            row.visibility = View.VISIBLE
+            row.findViewById<TextView>(R.id.textModelName).text = "Default"
+            row.findViewById<TextView>(R.id.textModelDetail).text = arguments?.getString(ARG_DEFAULT_DETAIL)
+            row.findViewById<ImageView>(R.id.iconModelType).setImageResource(R.drawable.ic_person)
+            row.findViewById<View>(R.id.iconSelected).visibility =
+                if (currentModelId.isNullOrBlank()) View.VISIBLE else View.GONE
+            row.findViewById<View>(R.id.iconEdit).visibility = View.GONE
+            row.setOnClickListener { deliver("") }
+        }
 
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
         toolbar.menu.findItem(
@@ -142,11 +201,8 @@ class BotModelPickerFragment : Fragment() {
         }
 
         // Adapter and Observer setup
-        adapter = BotModelAdapter(filteredModels, sharedPreferencesHelper.getPreferenceModelnew(),
-            onItemClicked = { selectedModel ->
-                onModelSelected?.invoke(selectedModel.apiIdentifier)
-                parentFragmentManager.popBackStack()
-            },
+        adapter = BotModelAdapter(filteredModels, currentModelId,
+            onItemClicked = { selectedModel -> deliver(selectedModel.apiIdentifier) },
             onItemEdit = { showEditModelDialog(it) },
             onItemDelete = { showDeleteConfirmationDialog(it) }
         )

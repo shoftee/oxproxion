@@ -6106,37 +6106,25 @@ class ChatViewModel(
         // Nothing usable to title from (empty chat, or all turns were filtered out)
         if (chatContent.isBlank()) return null
 
-        // 1. Get the current provider (important for llama.cpp logic)
+        // 1. The utility model decides where the request goes (see resolveUtilityModel)
         val lanProvider = sharedPreferencesHelper.getLanProvider()
-        val isLanModel = activeModelIsLan()
+        val modelId = resolveUtilityModel() ?: return null
+        val isLanModel = isLanModel(modelId)
 
-        // 2. Determine model, endpoint, and API Key
-        val [modelId, endpoint, apiKey] = if (isLanModel) {
-            val activeModel = getActiveLlmModel()
+        // 2. Determine endpoint and API Key
+        val [endpoint, apiKey] = if (isLanModel) {
             val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-
-            if (activeModel?.apiIdentifier == null || lanEndpoint.isNullOrBlank()) {
-                return null
-            }
+            if (lanEndpoint.isNullOrBlank()) return null
 
             val lanKey = sharedPreferencesHelper.getLanApiKey()
-            Triple(
-                activeModel.apiIdentifier,
-                "$lanEndpoint/v1/chat/completions",
-                if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-            )
+            "$lanEndpoint/v1/chat/completions" to
+                    if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
         } else {
-            Triple(
-                sharedPreferencesHelper.getUtilityModelOrDefault(),   // was "google/gemma-4-26b-a4b-it"
-                "https://openrouter.ai/api/v1/chat/completions",
-                activeChatApiKey
-            )
+            "https://openrouter.ai/api/v1/chat/completions" to activeChatApiKey
         }
 
-
-        // 3. Determine if the current model is a reasoning model
-        // We need this to decide if we should pass kwargs
-        val isReasoning = isReasoningModel(_activeChatModel.value)
+        // 3. Reasoning models get their thinking turned off
+        val isReasoning = isReasoningModel(modelId)
 
         // 4. Call the service function with all the necessary context
         return llmService.getSuggestedChatTitle(
@@ -6398,13 +6386,13 @@ class ChatViewModel(
     suspend fun getAIFixContent(input: String): String? {
         if (input.isBlank()) return null
 
-        val isLanModel = activeModelIsLan()
+        val modelToUse = resolveUtilityModel() ?: return null
+        val isLanModel = isLanModel(modelToUse)
         val lanProvider = sharedPreferencesHelper.getLanProvider()
-        val isReasoningModel = isReasoningModel(_activeChatModel.value)
+        val isReasoningModel = isReasoningModel(modelToUse)
 
         val requestUrl: String
         val requestKey: String
-        val modelToUse: String
 
         if (isLanModel) {
             val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
@@ -6413,14 +6401,11 @@ class ChatViewModel(
             requestUrl = "$lanEndpoint/v1/chat/completions"
             val lanKey = sharedPreferencesHelper.getLanApiKey()
             requestKey = if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-            modelToUse = _activeChatModel.value ?: return null
         } else {
             if (activeChatApiKey.isBlank()) return null
 
             requestUrl = "https://openrouter.ai/api/v1/chat/completions"
             requestKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-            modelToUse =
-                sharedPreferencesHelper.getUtilityModelOrDefault()   // was _activeChatModel.value
         }
 
 
@@ -6542,14 +6527,14 @@ class ChatViewModel(
     suspend fun correctText(input: String): String? {
         if (input.isBlank()) return null
 
-        val isLanModel = activeModelIsLan()
+        val modelToUse = resolveUtilityModel() ?: return null
+        val isLanModel = isLanModel(modelToUse)
         val lanProvider = sharedPreferencesHelper.getLanProvider()
-        val isReasoningModel = isReasoningModel(_activeChatModel.value)
+        val isReasoningModel = isReasoningModel(modelToUse)
 
         // 1. Determine URL and Key locally (NO GLOBAL MUTATION)
         val requestUrl: String
         val requestKey: String
-        val modelToUse: String
 
         if (isLanModel) {
             val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
@@ -6558,13 +6543,11 @@ class ChatViewModel(
             requestUrl = "$lanEndpoint/v1/chat/completions"
             val lanKey = sharedPreferencesHelper.getLanApiKey()
             requestKey = if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-            modelToUse = _activeChatModel.value ?: return null
         } else {
             if (activeChatApiKey.isBlank()) return null
 
             requestUrl = "https://openrouter.ai/api/v1/chat/completions"
             requestKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-            modelToUse = sharedPreferencesHelper.getUtilityModelOrDefault()   // was hardcoded gemma
         }
 
 
@@ -8848,17 +8831,19 @@ class ChatViewModel(
     }
 
     /**
-     * Model used for background utility calls (AI Fix, Correct Text, Suggested Title).
-     * LAN chats always use the active LAN model; OpenRouter chats use the
-     * user-configured utility model (Settings → AI Behavior), defaulting to gemma.
+     * Model for background utility calls (AI Fix, Correct Text, Suggested Title), from
+     * Settings > AI Behavior > Utility Models. OpenRouter chats use their utility model, which
+     * may be a LAN model; LAN chats use a LAN utility model or else their own model, so LAN
+     * chat text never leaves the LAN. Callers route the request by isLanModel() of the result.
      */
-    private fun resolveUtilityModel(): String {
-        return if (activeModelIsLan()) {
-            _activeChatModel.value ?: SharedPreferencesHelper.DEFAULT_UTILITY_MODEL
-        } else {
-            sharedPreferencesHelper.getUtilityModelOrDefault()
-        }
+    private fun resolveUtilityModel(): String? {
+        if (!activeModelIsLan()) return sharedPreferencesHelper.getUtilityModelOrDefault()
+        val lanUtility = sharedPreferencesHelper.getLanUtilityModel()
+        return if (lanUtility.isNotBlank() && isLanModel(lanUtility)) lanUtility else _activeChatModel.value
     }
+
+    /** Whether utility calls for the active chat go to the LAN server (no OpenRouter key needed). */
+    fun utilityModelIsLan(): Boolean = isLanModel(resolveUtilityModel())
 
     /**
      * Trust-all TLS configuration, applied ONLY when the user has explicitly opted in

@@ -2879,7 +2879,7 @@ $cleanContent
         val inputText = chatEditText.text.toString().trim()
         when {
             inputText.isBlank() -> return
-            viewModel.activeChatApiKey.isBlank() ->
+            viewModel.activeChatApiKey.isBlank() && !viewModel.utilityModelIsLan() ->
                 Toast.makeText(requireContext(), "API Key is not set.", Toast.LENGTH_SHORT).show()
 
             else -> {

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface"
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Settings.Toolbar"
+        app:title="Utility Models" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:text="Chat titles, AI Fix and Correct Text send part of the chat or your draft to a utility model instead of the chat's model." />
+
+            <LinearLayout
+                android:id="@+id/utilityCloudRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="For OpenRouter chats" />
+
+                    <TextView
+                        android:id="@+id/utilityCloudValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/utilityLanRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="For LAN chats" />
+
+                    <TextView
+                        android:id="@+id/utilityLanValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+
+                <ImageView style="@style/Settings.Chevron" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:text="OpenRouter chats can use a LAN model here. LAN chats only offer LAN models, so their text never leaves your network." />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
