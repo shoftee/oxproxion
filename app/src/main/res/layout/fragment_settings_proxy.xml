@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface"
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Settings.Toolbar"
+        app:menu="@menu/proxy_settings_menu"
+        app:title="Proxy" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Use Proxy" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Send OpenRouter and web traffic through a proxy" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/proxyEnabledSwitch"
+                    style="@style/Settings.Trailing" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/proxyTypeRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Type" />
+
+                    <TextView
+                        android:id="@+id/proxyTypeValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/proxyHostRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Host" />
+
+                    <TextView
+                        android:id="@+id/proxyHostValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/proxyPortRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Port" />
+
+                    <TextView
+                        android:id="@+id/proxyPortValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:text="Experimental. Covers chats, the model list, images and web search. LAN traffic and the browser sign-in never use the proxy. If the proxy can't be reached, requests fail instead of going direct." />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

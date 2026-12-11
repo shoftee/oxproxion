@@ -76,90 +76,21 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                style="@style/Settings.Header"
-                android:text="Server type" />
+            <LinearLayout
+                android:id="@+id/serverTypeRow"
+                style="@style/Settings.Row">
 
+                <LinearLayout style="@style/Settings.Texts">
 
-            <RadioGroup
-                android:id="@+id/providerRadioGroup"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="4dp"
-                android:paddingEnd="16dp">
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Server type" />
 
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_ollama"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="Ollama"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_lm_studio"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="LM Studio"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_llama_cpp"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="llama.cpp"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_mlx_lm"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="MLX LM"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_hermes_agent"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="Hermes Agent"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_olmx"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="oMLX"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_nativ"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="Nativ"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <com.google.android.material.radiobutton.MaterialRadioButton
-                    android:id="@+id/radio_splash"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:text="Splash"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-            </RadioGroup>
+                    <TextView
+                        android:id="@+id/serverTypeValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
                 style="@style/Settings.Header"
@@ -217,60 +148,6 @@
                 android:layout_marginTop="4dp"
                 android:visibility="gone"
                 android:text="Used to show if model is loaded. Usually the same as your main oMLX API key." />
-
-            <TextView
-                style="@style/Settings.Header"
-                android:text="WireGuard" />
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Auto-activate WireGuard" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="When the LAN server can't be reached, bring up a WireGuard tunnel and retry. Switching to a cloud model takes the tunnel down again, if this app started it." />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/wgAutoSwitch"
-                    style="@style/Settings.Trailing" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/wgConfigContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="16dp"
-                    android:hint="Tunnel name (exact)">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/wgTunnelNameInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:imeOptions="actionDone"
-                        android:inputType="text"
-                        android:maxLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <TextView
-                    style="@style/Settings.Summary"
-                    android:layout_marginHorizontal="16dp"
-                    android:layout_marginTop="4dp"
-                    android:text="Needs the official WireGuard app with this tunnel set up, &quot;Allow remote control apps&quot; turned on in its settings, and the tunnel turned on by hand once so Android grants the VPN permission." />
-            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_save_lan"

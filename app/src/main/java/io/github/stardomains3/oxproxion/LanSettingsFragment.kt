@@ -3,19 +3,16 @@ package io.github.stardomains3.oxproxion
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
@@ -29,21 +26,6 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
 
     private val viewModel: ChatViewModel by activityViewModels()
 
-    // Registered at property initialization so view recreation never throws
-    private val wgPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (!granted) {
-            view?.findViewById<MaterialSwitch>(R.id.wgAutoSwitch)?.isChecked = false
-            view?.findViewById<View>(R.id.wgConfigContainer)?.visibility = View.GONE
-            Toast.makeText(
-                requireContext(),
-                "WireGuard tunnel control permission denied — auto-activation stays off.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
@@ -55,7 +37,7 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         val urlLayout = view.findViewById<TextInputLayout>(R.id.lanUrlInputLayout)
         val editTextUrl = view.findViewById<TextInputEditText>(R.id.edit_text_lan_url)
         val editTextApiKey = view.findViewById<TextInputEditText>(R.id.edit_text_lan_api_key)
-        val radioGroup = view.findViewById<RadioGroup>(R.id.providerRadioGroup)
+        val serverTypeValue = view.findViewById<TextView>(R.id.serverTypeValue)
         val tlsSection = view.findViewById<View>(R.id.tlsSection)
         val tlsSwitch = view.findViewById<MaterialSwitch>(R.id.insecureLanTlsSwitch)
         val btnSave = view.findViewById<MaterialButton>(R.id.button_save_lan)
@@ -63,63 +45,55 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         val adminKeyLabel = view.findViewById<View>(R.id.omlxAdminKeyLabel)
         val adminKeyHint = view.findViewById<View>(R.id.omlxAdminKeyHint)
         val adminKeyLayout = view.findViewById<View>(R.id.omlxAdminKeyInputLayout)
-        val wgAutoSwitch = view.findViewById<MaterialSwitch>(R.id.wgAutoSwitch)
-        val wgConfigContainer = view.findViewById<View>(R.id.wgConfigContainer)
-        val wgTunnelNameInput = view.findViewById<TextInputEditText>(R.id.wgTunnelNameInput)
 
-        // ---- Single source of truth for provider <-> radio mapping ----
-        val providerToRadio = mapOf(
-            SharedPreferencesHelper.LAN_PROVIDER_OLLAMA to R.id.radio_ollama,
-            SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO to R.id.radio_lm_studio,
-            SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP to R.id.radio_llama_cpp,
-            SharedPreferencesHelper.LAN_PROVIDER_MLX_LM to R.id.radio_mlx_lm,
-            SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT to R.id.radio_hermes_agent,
-            SharedPreferencesHelper.LAN_PROVIDER_OMLX to R.id.radio_olmx,
-            SharedPreferencesHelper.LAN_PROVIDER_NATIV to R.id.radio_nativ,
-            SharedPreferencesHelper.LAN_PROVIDER_SPLASH to R.id.radio_splash
+        val providers = listOf(
+            SharedPreferencesHelper.LAN_PROVIDER_OLLAMA to "Ollama",
+            SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO to "LM Studio",
+            SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP to "llama.cpp",
+            SharedPreferencesHelper.LAN_PROVIDER_MLX_LM to "MLX LM",
+            SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT to "Hermes Agent",
+            SharedPreferencesHelper.LAN_PROVIDER_OMLX to "oMLX",
+            SharedPreferencesHelper.LAN_PROVIDER_NATIV to "Nativ",
+            SharedPreferencesHelper.LAN_PROVIDER_SPLASH to "Splash"
         )
-        val radioToProvider = providerToRadio.entries.associate { [provider, id] -> id to provider }
 
         // ---- Load current values ----
         val initialUrl = prefs.getLanEndpoint().orEmpty().trim()
         val initialApiKey = prefs.getLanApiKey().trim()
         val initialTls = prefs.getAllowInsecureLanTls()
-        val initialRadioId = providerToRadio[prefs.getLanProvider()] ?: R.id.radio_ollama
+        val initialProvider = prefs.getLanProvider().takeIf { p -> providers.any { it.first == p } }
+            ?: SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
+        var provider = initialProvider
         val initialAdminKey = prefs.getLanAdminKey().trim()
-        val initialWgEnabled = prefs.getWgAutoEnabled()
-        val initialWgTunnel = prefs.getWgTunnelName().trim()
 
         editTextUrl.setText(initialUrl)
         editTextApiKey.setText(initialApiKey)
         tlsSwitch.isChecked = initialTls
-        radioGroup.check(initialRadioId)
         editTextAdminKey.setText(initialAdminKey)
-        wgAutoSwitch.isChecked = initialWgEnabled
-        wgTunnelNameInput.setText(initialWgTunnel)
-        wgConfigContainer.visibility = if (initialWgEnabled) View.VISIBLE else View.GONE
 
-        fun updateAdminKeyVisibility(checkedId: Int) {
-            val show = checkedId == R.id.radio_olmx
-            adminKeyLabel.visibility = if (show) View.VISIBLE else View.GONE
-            adminKeyHint.visibility = if (show) View.VISIBLE else View.GONE
-            adminKeyLayout.visibility = if (show) View.VISIBLE else View.GONE
+        // The oMLX admin key only applies to oMLX.
+        fun bindProvider() {
+            serverTypeValue.text = providers.first { it.first == provider }.second
+            val show = if (provider == SharedPreferencesHelper.LAN_PROVIDER_OMLX) View.VISIBLE else View.GONE
+            adminKeyLabel.visibility = show
+            adminKeyHint.visibility = show
+            adminKeyLayout.visibility = show
         }
-        updateAdminKeyVisibility(radioGroup.checkedRadioButtonId)
+        bindProvider()
 
-        radioGroup.setOnCheckedChangeListener { _, checkedId ->
-            updateAdminKeyVisibility(checkedId)
-        }
-
-        wgAutoSwitch.setOnCheckedChangeListener { _, isChecked ->
-            wgConfigContainer.visibility = if (isChecked) View.VISIBLE else View.GONE
-            if (isChecked &&
-                ContextCompat.checkSelfPermission(
-                    requireContext(),
-                    "com.wireguard.android.permission.CONTROL_TUNNELS"
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                wgPermissionLauncher.launch("com.wireguard.android.permission.CONTROL_TUNNELS")
-            }
+        view.findViewById<View>(R.id.serverTypeRow).setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Server Type")
+                .setSingleChoiceItems(
+                    providers.map { it.second }.toTypedArray(),
+                    providers.indexOfFirst { it.first == provider }
+                ) { dialog, which ->
+                    provider = providers[which].first
+                    bindProvider()
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
 
         // ---- https detection: reveal + theme-aware pulse + scroll ----
@@ -175,9 +149,6 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             val raw = editTextUrl.text?.toString()?.trim().orEmpty()
             val apiKey = editTextApiKey.text?.toString()?.trim()
             val adminKey = editTextAdminKey.text?.toString()?.trim().orEmpty()
-            val checkedId = radioGroup.checkedRadioButtonId
-            val wgEnabled = wgAutoSwitch.isChecked
-            val wgTunnelName = wgTunnelNameInput.text?.toString()?.trim().orEmpty()
 
             when {
                 raw.isBlank() -> {
@@ -188,24 +159,6 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
                 !raw.startsWith("http://", ignoreCase = true) &&
                         !raw.startsWith("https://", ignoreCase = true) -> {
                     urlLayout.error = "URL must contain a scheme (e.g. http:// or https://)"
-                    return@setOnClickListener
-                }
-
-                checkedId == -1 -> {
-                    Toast.makeText(
-                        requireContext(),
-                        "Please select a server type",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setOnClickListener
-                }
-
-                wgEnabled && wgTunnelName.isBlank() -> {
-                    Toast.makeText(
-                        requireContext(),
-                        "WireGuard tunnel name is required when auto-activation is on",
-                        Toast.LENGTH_LONG
-                    ).show()
                     return@setOnClickListener
                 }
             }
@@ -221,12 +174,8 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             prefs.setLanEndpoint(normalizedUrl)
             prefs.setLanApiKey(apiKey)
             prefs.saveAllowInsecureLanTls(tlsSwitch.isChecked)
-            prefs.setLanProvider(
-                radioToProvider[checkedId] ?: SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
-            )
+            prefs.setLanProvider(provider)
             prefs.setLanAdminKey(adminKey)
-            prefs.saveWgAutoEnabled(wgEnabled)
-            prefs.saveWgTunnelName(wgTunnelName)
 
             viewModel.refreshHttpClient()
 
@@ -239,14 +188,11 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             val currentAdminKey = editTextAdminKey.text?.toString()?.trim().orEmpty()
             val currentUrl = editTextUrl.text?.toString()?.trim().orEmpty()
             val currentApiKey = editTextApiKey.text?.toString()?.trim().orEmpty()
-            val currentWgTunnel = wgTunnelNameInput.text?.toString()?.trim().orEmpty()
             return currentAdminKey != initialAdminKey ||
                     currentUrl != initialUrl ||
                     currentApiKey != initialApiKey ||
                     tlsSwitch.isChecked != initialTls ||
-                    radioGroup.checkedRadioButtonId != initialRadioId ||
-                    wgAutoSwitch.isChecked != initialWgEnabled ||
-                    currentWgTunnel != initialWgTunnel
+                    provider != initialProvider
         }
 
         fun handleBackNavigation() {

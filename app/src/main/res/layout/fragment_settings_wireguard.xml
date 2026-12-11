@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface"
+    android:theme="@style/ThemeOverlay.Oxproxion.Settings">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Settings.Toolbar"
+        app:title="WireGuard" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Auto-activate" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Bring up the tunnel when the LAN server can't be reached, then retry" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/wgAutoSwitch"
+                    style="@style/Settings.Trailing" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wgTunnelNameRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Tunnel name" />
+
+                    <TextView
+                        android:id="@+id/wgTunnelNameValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                style="@style/Settings.Summary"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:text="Needs the official WireGuard app with this tunnel set up, &quot;Allow remote control apps&quot; turned on in its settings, and the tunnel turned on by hand once so Android grants the VPN permission. Switching to a cloud model takes the tunnel down again if this app started it." />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -8760,7 +8760,7 @@ class ChatViewModel(
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             _toastUiEvent.postValue(
-                Event("Missing WireGuard tunnel control permission. Turn Auto-activate WireGuard off and on in LAN settings to grant it.")
+                Event("Missing WireGuard tunnel control permission. Turn Auto-activate off and on in Network & API > WireGuard to grant it.")
             )
             return false
         }
@@ -8916,7 +8916,7 @@ class ChatViewModel(
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             _toastUiEvent.postValue(
-                Event("Missing WireGuard tunnel control permission. Turn Auto-activate WireGuard off and on in LAN settings to grant it.")
+                Event("Missing WireGuard tunnel control permission. Turn Auto-activate off and on in Network & API > WireGuard to grant it.")
             )
             return
         }
@@ -8939,7 +8939,7 @@ class ChatViewModel(
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             _toastUiEvent.postValue(
-                Event("Missing WireGuard tunnel control permission. Turn Auto-activate WireGuard off and on in LAN settings to grant it.")
+                Event("Missing WireGuard tunnel control permission. Turn Auto-activate off and on in Network & API > WireGuard to grant it.")
             )
             return
         }
