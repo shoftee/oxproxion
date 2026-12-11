@@ -64,6 +64,22 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/utilityModelRow"
+                style="@style/Settings.Row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Utility Model" />
+
+                    <TextView
+                        android:id="@+id/utilityModelValue"
+                        style="@style/Settings.Summary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/promptsButton"
                 style="@style/Settings.Row">
 

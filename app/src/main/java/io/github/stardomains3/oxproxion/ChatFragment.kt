@@ -2796,6 +2796,10 @@ $cleanContent
             item("Save as HTML", hasMessages) { saveChatHtml() }
             item("Print", hasMessages) { printChat() }
             item("Correct typed text", !chatEditText.text.isNullOrBlank()) { correctInputText() }
+            if (viewModel.hasWgTunnelName()) {
+                item("Start WireGuard tunnel") { viewModel.startWireGuardTunnelManually() }
+                item("Stop WireGuard tunnel") { viewModel.stopWireGuardTunnelManually() }
+            }
             item("Settings") { openAppSettings() }
         }.show()
     }

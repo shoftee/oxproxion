@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.chip.ChipGroup
@@ -224,6 +223,8 @@ class BotModelPickerFragment : Fragment() {
                 putBoolean("isVisionCapable", modelToEdit.isVisionCapable)
                 putBoolean("isReasoningCapable", modelToEdit.isReasoningCapable)
                 putBoolean("isImageGenerationCapable", modelToEdit.isImageGenerationCapable)
+                putStringArrayList("reasoningEfforts", ArrayList(modelToEdit.reasoningEfforts))
+                putString("reasoningDefaultEffort", modelToEdit.reasoningDefaultEffort)
                 putBoolean("isTranscription", modelToEdit.isTranscription)
                 putLong("created", modelToEdit.created)
                 putBoolean("isLANModel", modelToEdit.isLANModel)

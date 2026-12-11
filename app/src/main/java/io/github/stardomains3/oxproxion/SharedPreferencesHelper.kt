@@ -45,8 +45,15 @@ class SharedPreferencesHelper(context: Context) {
     companion object {
         const val ALIAS_OPENROUTER = "openrouter_api_key"
         const val ALIAS_BRAVE = "brave_search_api_key"
+        private const val KEY_PROXY_ENABLED = "proxy_enabled"
+        private const val KEY_PROXY_MODE = "proxy_mode"
+        private const val KEY_PROXY_HOST = "proxy_host"
+        private const val KEY_PROXY_PORT = "proxy_port"
+        private const val KEY_PROXY_BYPASS = "proxy_bypass"
         private const val KEY_TOOL_APPROVAL = "tool_approval_enabled"
         private const val PREF_LAN_ADMIN_KEY = "lan_admin_key"
+        private const val KEY_WG_AUTO_ENABLED = "wg_auto_enabled"
+        private const val KEY_WG_TUNNEL_NAME = "wg_tunnel_name"
         private const val PREF_ALLOW_INSECURE_LAN_TLS = "allow_insecure_lan_tls"
         private const val KEY_WATERMARK_STT_ENABLED = "watermark_stt_enabled"
         private const val PREF_LAN_TLS_NOTICE_SHOWN = "lan_tls_notice_shown"
@@ -127,6 +134,7 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_FONT_SIZEC = "font_sizec"
         private const val KEY_USE_COPY_BUTTON = "use_copy_button"
         const val LAN_PROVIDER_OLLAMA = "ollama"
+        const val LAN_PROVIDER_SPLASH = "splash"
         private const val KEY_WEB_SEARCH_ENGINE = "web_search_engine"
         private const val KEY_WEB_SEARCH_ENABLED = "web_search_enabled"
         const val LAN_PROVIDER_LM_STUDIO = "lm_studio"
@@ -160,6 +168,9 @@ class SharedPreferencesHelper(context: Context) {
 
         // in the REQ_OAUTH_RESULT bundle: "key" = String? (null/absent = failed/cancelled)
         const val EXTRA_OAUTH_KEY = "key"
+        private const val KEY_UTILITY_MODEL =
+            "utility_model"  // OpenRouter helper model for AI Fix / Correct / Title
+        const val DEFAULT_UTILITY_MODEL = "google/gemma-4-26b-a4b-it"
         private const val KEY_REASONING_ENABLED = "reasoning_enabled"
         private const val KEY_INFO_BAR_DISMISSED = "info_bar_dismissed"
         private const val KEY_SORT_ORDER = "sort_order"
@@ -252,6 +263,22 @@ class SharedPreferencesHelper(context: Context) {
             emptyList()
         }
     }
+
+    // --- Utility model (AI Fix / Correct Text / Suggested Title) ---
+// Only used when the active chat model is an OpenRouter model.
+// LAN chats always use the active LAN model. Blank = default gemma.
+    fun getUtilityModel(): String =
+        mainPrefs.getString(KEY_UTILITY_MODEL, "")?.trim() ?: ""
+
+    fun saveUtilityModel(modelId: String) {
+        mainPrefs.edit { putString(KEY_UTILITY_MODEL, modelId.trim()) }
+    }
+
+    /** Resolved model: user's choice, or the gemma default if blank. */
+    fun getUtilityModelOrDefault(): String {
+        val stored = getUtilityModel()
+        return stored.ifBlank { DEFAULT_UTILITY_MODEL }
+    }
     // --- Inference Parameter Methods ---
 
     // Temperature (Default: 1.0)
@@ -289,6 +316,19 @@ class SharedPreferencesHelper(context: Context) {
 
     fun setLanAdminKey(key: String) {
         mainPrefs.edit { putString(PREF_LAN_ADMIN_KEY, key.trim()) }
+    }
+
+    // --- WireGuard auto-activation for LAN models ---
+    fun getWgAutoEnabled(): Boolean = mainPrefs.getBoolean(KEY_WG_AUTO_ENABLED, false)
+
+    fun saveWgAutoEnabled(enabled: Boolean) {
+        mainPrefs.edit { putBoolean(KEY_WG_AUTO_ENABLED, enabled) }
+    }
+
+    fun getWgTunnelName(): String = mainPrefs.getString(KEY_WG_TUNNEL_NAME, "")?.trim() ?: ""
+
+    fun saveWgTunnelName(name: String) {
+        mainPrefs.edit { putString(KEY_WG_TUNNEL_NAME, name.trim()) }
     }
 
     // Top K (Default: 40) - This one was already correct
@@ -1365,6 +1405,35 @@ class SharedPreferencesHelper(context: Context) {
 
     fun setLanProvider(provider: String) {
         mainPrefs.edit { putString(LAN_PROVIDER_KEY, provider) }
+    }
+
+    fun getProxyConfig(): AppProxyConfig {
+        val mode = when (mainPrefs.getString(KEY_PROXY_MODE, "HTTP")) {
+            "SOCKS5" -> AppProxyMode.SOCKS5
+            else -> AppProxyMode.HTTP
+        }
+        val bypassRules = mainPrefs.getString(KEY_PROXY_BYPASS, "").orEmpty()
+            .split(',', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+        return AppProxyConfig(
+            enabled = mainPrefs.getBoolean(KEY_PROXY_ENABLED, false),
+            mode = mode,
+            host = mainPrefs.getString(KEY_PROXY_HOST, "").orEmpty(),
+            port = mainPrefs.getInt(KEY_PROXY_PORT, 0),
+            bypassRules = bypassRules
+        )
+    }
+
+    fun saveProxyConfig(config: AppProxyConfig) {
+        mainPrefs.edit {
+            putBoolean(KEY_PROXY_ENABLED, config.enabled)
+            putString(KEY_PROXY_MODE, config.mode.name)
+            putString(KEY_PROXY_HOST, config.host.trim())
+            putInt(KEY_PROXY_PORT, config.port)
+            putString(KEY_PROXY_BYPASS, config.bypassRules.joinToString("\n"))
+        }
     }
 
 }

@@ -76,6 +76,7 @@ class LanModelsFragment : Fragment() {
             "omlx" -> "oMLX Models"
             "hermes_agent" -> "Hermes Agent Model"
             "nativ" -> "Nativ Models"
+            "splash" -> "Splash Models"
             else -> "LAN Models"
         }
         toolbar.title = title
@@ -165,6 +166,7 @@ class LanModelsFragment : Fragment() {
             "ollama" -> "No Ollama models found.\nMake sure Ollama is installed and has models pulled."
             "omlx" -> "No oMLX models found.\nMake sure oMLX is installed and has models pulled."
             "nativ" -> "No Nativ models found.\nMake sure Nativ is installed and has models pulled."
+            "splash" -> "No Splash models found.\nMake sure the Splash server is running and has models loaded."
             "hermes_agent" -> "No Hermes Agent models found.\nMake sure the Hermes Agent server is running and has models loaded."
             else -> "No models found."
         }
@@ -243,6 +245,8 @@ class LanModelsFragment : Fragment() {
                 putBoolean("isVisionCapable", modelToEdit.isVisionCapable)
                 putBoolean("isReasoningCapable", modelToEdit.isReasoningCapable)
                 putBoolean("isImageGenerationCapable", modelToEdit.isImageGenerationCapable)
+                putStringArrayList("reasoningEfforts", ArrayList(modelToEdit.reasoningEfforts))
+                putString("reasoningDefaultEffort", modelToEdit.reasoningDefaultEffort)
                 putBoolean("isTranscription", modelToEdit.isTranscription)
                 putLong("created", modelToEdit.created)
                 putBoolean("isLANModel", modelToEdit.isLANModel)

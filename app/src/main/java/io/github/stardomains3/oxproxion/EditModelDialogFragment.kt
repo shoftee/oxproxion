@@ -31,8 +31,11 @@ class EditModelDialogFragment : DialogFragment() {
 
         /* ----------  restore existing model  ---------- */
         existingModel = arguments?.let { args ->
+
             val dn = args.getString("displayName")
             val id = args.getString("apiIdentifier")
+            val reasoningEfforts = args.getStringArrayList("reasoningEfforts")?.toList() ?: emptyList()
+            val reasoningDefaultEffort = args.getString("reasoningDefaultEffort")
             val created = args.getLong("created", 0L)
             val isFree = args.getBoolean("isFree", false)
             val isImageGen = args.getBoolean("isImageGenerationCapable", false)
@@ -45,6 +48,8 @@ class EditModelDialogFragment : DialogFragment() {
                     isReasoningCapable       = args.getBoolean("isReasoningCapable", false),
                     isImageGenerationCapable = isImageGen,
                     isTranscription          = isTranscription,
+                    reasoningEfforts         = reasoningEfforts,
+                    reasoningDefaultEffort   = reasoningDefaultEffort,
                     created                  = created,
                     isLANModel               = args.getBoolean("isLANModel", false),
                     isFree                   = isFree
@@ -91,6 +96,8 @@ class EditModelDialogFragment : DialogFragment() {
                     isImageGenerationCapable = isImage,
                     isReasoningCapable       = reasoning,
                     isTranscription          = isTranscription,
+                    reasoningEfforts         = existingModel?.reasoningEfforts ?: emptyList(),
+                    reasoningDefaultEffort   = existingModel?.reasoningDefaultEffort,
                     created                  = createdTimestamp,
                     isLANModel               = isLan,
                     isFree                   = isFree

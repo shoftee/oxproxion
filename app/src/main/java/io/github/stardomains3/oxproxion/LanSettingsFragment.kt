@@ -1,6 +1,11 @@
 package io.github.stardomains3.oxproxion
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -8,19 +13,36 @@ import android.view.View
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import androidx.activity.OnBackPressedCallback
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
 
     private val viewModel: ChatViewModel by activityViewModels()
+
+    // Registered at property initialization so view recreation never throws
+    private val wgPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            view?.findViewById<MaterialSwitch>(R.id.wgAutoSwitch)?.isChecked = false
+            view?.findViewById<View>(R.id.wgConfigContainer)?.visibility = View.GONE
+            Toast.makeText(
+                requireContext(),
+                "WireGuard tunnel control permission denied — auto-activation stays off.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -28,8 +50,6 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
-
         val prefs = SharedPreferencesHelper(requireContext())
         val scrollView = view.findViewById<ScrollView>(R.id.lanScroll)
         val urlLayout = view.findViewById<TextInputLayout>(R.id.lanUrlInputLayout)
@@ -43,16 +63,11 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         val adminKeyLabel = view.findViewById<View>(R.id.omlxAdminKeyLabel)
         val adminKeyHint = view.findViewById<View>(R.id.omlxAdminKeyHint)
         val adminKeyLayout = view.findViewById<View>(R.id.omlxAdminKeyInputLayout)
+        val wgAutoSwitch = view.findViewById<MaterialSwitch>(R.id.wgAutoSwitch)
+        val wgConfigContainer = view.findViewById<View>(R.id.wgConfigContainer)
+        val wgTunnelNameInput = view.findViewById<TextInputEditText>(R.id.wgTunnelNameInput)
 
-        // ---- Load current values ----
-        val initialUrl = prefs.getLanEndpoint().orEmpty().trim()
-        val initialApiKey = prefs.getLanApiKey().trim()
-        val initialTls = prefs.getAllowInsecureLanTls()
-
-        editTextUrl.setText(initialUrl)
-        editTextApiKey.setText(initialApiKey)
-        tlsSwitch.isChecked = initialTls
-
+        // ---- Single source of truth for provider <-> radio mapping ----
         val providerToRadio = mapOf(
             SharedPreferencesHelper.LAN_PROVIDER_OLLAMA to R.id.radio_ollama,
             SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO to R.id.radio_lm_studio,
@@ -60,12 +75,28 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             SharedPreferencesHelper.LAN_PROVIDER_MLX_LM to R.id.radio_mlx_lm,
             SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT to R.id.radio_hermes_agent,
             SharedPreferencesHelper.LAN_PROVIDER_OMLX to R.id.radio_olmx,
-            SharedPreferencesHelper.LAN_PROVIDER_NATIV to R.id.radio_nativ
+            SharedPreferencesHelper.LAN_PROVIDER_NATIV to R.id.radio_nativ,
+            SharedPreferencesHelper.LAN_PROVIDER_SPLASH to R.id.radio_splash
         )
-        val initialRadioId = providerToRadio[prefs.getLanProvider()] ?: -1
-        if (initialRadioId != -1) radioGroup.check(initialRadioId)
-        val initialAdminKey = prefs.getLanAdminKey()
+        val radioToProvider = providerToRadio.entries.associate { [provider, id] -> id to provider }
+
+        // ---- Load current values ----
+        val initialUrl = prefs.getLanEndpoint().orEmpty().trim()
+        val initialApiKey = prefs.getLanApiKey().trim()
+        val initialTls = prefs.getAllowInsecureLanTls()
+        val initialRadioId = providerToRadio[prefs.getLanProvider()] ?: R.id.radio_ollama
+        val initialAdminKey = prefs.getLanAdminKey().trim()
+        val initialWgEnabled = prefs.getWgAutoEnabled()
+        val initialWgTunnel = prefs.getWgTunnelName().trim()
+
+        editTextUrl.setText(initialUrl)
+        editTextApiKey.setText(initialApiKey)
+        tlsSwitch.isChecked = initialTls
+        radioGroup.check(initialRadioId)
         editTextAdminKey.setText(initialAdminKey)
+        wgAutoSwitch.isChecked = initialWgEnabled
+        wgTunnelNameInput.setText(initialWgTunnel)
+        wgConfigContainer.visibility = if (initialWgEnabled) View.VISIBLE else View.GONE
 
         fun updateAdminKeyVisibility(checkedId: Int) {
             val show = checkedId == R.id.radio_olmx
@@ -75,19 +106,39 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         }
         updateAdminKeyVisibility(radioGroup.checkedRadioButtonId)
 
-        radioGroup.setOnCheckedChangeListener { _, checkedId -> updateAdminKeyVisibility(checkedId) }
-// ---- https detection: pulse + scroll to the TLS toggle ----
-// Only fire on the transition to https so it doesn't re-trigger
-// while the user keeps typing in the URL field.
-        var wasHttps = editTextUrl.text?.toString()?.trim()
-            ?.startsWith("https://", ignoreCase = true) == true
+        radioGroup.setOnCheckedChangeListener { _, checkedId ->
+            updateAdminKeyVisibility(checkedId)
+        }
+
+        wgAutoSwitch.setOnCheckedChangeListener { _, isChecked ->
+            wgConfigContainer.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (isChecked &&
+                ContextCompat.checkSelfPermission(
+                    requireContext(),
+                    "com.wireguard.android.permission.CONTROL_TUNNELS"
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                wgPermissionLauncher.launch("com.wireguard.android.permission.CONTROL_TUNNELS")
+            }
+        }
+
+        // ---- https detection: reveal + theme-aware pulse + scroll ----
+        fun applyHttpsVisibility(isHttps: Boolean) {
+            tlsSection.visibility = if (isHttps) View.VISIBLE else View.GONE
+        }
+
+        var wasHttps = initialUrl.startsWith("https://", ignoreCase = true)
+        applyHttpsVisibility(wasHttps)
 
         editTextUrl.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
 
             override fun afterTextChanged(s: Editable?) {
-                val isHttps = s?.toString()?.trim()?.startsWith("https://", ignoreCase = true) == true
+                urlLayout.error = null
+                val isHttps =
+                    s?.toString()?.trim()?.startsWith("https://", ignoreCase = true) == true
+                applyHttpsVisibility(isHttps)
 
                 if (isHttps && !wasHttps) {
                     // Pulse the section so the eye lands on it
@@ -100,13 +151,17 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
                     ).apply {
                         duration = 1400
                         startDelay = 400
+                        addListener(object : AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: Animator) {
+                                tlsSection.setBackgroundColor(Color.TRANSPARENT)
+                            }
+                        })
                         start()
                     }
 
-                    // Scroll it into view (post so layout pass completes first)
                     scrollView.post {
                         tlsSection.requestRectangleOnScreen(
-                            android.graphics.Rect(0, 0, tlsSection.width, tlsSection.height),
+                            Rect(0, 0, tlsSection.width, tlsSection.height),
                             true
                         )
                     }
@@ -115,44 +170,68 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             }
         })
 
-
-
-
-        // ---- Save ----
+        // ---- Save (validate everything before writing any prefs) ----
         btnSave.setOnClickListener {
             val raw = editTextUrl.text?.toString()?.trim().orEmpty()
             val apiKey = editTextApiKey.text?.toString()?.trim()
+            val adminKey = editTextAdminKey.text?.toString()?.trim().orEmpty()
+            val checkedId = radioGroup.checkedRadioButtonId
+            val wgEnabled = wgAutoSwitch.isChecked
+            val wgTunnelName = wgTunnelNameInput.text?.toString()?.trim().orEmpty()
+
             when {
-                raw.isBlank() -> urlLayout.error = "Please enter a LAN endpoint URL"
-                !raw.startsWith("http://") && !raw.startsWith("https://") ->
+                raw.isBlank() -> {
+                    urlLayout.error = "Please enter a LAN endpoint URL"
+                    return@setOnClickListener
+                }
+
+                !raw.startsWith("http://", ignoreCase = true) &&
+                        !raw.startsWith("https://", ignoreCase = true) -> {
                     urlLayout.error = "URL must contain a scheme (e.g. http:// or https://)"
-                radioGroup.checkedRadioButtonId == -1 ->
-                    Toast.makeText(requireContext(), "Please select a server type", Toast.LENGTH_SHORT).show()
-                else -> {
-                    urlLayout.error = null
-                    prefs.setLanEndpoint(raw)
-                    prefs.setLanApiKey(apiKey)
-                    prefs.saveAllowInsecureLanTls(tlsSwitch.isChecked)
+                    return@setOnClickListener
+                }
 
-                    val provider = when (radioGroup.checkedRadioButtonId) {
-                        R.id.radio_lm_studio -> SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO
-                        R.id.radio_llama_cpp -> SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP
-                        R.id.radio_mlx_lm -> SharedPreferencesHelper.LAN_PROVIDER_MLX_LM
-                        R.id.radio_hermes_agent -> SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT
-                        R.id.radio_olmx -> SharedPreferencesHelper.LAN_PROVIDER_OMLX
-                        R.id.radio_nativ -> SharedPreferencesHelper.LAN_PROVIDER_NATIV
-                        else -> SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
-                    }
-                    prefs.setLanProvider(provider)
-                    prefs.setLanAdminKey(editTextAdminKey.text?.toString()?.trim().orEmpty())
+                checkedId == -1 -> {
+                    Toast.makeText(
+                        requireContext(),
+                        "Please select a server type",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
 
-                    // Rebuild the HTTP clients so the new TLS setting takes effect
-                    viewModel.refreshHttpClient()
-
-                    Toast.makeText(requireContext(), "LAN settings saved", Toast.LENGTH_SHORT).show()
-                    parentFragmentManager.popBackStack()
+                wgEnabled && wgTunnelName.isBlank() -> {
+                    Toast.makeText(
+                        requireContext(),
+                        "WireGuard tunnel name is required when auto-activation is on",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
                 }
             }
+
+            // Normalize capitalized scheme (e.g., mobile auto-cap "Http://")
+            val normalizedUrl = when {
+                raw.startsWith("https://", ignoreCase = true) -> "https://" + raw.substring(8)
+                raw.startsWith("http://", ignoreCase = true) -> "http://" + raw.substring(7)
+                else -> raw
+            }
+
+            urlLayout.error = null
+            prefs.setLanEndpoint(normalizedUrl)
+            prefs.setLanApiKey(apiKey)
+            prefs.saveAllowInsecureLanTls(tlsSwitch.isChecked)
+            prefs.setLanProvider(
+                radioToProvider[checkedId] ?: SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
+            )
+            prefs.setLanAdminKey(adminKey)
+            prefs.saveWgAutoEnabled(wgEnabled)
+            prefs.saveWgTunnelName(wgTunnelName)
+
+            viewModel.refreshHttpClient()
+
+            Toast.makeText(requireContext(), "LAN settings saved", Toast.LENGTH_SHORT).show()
+            parentFragmentManager.popBackStack()
         }
 
         // ---- Unsaved changes check ----
@@ -160,11 +239,16 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             val currentAdminKey = editTextAdminKey.text?.toString()?.trim().orEmpty()
             val currentUrl = editTextUrl.text?.toString()?.trim().orEmpty()
             val currentApiKey = editTextApiKey.text?.toString()?.trim().orEmpty()
-            return currentAdminKey != initialAdminKey || currentUrl != initialUrl ||
+            val currentWgTunnel = wgTunnelNameInput.text?.toString()?.trim().orEmpty()
+            return currentAdminKey != initialAdminKey ||
+                    currentUrl != initialUrl ||
                     currentApiKey != initialApiKey ||
                     tlsSwitch.isChecked != initialTls ||
-                    radioGroup.checkedRadioButtonId != initialRadioId
+                    radioGroup.checkedRadioButtonId != initialRadioId ||
+                    wgAutoSwitch.isChecked != initialWgEnabled ||
+                    currentWgTunnel != initialWgTunnel
         }
+
         fun handleBackNavigation() {
             if (!hasUnsavedChanges()) {
                 parentFragmentManager.popBackStack()
@@ -181,10 +265,8 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
                 .show()
         }
 
-// Intercept toolbar back arrow
         toolbar.setNavigationOnClickListener { handleBackNavigation() }
 
-// Intercept system back button / predictive back gesture
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
             object : OnBackPressedCallback(true) {

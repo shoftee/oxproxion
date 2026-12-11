@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.browser.customtabs.CustomTabsIntent
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -15,6 +16,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.radiobutton.MaterialRadioButton
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 
 class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
@@ -29,6 +33,19 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     private lateinit var creditsButton: View
     private lateinit var creditsSummary: TextView
     private val viewModel: ChatViewModel by activityViewModels()
+
+    // ---- Proxy views ----
+    private lateinit var proxyEnabledSwitch: MaterialSwitch
+    private lateinit var proxyModeHttp: MaterialRadioButton
+    private lateinit var proxyModeSocks: MaterialRadioButton
+    private lateinit var proxyHostInput: TextInputEditText
+    private lateinit var proxyPortInput: TextInputEditText
+
+    // ---- Saved-state snapshot (updated on load AND after every save) ----
+    private var savedEnabled = false
+    private var savedMode = AppProxyMode.HTTP
+    private var savedHost = ""
+    private var savedPortText = ""
 
     private fun refreshApiKeyButtons() {
         val prefs = SharedPreferencesHelper(requireContext())
@@ -51,6 +68,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     override fun onResume() {
         super.onResume()
         refreshApiKeyButtons()  // runs on first show AND after the Set dialogs are dismissed
+        // NOTE: no proxy reload here — re-running it on every app-switch
+        // wiped unsaved proxy input (fixed).
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -59,7 +78,6 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         view.setupSettingsRows()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
 
         val orAuthorizeButton = view.findViewById<View>(R.id.orAuthorizeButton)
         val lanButton = view.findViewById<View>(R.id.lanButton)
@@ -86,12 +104,20 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
             false,
         )
 
-        // ---- LAN Settings ----
-        /*lanButton.setOnClickListener {
-            SaveLANDialogFragment().show(childFragmentManager, SaveLANDialogFragment.TAG)
-        }*/
+        // ---- Proxy views ----
+        proxyEnabledSwitch = view.findViewById(R.id.proxyEnabledSwitch)
+        proxyModeHttp = view.findViewById(R.id.proxyModeHttp)
+        proxyModeSocks = view.findViewById(R.id.proxyModeSocks)
+        proxyHostInput = view.findViewById(R.id.proxyHostInput)
+        proxyPortInput = view.findViewById(R.id.proxyPortInput)
+        val proxySaveButton = view.findViewById<MaterialButton>(R.id.proxySaveButton)
+
+        loadProxyFields()
+
         // ---- LAN Settings ----
         lanButton.setOnClickListener {
+            // hide/add keeps this fragment's view alive, so unsaved proxy
+            // input survives the round trip — no guard needed here.
             parentFragmentManager.beginTransaction()
                 .hide(this)
                 .add(R.id.fragment_container, LanSettingsFragment())
@@ -104,8 +130,45 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
             TimeoutDialogFragment().show(childFragmentManager, TimeoutDialogFragment.TAG)
         }
 
-        // ---- OpenRouter API Key ----
+        // ---- Proxy Save ----
+        proxySaveButton.setOnClickListener {
+            val mode = if (proxyModeSocks.isChecked) AppProxyMode.SOCKS5 else AppProxyMode.HTTP
+            val candidate = AppProxyConfig(
+                enabled = proxyEnabledSwitch.isChecked,
+                mode = mode,
+                host = proxyHostInput.text?.toString()?.trim().orEmpty(),
+                port = proxyPortInput.text?.toString()?.trim()?.toIntOrNull() ?: 0
+                // bypassRules intentionally omitted — defaults to emptyList()
+            )
 
+            // Only validate when the proxy is actually being turned on —
+            // the user is allowed to save incomplete info with the toggle off.
+            if (candidate.enabled) {
+                val error = candidate.validationError()
+                if (error != null) {
+                    Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+            }
+
+            SharedPreferencesHelper(requireContext()).saveProxyConfig(candidate)
+            viewModel.refreshPublicHttpClient()
+
+            // Re-snapshot so back-navigation doesn't prompt after a save
+            savedEnabled = candidate.enabled
+            savedMode = candidate.mode
+            savedHost = candidate.host
+            savedPortText = if (candidate.port > 0) candidate.port.toString() else ""
+
+            val msg = if (candidate.enabled) {
+                "Proxy enabled: ${candidate.host}:${candidate.port}"
+            } else {
+                "Proxy settings saved (proxy off)"
+            }
+            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+        }
+
+        // ---- OpenRouter API Key ----
         orSetButton.setOnClickListener {
             SaveApiDialogFragment().show(childFragmentManager, "SaveApiDialogFragment")
         }
@@ -114,7 +177,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
             val prefs = SharedPreferencesHelper(requireContext())
 
             if (!prefs.hasApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)) {
-                Toast.makeText(requireContext(), "No OpenRouter API key saved.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "No OpenRouter API key saved.", Toast.LENGTH_SHORT)
+                    .show()
                 return@setOnClickListener
             }
 
@@ -124,7 +188,11 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
                 .setPositiveButton("Clear") { _, _ ->
                     prefs.clearApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)
                     refreshApiKeyButtons()
-                    Toast.makeText(requireContext(), "OpenRouter API key cleared.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        requireContext(),
+                        "OpenRouter API key cleared.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 .setNegativeButton("Cancel", null)
                 .create()
@@ -141,7 +209,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
             val prefs = SharedPreferencesHelper(requireContext())
 
             if (!prefs.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)) {
-                Toast.makeText(requireContext(), "No Brave API key saved.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "No Brave API key saved.", Toast.LENGTH_SHORT)
+                    .show()
                 return@setOnClickListener
             }
 
@@ -151,7 +220,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
                 .setPositiveButton("Clear") { _, _ ->
                     prefs.clearApiKey(SharedPreferencesHelper.ALIAS_BRAVE)
                     refreshApiKeyButtons()
-                    Toast.makeText(requireContext(), "Brave API key cleared.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Brave API key cleared.", Toast.LENGTH_SHORT)
+                        .show()
                 }
                 .setNegativeButton("Cancel", null)
                 .create()
@@ -159,7 +229,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
             dialog.show()
 
         }
-// ---- OAuth Authorize ----
+
+        // ---- OAuth Authorize ----
         orAuthorizeButton.setOnClickListener {
             viewModel.startOpenRouterOAuth { uri ->
                 val ctx = context ?: return@startOpenRouterOAuth false
@@ -167,7 +238,11 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
                     CustomTabsIntent.Builder().build().launchUrl(ctx, uri)
                     true
                 } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(ctx, "No browser found to complete authorization.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        ctx,
+                        "No browser found to complete authorization.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                     false
                 }
             }
@@ -185,14 +260,16 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
                 }
             }
         }
+
         // ---- Check Remaining Credits ----
-        // Original behavior: leave settings entirely, then query.
-        // We're now one level deeper (settings → Network), so pop TWICE:
-        // Network → Settings → Chat.
+        // Also leaves the screen, so it goes through the unsaved-changes guard.
         creditsButton.setOnClickListener {
-            parentFragmentManager.openChat() // the balance is reported in the chat
-            viewModel.checkRemainingCredits()
+            confirmLeave {
+                parentFragmentManager.openChat() // the balance is reported in the chat
+                viewModel.checkRemainingCredits()
+            }
         }
+
         childFragmentManager.setFragmentResultListener(
             SharedPreferencesHelper.REQ_API_KEY_CHANGED, this
         ) { _, _ -> refreshApiKeyButtons() }
@@ -200,7 +277,62 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         // Fill the rows before the first frame; onResume alone runs after the screen has
         // already appeared with its placeholder state.
         refreshApiKeyButtons()
+
+        // ---- Unsaved changes guard (same pattern as LanSettingsFragment) ----
+
+        // Intercept toolbar back arrow
+        toolbar.setNavigationOnClickListener {
+            confirmLeave { parentFragmentManager.popBackStack() }
+        }
+
+        // Intercept system back button / predictive back gesture
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    confirmLeave { parentFragmentManager.popBackStack() }
+                }
+            }
+        )
     }
 
+    /** Restores the saved proxy config into the inline fields and snapshots it. */
+    private fun loadProxyFields() {
+        val config = SharedPreferencesHelper(requireContext()).getProxyConfig()
+
+        savedEnabled = config.enabled
+        savedMode = config.mode
+        savedHost = config.host
+        savedPortText = if (config.port > 0) config.port.toString() else ""
+
+        proxyEnabledSwitch.isChecked = savedEnabled
+        proxyModeHttp.isChecked = savedMode == AppProxyMode.HTTP
+        proxyModeSocks.isChecked = savedMode == AppProxyMode.SOCKS5
+        proxyHostInput.setText(savedHost)
+        proxyPortInput.setText(savedPortText)
+    }
+
+    private fun hasUnsavedProxyChanges(): Boolean {
+        val currentMode = if (proxyModeSocks.isChecked) AppProxyMode.SOCKS5 else AppProxyMode.HTTP
+        return proxyEnabledSwitch.isChecked != savedEnabled ||
+                currentMode != savedMode ||
+                proxyHostInput.text?.toString()?.trim().orEmpty() != savedHost ||
+                proxyPortInput.text?.toString()?.trim().orEmpty() != savedPortText
+    }
+
+    /** Runs [leaveAction] immediately when clean; asks first when there are unsaved edits. */
+    private fun confirmLeave(leaveAction: () -> Unit) {
+        if (!hasUnsavedProxyChanges()) {
+            leaveAction()
+            return
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Discard changes?")
+            .setMessage("You have unsaved proxy settings. Are you sure you want to leave?")
+            .setPositiveButton("Discard") { _, _ -> leaveAction() }
+            .setNegativeButton("Keep Editing", null)
+            .show()
+    }
 }
 

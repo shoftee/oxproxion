@@ -15,6 +15,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
 
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
     private val viewModel: ChatViewModel by activityViewModels()
+
     // Fixed set for LAN servers (canonical values; request code maps per provider)
     private val lanEfforts = listOf("none", "low", "medium", "high")
 
@@ -29,6 +30,18 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
 
     // Shown when the model publishes no supported_efforts (or is unknown)
     private val fallbackEfforts = listOf("minimal", "low", "medium", "high")
+
+    // Every effort value, in display order, with its label
+    private val allEfforts = listOf(
+        "default" to "Default",
+        "none" to "None",
+        "minimal" to "Minimal",
+        "low" to "Low",
+        "medium" to "Medium",
+        "high" to "High",
+        "xhigh" to "X-High",
+        "max" to "Max"
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -56,17 +69,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
         maxTokensEdit = view.findViewById(R.id.maxTokensEdit)
 
         // ---- Build dynamic effort buttons from the active model's capabilities ----
-        val modelId = viewModel.activeChatModel.value
-        val isLan = viewModel.isLanModel(modelId)
-        val model = viewModel.getOpenRouterModelById(modelId)
-
-        val efforts = when {
-            isLan -> lanEfforts
-            model?.reasoningEfforts?.isNotEmpty() == true -> model.reasoningEfforts
-            else -> fallbackEfforts
-        }
-        buildEffortButtons(efforts, model?.reasoningDefaultEffort)
-
+        buildEffortButtons()
 
         effortGroup.setOnCheckedChangeListener { _, checkedId ->
             effortButtonMap[checkedId]?.let { effort ->
@@ -89,6 +92,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
                 sharedPreferencesHelper.saveReasoningMaxTokens(s?.toString()?.toIntOrNull())
                 updateControlsEnabled()
             }
+
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
 
@@ -97,21 +101,25 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
     }
 
     /**
-     * Builds the effort buttons: "Default" first, then the model's supported efforts.
-     * Restores the stored selection; if the stored effort isn't valid for this model,
-     * visually selects the model's default_effort (or "Default").
-     * The stored pref is NOT rewritten here — resolveReasoningEffort() in the
-     * ViewModel handles invalid values at request time.
+     * Builds the effort options: "Default" first, then the efforts the active model supports
+     * (its own list, else the LAN or fallback set), in a fixed low-to-high order.
+     * If the stored effort isn't offered for this model, "Default" is shown selected; the
+     * stored pref is NOT rewritten, so it still applies to other models.
      */
-    private fun buildEffortButtons(efforts: List<String>, defaultEffort: String?) {
+    private fun buildEffortButtons() {
         effortGroup.removeAllViews()
         effortButtonMap.clear()
 
-        val entries = mutableListOf<Pair<String, String>>() // value -> label
-        entries.add("default" to "Default")
-        efforts.forEach { effort ->
-            entries.add(effort to effort.replaceFirstChar { it.uppercase() })
+        val activeModelId = viewModel.activeChatModel.value
+        val modelSupported = viewModel.getSupportedReasoningEfforts(activeModelId)
+            .map { it.lowercase() }
+        val allowedEfforts = when {
+            modelSupported.isNotEmpty() -> modelSupported.toSet()
+            viewModel.isLanModel(activeModelId) -> lanEfforts.toSet()
+            else -> fallbackEfforts.toSet()
         }
+        val entries =
+            allEfforts.filter { (value, _) -> value == "default" || value in allowedEfforts }
 
         entries.forEach { (value, label) ->
             val density = resources.displayMetrics.density
@@ -133,12 +141,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
 
         // Restore selection
         val stored = sharedPreferencesHelper.getReasoningEffort()
-        val selected = when {
-            stored == "default" -> "default"
-            stored in efforts -> stored
-            defaultEffort != null && defaultEffort in efforts -> defaultEffort
-            else -> "default"
-        }
+        val selected = if (entries.any { it.first == stored }) stored else "default"
         effortButtonMap.entries.firstOrNull { it.value == selected }?.key?.let {
             effortGroup.check(it)
         }
