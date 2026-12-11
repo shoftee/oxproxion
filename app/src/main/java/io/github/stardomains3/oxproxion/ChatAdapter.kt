@@ -393,8 +393,31 @@ class ChatAdapter(
         val message = messages[position]
         when (holder) {
             is UserViewHolder -> holder.bind(message)
-            is AssistantViewHolder -> holder.bind(message, position, isSpeaking, currentSpeakingPosition)
+            is AssistantViewHolder -> {
+                holder.bind(message, position, isSpeaking, currentSpeakingPosition)
+                joinToolSteps(holder.itemView, position)
+            }
         }
+    }
+
+    /** An assistant message that calls tools: a step before the turn's final reply. */
+    private fun isToolStep(message: FlexibleMessage) =
+        message.role == "assistant" && !message.toolCalls.isNullOrEmpty()
+
+    /**
+     * A tool-using turn is several messages (steps, hidden tool results, the reply). Drop the
+     * spacing between them so the turn reads as one block; its outer spacing stays.
+     */
+    private fun joinToolSteps(view: View, position: Int) {
+        var prev = position - 1
+        while (prev >= 0 && messages[prev].role == "tool") prev--
+        val joinTop = prev >= 0 && isToolStep(messages[prev])
+        val joinBottom = isToolStep(messages[position])
+        val gap = view.resources.getDimensionPixelSize(R.dimen.message_vertical_padding)
+        view.setPadding(
+            view.paddingLeft, if (joinTop) 0 else gap,
+            view.paddingRight, if (joinBottom) 0 else gap
+        )
     }
 
     override fun getItemCount(): Int = messages.size
