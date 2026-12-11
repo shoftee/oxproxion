@@ -240,8 +240,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ## 📱 Main Chat Interface
 
             ### Interacting with Messages
-            *   **Copy AI Response**: Tap the **robot icon** to copy the AI's message. Long Press to copy Markdown RAW.
-            *   **Copy User Message**: Tap the **user icon** to copy your message.
+            *   **Copy AI Response**: Tap the **copy icon** to copy the AI's message. Long Press to copy Markdown RAW.
+            *   **Copy User Message**: Tap the **copy icon** to copy your message.
             *   **Speak AI Response**: Tap the **speaker icon** to speak out loud the AI's response(Up to 3900 characters.) Will not display if your device's text-to-speech engine isn't available. Long-press to save an audio wav file of the AI's response to your downloads folder. (Made on device using Android tools. Generation usually done in seconds.)
             *   **Save File of Response**: Tap the **Save File icon** to save just that response as a file in your device's Downloads folder. A dialog will appear asking for the name and extension of the file to be saved.
             *   **Edit User Message**: Tap the **edit icon** on a user message to load its text into the input box for editing. Caution: this removes the message and all subsequent messages from the history.
@@ -256,7 +256,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Palette Button** {{ic_palette}} : If using Nano-Banana, tap to set aspect ratio of returned generated image.
             
             ### Other Buttons
-            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, reasoning, web search, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
+            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, reasoning, collapse thinking, web search, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
             *   **Chats** : Back arrow at the top left returns to the list of your chats.
             *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
             
@@ -277,6 +277,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             
             ### Standard Buttons
             *   **Reasoning** (in Chat Settings) : Appears only for models that support reasoning. When enabled, the model thinks before answering; when disabled, it is explicitly told not to. Advanced Reasoning (effort level, token limit) is the row below it.
+            *   **Collapse Thinking** (in Chat Settings) : When on, a reply's thinking block shows only its "Thinking" header; tap the header to expand it.
             *   **Web Search** (in Chat Settings) : Enables web search(model gets web search information) for **one response only** (auto-off unless overrided with setting, OpenRouter models only). Choose the engine under Web Search Engine: [**Default** (native if available, else Exa), **Native only**, **Exa only**].  **Note**: Exa is OpenRouter's search provider. Native is server-side of provider(OpenAI, xAI, Anthropic, etc.) Also available: Parallel and Firecrawl. User chooses context size and max results too. Check OpenRouter/provider's docs for pricing — can be expensive! 
             *   **Stream Button** {{ic_stream}} : Toggles streaming responses on or off.
             *   **Tools Button**  {{ic_tools}} : **Experimental, use at own risk!**. Many models do not run tools well/correctly. Exit app by swiping upwards if model misuses/repeats etc tools. Toggles tools on/off. Long press to see available tools: There you can toggle which tools you want available to the model. Available tools are: create file, set timer, brave search,  set alarm, add calendar event, list file in folder, open file, delete file(s), get location, find nearby places, read file in folder. Not all models support tool use. It is recommended to have tools on only when wanted as if adds to your input token count. When you first press this button it will ask which folder to use for reading and listing files; It is recommended you select oxproxion folder that is in Download folder as that where create file tool makes sends created files. For now only 9 tool uses can be used sequentially.

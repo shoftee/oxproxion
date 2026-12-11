@@ -133,6 +133,7 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_SELECTED_FONT = "selected_font"
         private const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
         private const val KEY_CONVERSATION_MODE_ENABLED = "conversation_mode_enabled"
+        private const val KEY_COLLAPSE_THINKING = "collapse_thinking"
         private const val API_KEYS_PREFS_STORE = "ApiKeysPrefsStore"
         private const val MAIN_PREFS = "MainAppPrefs"
         private const val KEY_MODEL_NEW_CHAT = "modelvalenewchat"
@@ -694,6 +695,10 @@ class SharedPreferencesHelper(context: Context) {
     fun saveAnimateBarOnError(enabled: Boolean) {
         mainPrefs.edit { putBoolean(KEY_ANIMATE_BAR_ON_ERROR, enabled) }
     }
+    /** Whether a reply's thinking block starts collapsed to its header. Part of [ChatSettings]. */
+    fun getCollapseThinking(): Boolean = mainPrefs.getBoolean(KEY_COLLAPSE_THINKING, true)
+    fun saveCollapseThinking(collapse: Boolean) = mainPrefs.edit { putBoolean(KEY_COLLAPSE_THINKING, collapse) }
+
     fun saveConversationModeEnabled(isEnabled: Boolean) {
         mainPrefs.edit { putBoolean(KEY_CONVERSATION_MODE_ENABLED, isEnabled) }
     }

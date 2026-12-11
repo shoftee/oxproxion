@@ -1,5 +1,6 @@
 package io.github.stardomains3.oxproxion
 
+import androidx.core.view.updatePadding
 import android.animation.ObjectAnimator
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -74,6 +75,8 @@ class ChatAdapter(
     private var customUserTextColor: Int? = null
 
     private val collapsedStates = mutableMapOf<String, Boolean>()
+    /** The Collapse Thinking setting the per-block states in [collapsedStates] were made under. */
+    private var thinkingCollapsedByDefault: Boolean? = null
     private data class CachedRender(
         val textSizePx: Float,
         val textColor: Int,
@@ -618,8 +621,8 @@ class ChatAdapter(
         private val reasoningContainer: ConstraintLayout = itemView.findViewById(R.id.reasoningContainer)
         private val reasoningTextView: TextView = itemView.findViewById(R.id.reasoningTextView)
         private val reasoningToggleButton: ImageButton = itemView.findViewById(R.id.reasoningToggleButton)
-        private val reasoningCopyButton: ImageButton = itemView.findViewById(R.id.reasoningCopyButton)
         private val reasoningHeader: TextView = itemView.findViewById(R.id.reasoningHeader)
+        private val reasoningBottomPadding = reasoningContainer.paddingBottom
 
         private val messageTextView: TextView = itemView.findViewById(R.id.messageTextView)
         private val copyButton: ImageButton = itemView.findViewById(R.id.copyButton)
@@ -945,10 +948,17 @@ class ChatAdapter(
             reasoningTextView.text = reasoning
             reasoningTextView.textSize = 13f * currentFontScale / 100f
             reasoningTextView.typeface = Typeface.create(currentTypeface, Typeface.ITALIC)
+            reasoningHeader.textSize = 13f * currentFontScale / 100f
 
 
             val msgKey = "reasoning_${reasoning.hashCode()}"
-            val isCollapsed = collapsedStates.getOrDefault(msgKey, true) // default COLLAPSED
+            val collapsedByDefault = prefs.getCollapseThinking()
+            if (thinkingCollapsedByDefault != collapsedByDefault) {
+                // A changed setting applies to every block, including ones toggled by hand.
+                thinkingCollapsedByDefault = collapsedByDefault
+                collapsedStates.keys.removeAll { it.startsWith("reasoning_") }
+            }
+            val isCollapsed = collapsedStates.getOrDefault(msgKey, collapsedByDefault)
 
             applyReasoningCollapse(isCollapsed)
             reasoningToggleButton.setImageResource(
@@ -956,7 +966,7 @@ class ChatAdapter(
             )
 
             val toggle = {
-                val newState = !collapsedStates.getOrDefault(msgKey, true)
+                val newState = !collapsedStates.getOrDefault(msgKey, collapsedByDefault)
                 collapsedStates[msgKey] = newState
                 applyReasoningCollapse(newState)
                 reasoningToggleButton.setImageResource(
@@ -965,16 +975,12 @@ class ChatAdapter(
             }
             reasoningToggleButton.setOnClickListener { toggle() }
             reasoningHeader.setOnClickListener { toggle() }  // tap the header too
-
-            reasoningCopyButton.setOnClickListener {
-                val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Copied Reasoning", reasoning))
-            }
         }
 
+        /** Collapsed shows only the header row. */
         private fun applyReasoningCollapse(collapsed: Boolean) {
-            reasoningTextView.maxLines = if (collapsed) 3 else Int.MAX_VALUE
-            reasoningTextView.ellipsize = if (collapsed) android.text.TextUtils.TruncateAt.END else null
+            reasoningTextView.visibility = if (collapsed) View.GONE else View.VISIBLE
+            reasoningContainer.updatePadding(bottom = if (collapsed) 0 else reasoningBottomPadding)
         }
 
         private fun getCleanReasoning(message: FlexibleMessage): String {

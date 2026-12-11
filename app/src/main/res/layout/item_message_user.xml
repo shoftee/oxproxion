@@ -132,7 +132,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Copy text"
                     android:padding="10dp"
-                    android:src="@drawable/ic_person"
+                    android:src="@drawable/ic_copi"
                     app:tint="#777777" />
 
             </LinearLayout>

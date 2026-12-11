@@ -17,6 +17,7 @@ data class ChatSettings(
     val tools: Boolean,
     val webSearch: Boolean,
     val chatMemoryCount: Int = Int.MAX_VALUE,   // Int.MAX_VALUE == "All messages"
+    val collapseThinking: Boolean = true,
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -38,6 +39,7 @@ data class ChatSettings(
             tools = prefs.getToolsPreference(),
             webSearch = prefs.getWebSearchBoolean(),
             chatMemoryCount = prefs.getChatMemoryCount(),
+            collapseThinking = prefs.getCollapseThinking(),
         )
 
         /** Makes [settings] the open chat's settings. */
@@ -49,6 +51,7 @@ data class ChatSettings(
             prefs.saveConversationModeEnabled(settings.conversationMode)
             prefs.saveToolsPreference(settings.tools)
             prefs.saveWebSearchEnabled(settings.webSearch)
+            prefs.saveCollapseThinking(settings.collapseThinking)
             viewModel._isToolsEnabled.value = settings.tools
             viewModel._isStreamingEnabled.value = settings.streaming
             viewModel._isReasoningEnabled.value = settings.reasoning
