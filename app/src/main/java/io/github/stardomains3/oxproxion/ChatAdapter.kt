@@ -59,12 +59,6 @@ class ChatAdapter(
     private val onEditMessage: (Int, String) -> Unit,
     private val onRedoMessage: (Int, JsonElement) -> Unit,
     private val onDeleteMessage: (Int) -> Unit,
-    private val onEditAssistantMessage: (Int, String) -> Unit,
-    private val onSaveMarkdown: (Int, String) -> Unit,
-    private val onCaptureItemToBitmap: (Int, String) -> Unit,
-    private val onShowMarkdown: (String) -> Unit,
-    private val onSaveHtml: (String) -> Unit,
-    private val onSaveText: (Int, String) -> Unit,
     private val onCollapse: () -> Unit,
     private val onSaveAsFile: (String) -> Unit
 
@@ -94,8 +88,6 @@ class ChatAdapter(
     var currentSpeakingPosition = -1
     private var currentTypeface: Typeface = Typeface.DEFAULT
     private val messages = mutableListOf<FlexibleMessage>()
-    private var isUserApplyingEdit: Boolean = false
-    private var editTargetPosition: Int = -1
     private var currentFontScale: Int = 100
 
     // 2. OPTIMIZATION: Conflated Channel for throttling
@@ -126,10 +118,6 @@ class ChatAdapter(
     }
 
     // --- DATA HELPERS ---
-    fun flagEditUpdate(position: Int) {
-        isUserApplyingEdit = true
-        editTargetPosition = position
-    }
     fun updateFontSize(scalePercent: Int) {
         currentFontScale = scalePercent.coerceIn(50, 200) // clamp 50%-200%
         notifyDataSetChanged()
@@ -284,10 +272,6 @@ class ChatAdapter(
     }
 
     fun setMessages(newMessages: List<FlexibleMessage>) {
-        if (isUserApplyingEdit) {
-            applyEditUpdate(newMessages)
-            return // Stop here, don't run the rest
-        }
         if (newMessages.isEmpty() || (messages.isEmpty() && newMessages.isNotEmpty())) {
             renderCache.clear()
         }
@@ -321,28 +305,6 @@ class ChatAdapter(
     fun addMessage(message: FlexibleMessage) {
         messages.add(message)
         notifyItemInserted(messages.size - 1)
-    }
-    private fun applyEditUpdate(newMessages: List<FlexibleMessage>) {
-        // 3. Use the stored position directly (Fast!)
-        val index = editTargetPosition
-
-        // Safety check: ensure index is valid
-        if (index != -1 && index < messages.size && index < newMessages.size) {
-            val oldMsg = messages[index]
-
-            // 4. Clear cache
-            renderCache.remove(oldMsg)
-
-            // 5. Update list
-            messages[index] = newMessages[index]
-
-            // 6. Notify
-            notifyItemChanged(index)
-        }
-
-        // 4. Reset the flag
-        isUserApplyingEdit = false
-        editTargetPosition = -1
     }
     fun removeLastMessage() {
         if (messages.isNotEmpty()) {
@@ -661,19 +623,13 @@ class ChatAdapter(
 
         private val messageTextView: TextView = itemView.findViewById(R.id.messageTextView)
         private val copyButton: ImageButton = itemView.findViewById(R.id.copyButton)
-        private val aipdfButton: ImageButton = itemView.findViewById(R.id.aipdfButton)
-        private val shareButton: ImageButton = itemView.findViewById(R.id.shareButton)
-        private val markdownButton: ImageButton = itemView.findViewById(R.id.markdownButton)
-        private val pngButton: ImageButton = itemView.findViewById(R.id.pngButton)
         val ttsButton: ImageButton = itemView.findViewById(R.id.ttsButton)
         private val generatedImageView: ImageView = itemView.findViewById(R.id.generatedImageView)
         val messageContainer: ConstraintLayout = itemView.findViewById(R.id.messageContainer)
         private var pulseAnimator: ObjectAnimator? = null
         private var bgColorAnimator: ObjectAnimator? = null
-        private val htmlButton: ImageButton = itemView.findViewById(R.id.htmlButton)
         private val collapseToggleButton: ImageButton = itemView.findViewById(R.id.collapseToggleButton)
         private val saveFileButton: ImageButton = itemView.findViewById(R.id.saveFileButton)
-        private val editButton: ImageButton = itemView.findViewById(R.id.editButton)
         private val CHAR_THRESHOLD = 350
         // 6. OPTIMIZATION: Lightweight bind for streaming
         fun bindTextOnly(message: FlexibleMessage) {
@@ -907,36 +863,11 @@ class ChatAdapter(
 
 
             // 6. BUTTON LISTENERS (Lazy Calculation)
-            htmlButton.setOnClickListener {
-                // val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
-
-
-                if (fullRawMarkdown.isNotBlank()) {
-                    onShowMarkdown.invoke(fullRawMarkdown)
-                }
-            }
-            htmlButton.setOnLongClickListener {
-                // val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
-
-
-                if (fullRawMarkdown.isNotBlank()) {
-                    onSaveHtml.invoke(fullRawMarkdown)
-                    true // Consume long press
-                } else false
-            }
-
             copyButton.setOnClickListener {
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Text", text)
                 clipboard.setPrimaryClip(clip)
             }
-            editButton.setOnClickListener {
-                // Pass the position and the raw text to the fragment
-                //  val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
-                val fullRawMarkdown =  text
-                onEditAssistantMessage(bindingAdapterPosition, fullRawMarkdown)
-            }
-
             copyButton.setOnLongClickListener {
                 // val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
 
@@ -945,29 +876,6 @@ class ChatAdapter(
                 val clip = ClipData.newPlainText("Copied Markdown", fullRawMarkdown)
                 clipboard.setPrimaryClip(clip)
                 itemView.context.toastCopied("Raw Markdown copied to clipboard")
-                true
-            }
-
-            shareButton.setOnClickListener {
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text)
-                    putExtra(Intent.EXTRA_SUBJECT, "AI Assistant Message")
-                }
-                itemView.context.startActivity(Intent.createChooser(shareIntent, "Share message via"))
-            }
-
-            shareButton.setOnLongClickListener {
-                //val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
-
-
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, fullRawMarkdown)
-                    putExtra(Intent.EXTRA_SUBJECT, "AI Assistant Raw Markdown")
-                }
-                itemView.context.startActivity(Intent.createChooser(shareIntent, "Share raw markdown via"))
-                Toast.makeText(itemView.context, "Sharing raw markdown", Toast.LENGTH_SHORT).show()
                 true
             }
 
@@ -998,87 +906,6 @@ class ChatAdapter(
                 } else {
                     Toast.makeText(itemView.context, "No text to save", Toast.LENGTH_SHORT).show()
                 }
-                true
-            }
-
-            aipdfButton.setOnClickListener {
-                CoroutineScope(Dispatchers.Main).launch {
-                    val pdfUri = withContext(Dispatchers.IO) {
-                        try {
-                            val generator = PdfGenerator(itemView.context)
-                            val imageUriStr = message.imageUri
-                            val imageUri = imageUriStr?.toUri()
-                            if (imageUri != null) {
-                                generator.generateMarkdownPdfWithImage(fullRawMarkdown, imageUri.toString())
-                            } else {
-                                generator.generateMarkdownPdf(fullRawMarkdown)
-                            }
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-
-                    if (pdfUri != null) {
-                        val context = itemView.context
-
-                        Snackbar.make(itemView, "PDF saved to Downloads", Snackbar.LENGTH_LONG)
-                            .setAction("Open Folder") {
-                                val path = File(
-                                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                                    "oxproxion"
-                                )
-
-                                val intent = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(Uri.fromFile(path), "resource/folder")
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                                }
-
-                                // StrictMode hack for the file:// folder URI (same as before)
-                                try {
-                                    val m = StrictMode::class.java.getMethod("disableDeathOnFileUriExposure")
-                                    m.invoke(null)
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                }
-
-                                // ✅ No setPackage(): system chooser offers ALL file managers
-                                try {
-                                    context.startActivity(Intent.createChooser(intent, "Open folder with"))
-                                } catch (e: ActivityNotFoundException) {
-                                    Toast.makeText(context, "No file manager found", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            .show()
-                    } else {
-                        Toast.makeText(itemView.context, "Failed to save PDF", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-
-            pngButton.setOnClickListener {
-                onCaptureItemToBitmap(bindingAdapterPosition, "png")
-            }
-
-            pngButton.setOnLongClickListener {
-                onCaptureItemToBitmap(bindingAdapterPosition, "webp")
-                true
-            }
-
-            aipdfButton.setOnLongClickListener {
-                onCaptureItemToBitmap(bindingAdapterPosition, "jpg")
-                true
-            }
-
-            markdownButton.setOnClickListener {
-                //    val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
-
-
-                onSaveMarkdown(bindingAdapterPosition, fullRawMarkdown)
-            }
-
-            markdownButton.setOnLongClickListener {
-                onSaveText(bindingAdapterPosition, text)
                 true
             }
 

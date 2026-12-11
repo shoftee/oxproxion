@@ -1259,20 +1259,6 @@ class ChatViewModel(
             }
         }
     }
-    fun updateMessageAt(position: Int, newContent: String) {
-        val currentList = _chatMessages.value ?: return
-        if (position < 0 || position >= currentList.size) {
-            return
-        }
-        val messageToUpdate = currentList[position]
-        val updatedMessage = messageToUpdate.copy(
-            content = JsonPrimitive(newContent),
-            reasoning = null
-        )
-        val newList = currentList.toMutableList()
-        newList[position] = updatedMessage
-        _chatMessages.value = newList
-    }
     // NEW: Specialized resend for existing user prompt (keeps original UI bubble intact)
     fun resendExistingPrompt(userMessageIndex: Int, systemMessage: String? = null) {
         if (userMessageIndex < 0 || userMessageIndex >= (_chatMessages.value?.size ?: 0)) {
@@ -5808,63 +5794,6 @@ class ChatViewModel(
             }
         }
     }
-    fun saveBitmapToDownloads(bitmap: Bitmap, format: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val ext = when (format) {
-                    "png" -> "png"
-                    "webp" -> "webp"
-                    "jpg" -> "jpg"
-                    else -> "png"
-                }
-                val mimeType = when (format) {
-                    "png" -> "image/png"
-                    "webp" -> "image/webp"
-                    "jpg" -> "image/jpeg"
-                    else -> "image/png"
-                }
-
-                val saved = saveBitmapToDownloadsNow(
-                    filename = "chat-item-${System.currentTimeMillis()}.$ext",
-                    bitmap = bitmap,
-                    mimeType = mimeType,
-                    format = format
-                )
-
-                if (saved) {
-                    _toolUiEvent.postValue(Event("✅ Screenshot saved to Downloads!"))
-                } else {
-                    _toolUiEvent.postValue(Event("❌ Save failed"))
-                }
-            } catch (e: Exception) {
-                _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))
-            }
-        }
-    }
-    private fun saveBitmapToDownloadsNow(filename: String, bitmap: Bitmap, mimeType: String, format: String): Boolean {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            //put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/oxproxion")
-        }
-
-        val uri = getApplication<Application>().contentResolver
-            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: return false
-
-        getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
-            when (format) {
-                "png" -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                "webp" -> bitmap.compress(Bitmap.CompressFormat.WEBP, 72, out)
-                "jpg" -> bitmap.compress(Bitmap.CompressFormat.JPEG, 72, out)
-                else -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) // fallback
-            }
-            return true
-        }
-
-        return false
-    }
     fun saveMarkdownToDownloads(rawMarkdown: String) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -5876,34 +5805,6 @@ class ChatViewModel(
                 _toolUiEvent.postValue(Event("✅ Markdown saved to Downloads!"))  // ✅ postValue
             } catch (e: Exception) {
                 _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))     // ✅ postValue
-            }
-        }
-    }
-    fun saveTextToDownloads(text: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                saveFileToDownloads(
-                    filename = "chat-${System.currentTimeMillis()}.txt",
-                    content = text,
-                    mimeType = "text/plain"
-                )
-                _toolUiEvent.postValue(Event("✅ Text saved to Downloads!"))  // ✅ postValue
-            } catch (e: Exception) {
-                _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))     // ✅ postValue
-            }
-        }
-    }
-    fun saveHtmlSingleToDownloads(htmlContent: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                saveFileToDownloads(
-                    filename = "chat-${System.currentTimeMillis()}.html",
-                    content = htmlContent,
-                    mimeType = "text/html"
-                )
-                _toolUiEvent.postValue(Event("✅ HTML saved to Downloads!"))
-            } catch (e: Exception) {
-                _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))
             }
         }
     }

@@ -1350,15 +1350,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 notificationManager.deleteNotificationChannel("SilentUpdatesChannel")
             }
         }
-        parentFragmentManager.setFragmentResultListener("edit_request_key", viewLifecycleOwner) { _, bundle ->
-            val position = bundle.getInt("position")
-            val newContent = bundle.getString("content")
-
-            if (newContent != null) {
-                chatAdapter.flagEditUpdate(position)
-                viewModel.updateMessageAt(position, newContent)
-            }
-        }
         // Launched from Settings → Display & Theme (font / font size buttons)
         parentFragmentManager.setFragmentResultListener(UI_REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
             when (bundle.getString("action")) {
@@ -1616,39 +1607,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     .create()
 
                 dialog.show()
-            }
-            ,
-            onEditAssistantMessage = { position, currentRawText ->
-                val editFragment = EditMessageFragment.newInstance(position, currentRawText)
-                parentFragmentManager.beginTransaction()
-                    .hide(this)
-                    .add(R.id.fragment_container, editFragment)
-                    .addToBackStack(null)
-                    .commit()
             },
-            onSaveMarkdown = { position, rawMarkdown ->
-                viewModel.saveMarkdownToDownloads(rawMarkdown)  // Your ViewModel method
-            },
-            onCaptureItemToBitmap = ::captureItemToBitmap,
-            onShowMarkdown = { markdown ->
-                val modelString = viewModel.activeChatModel.value ?: "AI"
-                val modeltoPass = viewModel.getModelDisplayName(modelString)
-                val selectedFontName = sharedPreferencesHelper.getSelectedFont()
-                parentFragmentManager.beginTransaction()
-                    //.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out, android.R.anim.fade_in, android.R.anim.fade_out)
-                    .hide(this)  // Hides chat fragment
-                    .add(R.id.fragment_container, MarkdownViewerFragment.newInstance(markdown,selectedFontName,modeltoPass))
-                    .addToBackStack(null)
-                    .commit()
-            },
-            onSaveHtml = { markdown ->
-                // Generate clean HTML (light theme, no custom font)
-                val htmlContent = MarkdownRenderer.toHtmlExp(markdown)
-                viewModel.saveHtmlSingleToDownloads(htmlContent)
-            },
-            onSaveText = {position, text ->
-                viewModel.saveTextToDownloads(text)
-            }, onCollapse = {
+            onCollapse = {
                 if (isScrollProgressEnabled) {
                     updateScrollProgress()
                 }
@@ -3382,19 +3342,6 @@ $cleanContent
         val extendedEnabled = sharedPreferencesHelper.getExtendedTopBarEnabled()
         homeButton.visibility = if (extendedEnabled) View.VISIBLE else View.GONE //backcopyButton.isGone &&
     }
-    private fun captureItemToBitmap(position: Int, format: String) {
-        val viewHolder = chatRecyclerView.findViewHolderForAdapterPosition(position) as? ChatAdapter.AssistantViewHolder
-        if (viewHolder != null) {
-            val bitmap = captureViewToBitmapNow(viewHolder.messageContainer)
-            if (bitmap != null) {
-                viewModel.saveBitmapToDownloads(bitmap, format)
-            } else {
-                Toast.makeText(requireContext(), "Failed to capture view", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            Toast.makeText(requireContext(), "Item not visible; cannot capture", Toast.LENGTH_SHORT).show()
-        }
-    }
     fun copyLatestMessage() {
         chatAdapter.getLatestPlainText()?.let { text ->
             if (text.isNotBlank()) {
@@ -3966,29 +3913,6 @@ $cleanContent
         }
     }
 
-    fun captureViewToBitmapNow(view: View): Bitmap? {
-        // If the view is already laid out, use its current size.
-        if (view.width > 0 && view.height > 0) {
-            val bitmap = createBitmap(view.width, view.height)
-            val canvas = Canvas(bitmap)
-            view.draw(canvas)
-            return bitmap
-        }
-
-        // If not laid out, measure and layout manually.
-        val widthSpec = View.MeasureSpec.makeMeasureSpec(view.layoutParams.width, View.MeasureSpec.EXACTLY)
-        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        view.measure(widthSpec, heightSpec)
-        val measuredHeight = view.measuredHeight
-        val heightSpecExact = View.MeasureSpec.makeMeasureSpec(measuredHeight, View.MeasureSpec.EXACTLY)
-        view.measure(widthSpec, heightSpecExact)
-
-        val bitmap = createBitmap(view.measuredWidth, view.measuredHeight)
-        val canvas = Canvas(bitmap)
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-        view.draw(canvas)
-        return bitmap
-    }
     private fun printChatHtml(htmlContent: String) {
         val printManager = requireContext().getSystemService(Context.PRINT_SERVICE) as PrintManager
         val currentModel = viewModel._activeChatModel.value ?: "Unknown"
