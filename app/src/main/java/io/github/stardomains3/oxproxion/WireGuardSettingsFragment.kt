@@ -3,7 +3,6 @@ package io.github.stardomains3.oxproxion
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
-import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
@@ -100,7 +99,7 @@ class WireGuardSettingsFragment : Fragment(R.layout.fragment_settings_wireguard)
         private const val ARG_ENABLE_ON_SAVE = "enable_on_save"
 
         fun newInstance(enableOnSave: Boolean = false) = WireGuardSettingsFragment().apply {
-            arguments = bundleOf(ARG_ENABLE_ON_SAVE to enableOnSave)
+            arguments = Bundle().apply { putBoolean(ARG_ENABLE_ON_SAVE, enableOnSave) }
         }
     }
 }

@@ -22,8 +22,6 @@ data class SessionWithMessages(
 interface ChatDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: ChatSession): Long
-    @Query("SELECT MAX(id) FROM chat_sessions") // Assuming your session table is named 'chat_sessions'
-    suspend fun getMaxSessionId(): Long?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessages(messages: List<ChatMessage>)
 

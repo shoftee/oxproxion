@@ -228,12 +228,10 @@ class SpellCheckActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 // Don't show error if user cancelled
                 if (e is CancellationException) {
-                   // Log.d("AIFix", "User cancelled the request")
                     finish()
                     return@launch
                 }
 
-              //  Log.e("AIFix", "Correction failed", e)
                 val errorMessage = when {
                     e.message?.contains("timeout", ignoreCase = true) == true ->
                         "Request timed out. Please try again."

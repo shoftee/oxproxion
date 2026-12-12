@@ -1,4 +1,4 @@
-// 5. NEW: Create `LicenseDetailFragment.kt`
+// Create `LicenseDetailFragment.kt`
 package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
@@ -42,7 +42,7 @@ class LicenseDetailFragment : Fragment() {
         val libraryName = args.getString(ARG_LIBRARY_NAME) ?: "License"
         val licenseContent = args.getString(ARG_LICENSE_CONTENT) ?: "License text unavailable"
 
-        toolbar.title = libraryName  // ← DYNAMIC: "androidx-core-ktx License" or just libraryName
+        toolbar.title = libraryName  // DYNAMIC: "androidx-core-ktx License" or just libraryName
         view.findViewById<TextView>(R.id.licenseContent).text = licenseContent
     }
 }

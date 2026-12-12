@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -34,8 +33,8 @@ class SystemMessageLibraryFragment : Fragment() {
     private lateinit var systemMessageAdapter: SystemMessageAdapter
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
     private val systemMessages = mutableListOf<SystemMessage>()
-    private lateinit var searchView: SearchView  // NEW: Reference to SearchView
-    private val allSystemMessages = mutableListOf<SystemMessage>()  // NEW: Store full list for filtering
+    private lateinit var searchView: SearchView  // Reference to SearchView
+    private val allSystemMessages = mutableListOf<SystemMessage>()  // Store full list for filtering
 
     private val exportSystemMessagesLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -88,7 +87,6 @@ class SystemMessageLibraryFragment : Fragment() {
                                     currentMessages.add(importedMessage)
                                 }
                                 // Optional: Log skipped duplicates
-                                // else { Log.d("Import", "Skipped duplicate: ${importedMessage.title}") }
                             }
                             sharedPreferencesHelper.saveCustomSystemMessages(currentMessages)
                             loadSystemMessages()
@@ -97,10 +95,8 @@ class SystemMessageLibraryFragment : Fragment() {
                             throw Exception("Failed to read file content.")
                         }
                     } catch (e: SerializationException) {
-                        // Log.e("Import", "Import failed due to JSON format", e)
                         Toast.makeText(requireContext(), "Import failed. Check file format.", Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        //Log.e("Import", "Import failed", e)
                         Toast.makeText(requireContext(), "Import failed.", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -134,7 +130,7 @@ class SystemMessageLibraryFragment : Fragment() {
                 }
 
                 override fun onQueryTextChange(newText: String?): Boolean {
-                    filterSystemMessages(newText ?: "")  // NEW: Filter on every keystroke (no debounce)
+                    filterSystemMessages(newText ?: "")  // Filter on every keystroke (no debounce)
                     return true
                 }
             })
@@ -310,14 +306,14 @@ class SystemMessageLibraryFragment : Fragment() {
     }
     private fun loadSystemMessages() {
         systemMessages.clear()
-        allSystemMessages.clear()  // NEW: Clear the full list too
+        allSystemMessages.clear()  // Clear the full list too
         val defaultMessage = sharedPreferencesHelper.getDefaultSystemMessage()
         val customMessages = sharedPreferencesHelper.getCustomSystemMessages()
 
         systemMessages.add(defaultMessage)
         systemMessages.addAll(customMessages)
 
-        allSystemMessages.add(defaultMessage)  // NEW: Populate the full list
+        allSystemMessages.add(defaultMessage)  // Populate the full list
         allSystemMessages.addAll(customMessages)
 
         // Apply search filter only if searchView is initialized
@@ -389,6 +385,6 @@ class SystemMessageLibraryFragment : Fragment() {
         private const val ARG_DEFAULTS = "defaults"
 
         /** Picks the system prompt for new chats instead of the open chat. */
-        fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = bundleOf(ARG_DEFAULTS to true) }
+        fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = Bundle().apply { putBoolean(ARG_DEFAULTS, true) } }
     }
 }

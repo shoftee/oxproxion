@@ -69,7 +69,7 @@ class AddEditSystemMessageFragment : Fragment() {
                         return@setOnMenuItemClickListener true
                     }
 
-                    // NEW: Empty prompt is now allowed, but confirm so it's not accidental
+                    // Empty prompt is now allowed, but confirm so it's not accidental
                     if (newPrompt.isBlank()) {
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle("Save with empty prompt?")

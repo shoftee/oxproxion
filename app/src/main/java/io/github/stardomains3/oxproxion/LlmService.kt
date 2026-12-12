@@ -30,15 +30,12 @@ import kotlin.time.Duration.Companion.milliseconds
 
 
 class LlmService(
-    private val httpClient: HttpClient,
-    private val baseUrl: String
+    private val httpClient: HttpClient
 ) {
 
     companion object {
         private const val SUGGESTION_TIMEOUT_MS = 15_000L
         private const val TAG = "LlmService"
-        private const val DEFAULT_TITLE_MODEL = "google/gemma-4-26b-a4b-it"
-
         // Hard cap so a rambling model can't produce a giant title
         private const val MAX_TITLE_CHARS = 80
     }
@@ -161,7 +158,6 @@ class LlmService(
 
     suspend fun getRemainingCredits(apiKey: String): Double? {
         if (apiKey.isBlank()) {
-           // Log.e(TAG, "API key is blank. Cannot fetch credits.")
             return null
         }
         try {
@@ -171,7 +167,6 @@ class LlmService(
 
             if (!response.status.isSuccess()) {
                 val errorBody = try { response.bodyAsText() } catch (ex: Exception) { "No details" }
-              //  Log.e(TAG, "API Error getting credits: ${response.status} - $errorBody")
                 return null
             }
 
@@ -179,7 +174,6 @@ class LlmService(
             return creditsResponse.data.totalCredits - creditsResponse.data.totalUsage
         } catch (e: Exception) {
             e.rethrowIfCancelled()
-           // Log.e(TAG, "Failed to fetch credits", e)
             return null
         }
     }

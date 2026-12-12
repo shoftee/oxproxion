@@ -34,12 +34,6 @@ class ChatRepository(private val chatDao: ChatDao) {
         chatDao.deleteSession(sessionId)
     }
 
-    // New method to get the next available session ID (max + 1, or 1 if none)
-    suspend fun getNextSessionId(): Long {
-        val maxId = chatDao.getMaxSessionId() ?: 0L
-        return maxId + 1
-    }
-
     suspend fun getAllSessionsWithMessages(): List<SessionWithMessages> {
         return chatDao.getAllSessionsWithMessages()
     }

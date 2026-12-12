@@ -1,19 +1,14 @@
 package io.github.stardomains3.oxproxion
 
 import android.animation.ObjectAnimator
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
-import android.os.Environment
-import android.os.StrictMode
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextUtils
@@ -34,7 +29,6 @@ import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
 import coil.ImageLoader
 import coil.request.ImageRequest
-import com.google.android.material.snackbar.Snackbar
 import io.noties.markwon.Markwon
 import io.noties.markwon.utils.NoCopySpannableFactory
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -55,7 +48,7 @@ import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 class ChatAdapter(
-    private val scope: CoroutineScope, // <--- 1. REQUIRED: Pass viewLifecycleOwner.lifecycleScope here
+    private val scope: CoroutineScope, // REQUIRED: Pass viewLifecycleOwner.lifecycleScope here
     private val markwon: Markwon,
     private val onSpeakText: (String, Int) -> Unit,
     private val onSynthesizeToWavFile: (String, Int) -> Unit,
@@ -213,13 +206,6 @@ class ChatAdapter(
 
 
 
-    /*private fun ensureTableSpacing(md: String): String {
-        val pattern = Regex(
-            """(^[\t >]*([-+*]|\d+\.)\s+(?:\\\$\\\[ ?[ xX]?\\]\\\s+)?[^\n]*)\n(?=\|)""",
-            RegexOption.MULTILINE
-        )
-        return md.replace(pattern) { "${it.value}\n\n" }
-    }*/
     fun clearCache() {
         renderCache.clear()
         collapsedStates.clear()
@@ -228,18 +214,7 @@ class ChatAdapter(
         return messages.lastOrNull()?.let { getMessageText(it.content) }
     }
 
-    /*  ANDROID STUDIO gives issues with this but never had prob. grok 4.1 said above it good private fun ensureTableSpacing(md: String): String {
-         // Detect any list marker (unordered, ordered, task) followed by a table start
-         val pattern = Regex("""(^[\t >]*([-+*]|\d+\.)\s+(?:$$[ xX]$$\s+)?[^\n]*)\n(?=\|)""")
-         return md.replace(pattern) { matchResult ->
-             "${matchResult.value}\n\n"
-         }
-     }*/
 
-    /* old works keep lumo gave above as improvement private fun ensureTableSpacing(markdown: String): String {
-        val pattern = Regex("([^\\n])\\n(\\s*\\|.*\\|\\n)(\\s*\\|[\\s:-]+\\|)")
-        return markdown.replace(pattern, "$1\n\n$2$3")
-    }*/
 
     // --- PUBLIC METHODS ---
 
@@ -299,13 +274,6 @@ class ChatAdapter(
         messages.add(message)
         notifyItemInserted(messages.size - 1)
     }
-    fun removeLastMessage() {
-        if (messages.isNotEmpty()) {
-            val lastIndex = messages.size - 1
-            messages.removeAt(lastIndex)
-            notifyItemRemoved(lastIndex)
-        }
-    }
 
     // 4. OPTIMIZATION: Send to channel instead of direct update
     fun updateLastMessage(newMessage: FlexibleMessage) {
@@ -319,17 +287,6 @@ class ChatAdapter(
 
     // --- VIEW HOLDER LOGIC ---
 
-    /*override fun getItemViewType(position: Int): Int {
-        val message = messages[position]
-        return when (message.role) {
-            "user" -> VIEW_TYPE_USER
-            "assistant" -> {
-                val content = (message.content as? JsonPrimitive)?.content ?: ""
-                if (content == "working...") VIEW_TYPE_THINKING else VIEW_TYPE_ASSISTANT
-            }
-            else -> VIEW_TYPE_ASSISTANT
-        }
-    }*/
     override fun getItemViewType(position: Int): Int {
         val message = messages[position]
 
@@ -352,7 +309,7 @@ class ChatAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            VIEW_TYPE_HIDDEN -> { // <--- ADD THIS BLOCK
+            VIEW_TYPE_HIDDEN -> {
                 val emptyView = View(parent.context).apply {
                     layoutParams = RecyclerView.LayoutParams(0, 0)
                     visibility = View.GONE
@@ -364,11 +321,9 @@ class ChatAdapter(
                 view.findViewById<TextView>(R.id.messageTextView)
                     .setSpannableFactory(noCopyFactory)
                 UserViewHolder(view, markwon)
-                //UserViewHolder(view, markwon)
             }
             else -> {
                 val view = inflater.inflate(R.layout.item_message_ai, parent, false)
-                // AssistantViewHolder(view, markwon, onSpeakText, onSynthesizeToWavFile)
                 view.findViewById<TextView>(R.id.messageTextView)
                     .setSpannableFactory(noCopyFactory)
                 AssistantViewHolder(view, markwon, onSpeakText, onSynthesizeToWavFile)
@@ -676,34 +631,6 @@ class ChatAdapter(
         private val CHAR_THRESHOLD = 350
         // 6. OPTIMIZATION: Lightweight bind for streaming
         fun bindTextOnly(message: FlexibleMessage) {
-            /*un rleaiable text only
-               val text = if (message.role == "assistant" && message.toolCalls != null && getMessageText(message.content).isBlank()) {
-                   "Tool Call: ${message.toolCalls.map { it.function.name }.distinct().joinToString()}"
-               } else {
-                   getMessageText(message.content)
-               }
-
-               val reasoningText = message.reasoning?.let { "\n\n$it" } ?: ""
-               val rawText = reasoningText + text
-               val fullText = ensureTableSpacing(rawText)
-
-               try {
-                   markwon.setMarkdown(messageTextView, fullText)
-               } catch (e: RuntimeException) {
-                   if (e.message?.contains("Prism4j") == true || e.message?.contains("entry nodes") == true) {
-                       messageTextView.text = fullText
-                   }
-               }
-                */
-            /*val text = getMessageText(message.content)
-            val reasoning = message.reasoning
-            // Logic: Only add newlines if we actually have reasoning text
-            val displayText = if (!reasoning.isNullOrBlank()) {
-                "$reasoning\n\n$text"
-            } else {
-                text
-            }
-            messageTextView.text = displayText*/
             messageTextView.text = getMessageText(message.content)
             bindReasoning(message)
 
@@ -728,7 +655,7 @@ class ChatAdapter(
             messageContainer.visibility = textVisibility
             buttonScrollView.visibility = textVisibility
 
-            // --- NEW COLLAPSE LOGIC (INSTANT, NO POST DELAY) ---
+            // COLLAPSE LOGIC (INSTANT, NO POST DELAY)
             // We use the raw text length to decide if it's collapsible.
             // This is O(1) speed (instant), vs waiting for layout.
             if (text.length > CHAR_THRESHOLD) {
@@ -842,7 +769,6 @@ class ChatAdapter(
                 clipboard.setPrimaryClip(clip)
             }
             copyButton.setOnLongClickListener {
-                // val fullRawMarkdown = ensureTableSpacing(reasoningText + text)
 
 
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -884,7 +810,6 @@ class ChatAdapter(
             }
 
             saveFileButton.setOnClickListener {
-                //  onSaveAsFile.invoke(messageTextView.text.toString())
                 onSaveAsFile.invoke(text)
             }
         }

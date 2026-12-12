@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Light mode (inner menu row); dark mode version in drawable-night/. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#DADADA" />
-    <corners android:radius="24dp" />
-</shape>

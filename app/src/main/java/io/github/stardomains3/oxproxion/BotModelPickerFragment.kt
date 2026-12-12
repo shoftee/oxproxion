@@ -8,7 +8,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -62,13 +61,13 @@ class BotModelPickerFragment : Fragment() {
             defaultDetail: String,
             lanOnly: Boolean,
         ) = BotModelPickerFragment().apply {
-            arguments = bundleOf(
-                ARG_REQUEST_KEY to requestKey,
-                ARG_TITLE to title,
-                ARG_CURRENT to current,
-                ARG_DEFAULT_DETAIL to defaultDetail,
-                ARG_LAN_ONLY to lanOnly,
-            )
+            arguments = Bundle().apply {
+                putString(ARG_REQUEST_KEY, requestKey)
+                putString(ARG_TITLE, title)
+                putString(ARG_CURRENT, current)
+                putString(ARG_DEFAULT_DETAIL, defaultDetail)
+                putBoolean(ARG_LAN_ONLY, lanOnly)
+            }
         }
     }
 
@@ -123,7 +122,7 @@ class BotModelPickerFragment : Fragment() {
         arguments?.getString(ARG_TITLE)?.let { toolbar.title = it }
         fun deliver(modelId: String) {
             if (requestKey != null) {
-                parentFragmentManager.setFragmentResult(requestKey, bundleOf(RESULT_MODEL to modelId))
+                parentFragmentManager.setFragmentResult(requestKey, Bundle().apply { putString(RESULT_MODEL, modelId) })
             } else {
                 onModelSelected?.invoke(modelId)
             }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -85,7 +86,10 @@ object OpenRouterOAuthManager {
                 Log.w(TAG, "Callback socket failed or cancelled", e)
                 null
             } finally {
-                runCatching { server.close() }
+                try {
+                    server.close()
+                } catch (_: IOException) {
+                }
                 if (serverSocket === server) serverSocket = null
             }
 
@@ -201,6 +205,9 @@ object OpenRouterOAuthManager {
     fun cancelPending() {
         val s = serverSocket
         serverSocket = null
-        runCatching { s?.close() }
+        try {
+            s?.close()
+        } catch (_: IOException) {
+        }
     }
 }

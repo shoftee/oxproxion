@@ -42,10 +42,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
     companion object {
         private var instance: ForegroundService? = null
 
-        fun stopService() {
-            instance?.stop()
-        }
-
         fun updateNotificationStatus(title: String, contentText: String) {
             instance?.updateNotification(title, contentText)
         }
@@ -67,7 +63,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
         try {
             stopSelf()
         } catch (e: Exception) {
-            //Log.e("ForegroundService", "Error stopping service", e)
         }
     }
 
@@ -320,7 +315,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
     private fun buildNotification(title: String, contentText: String, channelId: String): Notification {
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("from_notification", true)  // <-- Add this
+            putExtra("from_notification", true)
         }
 
         val pendingIntent = PendingIntent.getActivity(
@@ -348,7 +343,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // NEW COPY BUTTON CODE - PendingIntent for copy action
+        // COPY BUTTON CODE - PendingIntent for copy action
         val copyIntent = Intent(this, ForegroundService::class.java).apply {
             action = COPY_ACTION
         }
@@ -376,7 +371,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             } else {
                 builder.addAction(android.R.drawable.ic_media_pause, "Stop", togglePendingIntent)
             }
-           // builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissPendingIntent)
 
             // Check preference for Copy vs Open button
             val mainPrefs = getSharedPreferences("MainAppPrefs", Context.MODE_PRIVATE)

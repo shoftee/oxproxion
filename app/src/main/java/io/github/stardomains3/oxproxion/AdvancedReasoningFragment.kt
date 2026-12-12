@@ -155,7 +155,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
         val maxTokens = sharedPreferencesHelper.getReasoningMaxTokens()
         val effortAllowedByTokens = maxTokens == null || maxTokens <= 0
 
-        val effortEnabled = advancedOn && effortAllowedByTokens   // ← no more effortRelevant
+        val effortEnabled = advancedOn && effortAllowedByTokens   // No more effortRelevant
 
         effortGroup.setRowEnabled(effortEnabled)
         includeRow.setRowEnabled(advancedOn)

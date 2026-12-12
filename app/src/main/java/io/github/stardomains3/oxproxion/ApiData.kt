@@ -33,10 +33,10 @@ data class ChatRequest(
     val modalities: List<String>? = null,
     @SerialName("chat_template_kwargs")
     val chatTemplateKwargs: Map<String, JsonElement>? = null,
-    @SerialName("reasoning_effort") val reasoningEffort: String? = null,  // ADD THIS
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
     val logprobs: Boolean? = null,
     val think: Boolean? = null,
-    @SerialName("image_config")  // NEW: Optional for Gemini
+    @SerialName("image_config")  // Optional for Gemini
     val imageConfig: ImageConfig? = null,
     val plugins: List<Plugin>? = null,
     @SerialName("enable_thinking")
@@ -51,13 +51,6 @@ data class ImageConfig(
     val aspectRatio: String  // e.g., "16:9"
 )
 
-/*@Serializable
-data class Message(
-    val role: String,
-    val content: String?,
-    val toolCalls: List<ToolCall>? = null,
-    val annotations: List<Annotation>? = null
-)*/
 
 
 @Serializable
@@ -137,7 +130,7 @@ data class Choice(
     val error: ErrorResponse? = null
 )
 @Serializable
-data class ErrorResponse(  // <-- ADD THIS: New data class
+data class ErrorResponse(
     val code: Int,
     val message: String,
     val metadata: Map<String, JsonElement>? = null
@@ -220,7 +213,7 @@ data class ImageData(
 data class Tool(
     val type: String,
     val function: FunctionTool? = null,
-    val parameters: JsonObject? = null  // NEW: server tool config
+    val parameters: JsonObject? = null  // server tool config
 )
 
 @Serializable
@@ -317,14 +310,12 @@ data class AudioDelta(
     val data: String? = null, // Chunks of base64
     val transcript: String? = null
 )
-// NEW: Added from my code for citations
 @Serializable
 data class Annotation(
     val type: String,
     val url_citation: UrlCitation? = null
 )
 
-// NEW: Added from my code for citations
 @Serializable
 data class UrlCitation(
     val url: String,

@@ -6,8 +6,6 @@ import android.content.res.Configuration
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -30,7 +28,6 @@ class SharedPreferencesHelper(context: Context) {
         ignoreUnknownKeys = true
         coerceInputValues = true
     }
-    private val gson = Gson() // Kept temporarily for migration only
 
     interface OnTimeoutChangedListener {
         fun onTimeoutChanged(newMinutes: Int)
@@ -92,9 +89,9 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_INFERENCE_PRESENCE_PENALTY_ENABLED =
             "inference_presence_penalty_enabled"
         private const val KEY_INFERENCE_PRESENCE_PENALTY_VALUE = "inference_presence_penalty_value"
-        const val LAN_PROVIDER_MLX_LM = "mlx_lm"  // NEW
+        const val LAN_PROVIDER_MLX_LM = "mlx_lm"
 
-        const val LAN_PROVIDER_HERMES_AGENT = "hermes_agent"  // NEW - Hermes Agent provider
+        const val LAN_PROVIDER_HERMES_AGENT = "hermes_agent"  // Hermes Agent provider
         private const val KEY_AUTO_BACK = "auto_back_enabled"
         private const val KEY_WEB_FETCH_ENGINE = "web_fetch_engine"
         const val KEY_AMOLED_MODE_ENABLED = "amoled_mode_enabled"
@@ -108,7 +105,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_CHAT_MEMORY_COUNT = "chat_memory_count"
         private const val KEY_ANIMATE_BAR_ON_ERROR = "animate_bar_on_error"
         private const val SAF_FOLDER_URI = "saffolderuri"
-        private const val KEY_USE_COPY_BUTTON2 = "use_copy_button2"
 
         private const val KEY_SHOW_CITATIONS = "show_citations"
         private const val KEY_EXTENDED_TOP_BAR = "extended_top_bar_enabled"
@@ -131,13 +127,14 @@ class SharedPreferencesHelper(context: Context) {
         private const val MAX_TOKENS_ENABLED = "max_tokens_enabled"
         private const val KEY_CUSTOM_PROMPTS = "custom_prompts"
         private const val KEY_SCROLL_PROGRESS_ENABLED = "scroll_progress_enabled"
-        private const val KEY_FONT_SIZE = "font_size"
         const val LAN_PROVIDER_KEY = "lan_provider"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        // Removed settings; read once by migrateNotiActionsIfNeeded.
+        private const val KEY_USE_COPY_BUTTON = "use_copy_button"
+        private const val KEY_USE_COPY_BUTTON2 = "use_copy_button2"
         private const val KEY_LAST_AI_RESPONSE_CHANNEL = "last_ai_response_channel_"
         const val LAN_PROVIDER_LLAMA_CPP = "llama_cpp"
         private const val KEY_FONT_SIZEC = "font_sizec"
-        private const val KEY_USE_COPY_BUTTON = "use_copy_button"
         const val LAN_PROVIDER_OLLAMA = "ollama"
         const val LAN_PROVIDER_SPLASH = "splash"
         private const val KEY_WEB_SEARCH_ENGINE = "web_search_engine"
@@ -157,7 +154,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val API_KEYS_PREFS_STORE = "ApiKeysPrefsStore"
         private const val MAIN_PREFS = "MainAppPrefs"
         private const val KEY_MODEL_NEW_CHAT = "modelvalenewchat"
-        private const val KEY_MODEL_VALE = "modelvale"
         private const val KEY_CUSTOM_MODELS = "custom_models"
         private const val KEY_DEFAULT_MODELS_SEEDED = "default_models_seeded"
         private const val KEY_SELECTED_SYSTEM_MESSAGE = "selected_system_message"
@@ -169,60 +165,18 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_NOTI_ENABLED = "noti_enabled"
         private const val KEY_EXT_ENABLED = "ext_enabled"
         const val REQ_API_KEY_CHANGED = "api_key_changed"
-        const val REQ_OAUTH_RESULT = "oauth_result"
 
-        // in the REQ_OAUTH_RESULT bundle: "key" = String? (null/absent = failed/cancelled)
-        const val EXTRA_OAUTH_KEY = "key"
         private const val KEY_UTILITY_MODEL =
             "utility_model"  // helper model for AI Fix / Correct / Title in OpenRouter chats
         private const val KEY_LAN_UTILITY_MODEL = "lan_utility_model"  // the same in LAN chats
         const val DEFAULT_UTILITY_MODEL = "google/gemma-4-26b-a4b-it"
         private const val KEY_REASONING_ENABLED = "reasoning_enabled"
-        private const val KEY_INFO_BAR_DISMISSED = "info_bar_dismissed"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_MAX_TOKENS = "max_tokens"
         private const val KEY_DEFAULT_SYSTEM_MESSAGE = "default_system_message"
-        private const val KEY_MIGRATION_COMPLETE = "has_migrated_to_kotlin_serialization"
-    }
-
-    init {
-        migrateFromGson()
-    }
-
-    private fun migrateFromGson() {
-        if (!mainPrefs.getBoolean(KEY_MIGRATION_COMPLETE, false)) {
-            //   Log.d("Migration", "Starting migration from Gson to Kotlin Serialization")
-
-            runCatching { migrateCustomModels() }.onFailure {
-                //    Log.e("Migration", "Failed to migrate custom models", it)
-            }
-            runCatching { migrateSystemMessages() }.onFailure {
-                //     Log.e("Migration", "Failed to migrate system messages", it)
-            }
-            runCatching { migrateOpenRouterModels() }.onFailure {
-                //   Log.e("Migration", "Failed to migrate OpenRouter models", it)
-            }
-            runCatching { migrateSelectedSystemMessage() }.onFailure {
-                //  Log.e("Migration", "Failed to migrate selected system message", it)
-            }
-            runCatching { migrateDefaultSystemMessage() }.onFailure {
-                //  Log.e("Migration", "Failed to migrate default system message", it)
-            }
-
-            mainPrefs.edit { putBoolean(KEY_MIGRATION_COMPLETE, true) }
-            //  Log.d("Migration", "Migration to Kotlin Serialization complete")
-        }
     }
 
 
-    private fun migrateCustomModels() {
-        val oldJson = mainPrefs.getString(KEY_CUSTOM_MODELS, null)
-        if (oldJson != null) {
-            val type = object : TypeToken<List<LlmModel>>() {}.type
-            val oldModels: List<LlmModel> = gson.fromJson(oldJson, type)
-            saveCustomModels(oldModels)
-        }
-    }
 
     fun getWebFetchEngine(): String =
         mainPrefs.getString(KEY_WEB_FETCH_ENGINE, "openrouter") ?: "openrouter"
@@ -242,24 +196,6 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveWebFetchMaxUses(maxUses: Int) =
         mainPrefs.edit { putInt(KEY_WEB_FETCH_MAX_USES, maxUses) }
-
-    private fun migrateSystemMessages() {
-        val oldJson = mainPrefs.getString(KEY_CUSTOM_SYSTEM_MESSAGES, null)
-        if (oldJson != null) {
-            val type = object : TypeToken<List<SystemMessage>>() {}.type
-            val oldMessages: List<SystemMessage> = gson.fromJson(oldJson, type)
-            saveCustomSystemMessages(oldMessages)
-        }
-    }
-
-    private fun migrateOpenRouterModels() {
-        val oldJson = mainPrefs.getString(KEY_OPEN_ROUTER_MODELS, null)
-        if (oldJson != null) {
-            val type = object : TypeToken<List<LlmModel>>() {}.type
-            val oldModels: List<LlmModel> = gson.fromJson(oldJson, type)
-            saveOpenRouterModels(oldModels)
-        }
-    }
 
     fun getCustomPrompts(): List<Prompt> {
         val jsonString = mainPrefs.getString(KEY_CUSTOM_PROMPTS, null)
@@ -437,22 +373,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(PREF_ALLOW_INSECURE_LAN_TLS, enabled) }
     }
 
-    fun getUseCopyButton(): Boolean {
-        return mainPrefs.getBoolean(KEY_USE_COPY_BUTTON, false)  // false = Open, true = Copy
-    }
-
-    fun saveUseCopyButton(useCopy: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_USE_COPY_BUTTON, useCopy) }
-    }
-
-    private fun migrateSelectedSystemMessage() {
-        val oldJson = mainPrefs.getString(KEY_SELECTED_SYSTEM_MESSAGE, null)
-        if (oldJson != null) {
-            val oldMessage: SystemMessage = gson.fromJson(oldJson, SystemMessage::class.java)
-            saveSelectedSystemMessage(oldMessage)
-        }
-    }
-
     fun clearOpenRouterModels() {
         mainPrefs.edit { remove(KEY_OPEN_ROUTER_MODELS) }
     }
@@ -625,22 +545,6 @@ class SharedPreferencesHelper(context: Context) {
         )
     }
 
-    private fun migrateDefaultSystemMessage() {
-        val oldJson = mainPrefs.getString(KEY_DEFAULT_SYSTEM_MESSAGE, null)
-        if (oldJson != null) {
-            val oldMessage: SystemMessage = gson.fromJson(oldJson, SystemMessage::class.java)
-            saveDefaultSystemMessage(oldMessage)
-        }
-    }
-
-    fun saveFontSize(size: Int) {
-        mainPrefs.edit { putInt(KEY_FONT_SIZE, size) }
-    }
-
-    fun getFontSize(): Int {
-        return mainPrefs.getInt(KEY_FONT_SIZE, 100)  // Default: 100%
-    }
-
     fun getVolumeScrollEnabled(): Boolean = mainPrefs.getBoolean(KEY_VOLUME_SCROLL, false)
 
     fun saveVolumeScrollEnabled(enabled: Boolean) =
@@ -667,7 +571,6 @@ class SharedPreferencesHelper(context: Context) {
             try {
                 json.decodeFromString<Set<String>>(jsonStr)
             } catch (e: Exception) {
-                //Log.w("SharedPreferencesHelper", "Failed to parse enabled tools, falling back to all enabled", e)
                 emptySet()  // Safe fallback: enables all tools
             }
         } else {
@@ -685,9 +588,7 @@ class SharedPreferencesHelper(context: Context) {
             mainPrefs.edit {
                 putString(KEY_ENABLED_TOOLS, jsonStr)
             }  // Async save (efficient, non-blocking)
-            // Log.d("SharedPreferencesHelper", "Saved enabled tools: $tools")
         } catch (e: Exception) {
-            //  Log.e("SharedPreferencesHelper", "Failed to save enabled tools: $tools", e)
             // Optional: You could add a user-facing error (e.g., Toast) here if needed
         }
     }
@@ -837,24 +738,12 @@ class SharedPreferencesHelper(context: Context) {
         }
     }
 
-    fun getUseCopyButton2(): Boolean {
-        return mainPrefs.getBoolean(KEY_USE_COPY_BUTTON2, false)  // false = Dismiss, true = Copy
-    }
-
-    fun saveUseCopyButton2(useCopy: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_USE_COPY_BUTTON2, useCopy) }
-    }
-
     fun getAutoBack(): Boolean {
         return mainPrefs.getBoolean(KEY_AUTO_BACK, false)
     }
 
     fun saveAutoBack(enabled: Boolean) {
         mainPrefs.edit { putBoolean(KEY_AUTO_BACK, enabled) }
-    }
-
-    fun setOpenRouterInfoDismissed(dismissed: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_INFO_BAR_DISMISSED, dismissed) }
     }
 
     fun saveExpandableInput(enabled: Boolean) {
@@ -865,10 +754,6 @@ class SharedPreferencesHelper(context: Context) {
         // Defaulting to FALSE or TRUE based on what you prefer.
         // I set it to false so it's opt-in, change to true if you want it on by default.
         return mainPrefs.getBoolean(KEY_EXPANDABLE_INPUT, false)
-    }
-
-    fun hasDismissedOpenRouterInfo(): Boolean {
-        return mainPrefs.getBoolean(KEY_INFO_BAR_DISMISSED, false)
     }
 
     fun saveOpenRouterModels(models: List<LlmModel>) {
@@ -1118,7 +1003,6 @@ class SharedPreferencesHelper(context: Context) {
                 putString("${alias}_iv", ivString)
             }
         } catch (e: Exception) {
-            //  Log.e("API_KEY_STORAGE", "Error encrypting $alias", e)
         }
     }
 
@@ -1138,7 +1022,6 @@ class SharedPreferencesHelper(context: Context) {
                 val iv = Base64.decode(ivString, Base64.DEFAULT)
                 decryptApiKey(alias, iv, encryptedKey)
             } catch (e: Exception) {
-                //    Log.e("API_KEY_RETRIEVAL", "Error decrypting $alias", e)
                 ""
             }
         }
@@ -1180,7 +1063,6 @@ class SharedPreferencesHelper(context: Context) {
             val decryptedData = cipher.doFinal(encryptedData)
             return String(decryptedData, Charsets.UTF_8)
         } catch (e: Exception) {
-            //  Log.e("API_KEY_DECRYPTION", "Error decrypting $alias", e)
             return ""
         }
     }
@@ -1205,10 +1087,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit {
             putBoolean(KEY_SCROLLERS_ENABLED, isEnabled)
         }
-    }
-
-    fun getPreferenceModel(): String? {
-        return mainPrefs.getString(KEY_MODEL_VALE, "mistralai/mistral-medium-3")
     }
 
     fun getMaxTokensEnabled(): Boolean =
