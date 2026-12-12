@@ -26,7 +26,6 @@ class ChatScrollController(
     private val progressBar: View,
     private val viewModel: ChatViewModel,
     private val prefs: SharedPreferencesHelper,
-    private val onReplyFollowed: () -> Unit,
 ) {
     /** True until the chat this screen was opened for has been shown at its end. */
     var isOpeningChat = true
@@ -177,7 +176,6 @@ class ChatScrollController(
             recyclerView.post {
                 recyclerView.post {
                     recyclerView.post {  // Triple post handles layout/draw timing
-                        onReplyFollowed()
                         val lastPos = adapter.itemCount - 1
                         val lastVh =
                             recyclerView.findViewHolderForAdapterPosition(lastPos)

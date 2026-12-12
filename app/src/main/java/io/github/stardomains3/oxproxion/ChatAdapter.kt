@@ -279,9 +279,6 @@ class ChatAdapter(
         inlineImageCache.evictAll()
         collapsedStates.clear()
     }
-    fun getLatestPlainText(): String? {
-        return messages.lastOrNull()?.let { getMessageText(it.content) }
-    }
 
 
 

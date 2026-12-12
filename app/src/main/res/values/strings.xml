@@ -4,7 +4,6 @@
     <!-- Spoken labels (contentDescription) and tooltips for icon buttons -->
     <string name="cd_back">Back</string>
     <string name="cd_saved_chats">Chats</string>
-    <string name="cd_copy_and_return">Copy last reply and go back</string>
     <string name="cd_attach">Attach</string>
     <string name="cd_image_aspect_ratio">Image aspect ratio</string>
     <string name="cd_more">More actions</string>
@@ -20,4 +19,10 @@
     <string name="cd_new_chat">New chat</string>
     <string name="cd_send">Send</string>
     <string name="cd_paste">Paste</string>
+    <string name="share_title">Send to oxproxion</string>
+    <string name="share_subtitle">New chat with %1$s</string>
+    <string name="share_system_prompt">System prompt</string>
+    <string name="share_cancel">Cancel</string>
+    <string name="share_edit_first">Edit first</string>
+    <string name="share_send">Send</string>
 </resources>

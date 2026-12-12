@@ -10,6 +10,7 @@ import android.view.KeyEvent
 import android.webkit.WebView
 import android.widget.Toast
 import io.github.stardomains3.oxproxion.InternalIntents.dropForgedExtras
+import kotlinx.serialization.json.Json
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -273,14 +274,14 @@ class MainActivity : AppCompatActivity() {
         val targetsChat = intent.getBooleanExtra(InternalIntents.EXTRA_FROM_NOTIFICATION, false) ||
                 intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false) ||
                 intent.getBooleanExtra(InternalIntents.EXTRA_INPUT_ONLY, false) ||
-                intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
+                intent.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
         if (targetsChat) {
             supportFragmentManager.openChat()
             supportFragmentManager.executePendingTransactions()
         }
 
         if (intent.getBooleanExtra(InternalIntents.EXTRA_FROM_NOTIFICATION, false)) {
-            chatFragment()?.onOpenedFromNotification()
+            chatFragment()?.onArrivedFromOutside()
         }
 
 
@@ -295,40 +296,30 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.findFragmentByTag(ChatNavigation.TAG_CHAT) as? ChatFragment
 
     /**
-     * Hands text from the share choosers to the chat: "autosend" sends it, "input_only"
-     * puts it in the input box. The extras are removed afterwards so the same intent
-     * cannot deliver the text twice.
+     * Text confirmed in the share sheet: it goes into a new chat with the system prompt
+     * picked there, and is either sent or left in the input box. The extras are removed
+     * afterwards so the same intent cannot deliver the text twice.
      */
     private fun handleSharedTextIntent(intent: Intent) {
         val vm: ChatViewModel by viewModels()
-        if (intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false)) {
-            intent.getStringExtra(InternalIntents.EXTRA_SHARED_TEXT)?.let { text ->
-                val clearChat = intent.getBooleanExtra(InternalIntents.EXTRA_CLEAR_CHAT, false)
-                if (clearChat) vm.startNewChat()
-                vm.consumeSharedTextautosend(text)
-            }
-        } else if (intent.getBooleanExtra(InternalIntents.EXTRA_INPUT_ONLY, false)) {
-            intent.getStringExtra(InternalIntents.EXTRA_SHARED_TEXT)?.let { text ->
-                val clearChat = intent.getBooleanExtra(InternalIntents.EXTRA_CLEAR_CHAT, false)
-                if (clearChat) vm.startNewChat()
-                vm.consumeSharedText(text)
-                val sharedPreferencesHelper = SharedPreferencesHelper(this)
-                val systemMessageTitle = sharedPreferencesHelper.getSelectedSystemMessage().title
-                Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
-            }
-        }
-        // Text shared straight to this activity (the "Prompt" share target) goes in the input
-        // box. Handled here so it also works when the share is what starts the app.
-        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
-                vm.consumeSharedText(text)
-                Toast.makeText(this, prefs.getSelectedSystemMessage().title, Toast.LENGTH_SHORT).show()
-            }
-            intent.removeExtra(Intent.EXTRA_TEXT)
+        val send = intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false)
+        val edit = intent.getBooleanExtra(InternalIntents.EXTRA_INPUT_ONLY, false)
+        val text = intent.getStringExtra(InternalIntents.EXTRA_SHARED_TEXT)
+        if (text != null && (send || edit)) {
+            vm.startNewChat(useDefaults = true)
+            intent.getStringExtra(InternalIntents.EXTRA_SYSTEM_MESSAGE)
+                ?.let { runCatching { Json.decodeFromString<SystemMessage>(it) }.getOrNull() }
+                ?.let {
+                    prefs.saveSelectedSystemMessage(it)
+                    vm.onChatSettingsChanged()
+                }
+            if (send) vm.consumeSharedTextautosend(text) else vm.consumeSharedText(text)
+            chatFragment()?.onArrivedFromOutside()
         }
         intent.removeExtra(InternalIntents.EXTRA_AUTOSEND)
         intent.removeExtra(InternalIntents.EXTRA_INPUT_ONLY)
         intent.removeExtra(InternalIntents.EXTRA_SHARED_TEXT)
+        intent.removeExtra(InternalIntents.EXTRA_SYSTEM_MESSAGE)
     }
 
     private fun ensureServiceRunning() {

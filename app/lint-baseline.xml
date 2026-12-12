@@ -173,7 +173,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="138"
+            line="140"
             column="9"/>
     </issue>
 
@@ -184,7 +184,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="272"
+            line="294"
             column="9"/>
     </issue>
 
@@ -195,7 +195,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="301"
+            line="323"
             column="13"/>
     </issue>
 
@@ -206,7 +206,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="324"
+            line="346"
             column="9"/>
     </issue>
 
@@ -217,7 +217,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="998"
+            line="1020"
             column="9"/>
     </issue>
 
@@ -228,7 +228,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="196"
+            line="207"
             column="31"/>
     </issue>
 
@@ -239,7 +239,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="629"
+            line="626"
             column="17"/>
     </issue>
 
@@ -338,7 +338,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/MainActivity.kt"
-            line="77"
+            line="78"
             column="17"/>
     </issue>
 
@@ -1310,7 +1310,7 @@
         errorLine2="                                                    ~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="815"
+            line="837"
             column="53"/>
     </issue>
 
@@ -1321,7 +1321,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="676"
+            line="673"
             column="28"/>
     </issue>
 
@@ -1998,17 +1998,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Clear existing chat before sending&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;Clear existing chat before sending&quot; />"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_chooser.xml"
-            line="40"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Cancel&quot;, should use `@string` resource"
         errorLine1="            android:text=&quot;Cancel&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
@@ -2586,7 +2575,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="369"
+            line="324"
             column="21"/>
     </issue>
 
@@ -2597,7 +2586,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="384"
+            line="339"
             column="21"/>
     </issue>
 
@@ -2608,7 +2597,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="401"
+            line="356"
             column="21"/>
     </issue>
 
@@ -2619,7 +2608,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="462"
+            line="417"
             column="21"/>
     </issue>
 
@@ -2630,7 +2619,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="470"
+            line="425"
             column="21"/>
     </issue>
 
@@ -2641,7 +2630,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="580"
+            line="535"
             column="25"/>
     </issue>
 
@@ -2652,7 +2641,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="608"
+            line="563"
             column="25"/>
     </issue>
 

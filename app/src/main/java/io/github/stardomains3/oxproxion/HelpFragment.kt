@@ -95,8 +95,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
              "ic_menudot" to R.drawable.ic_menudot,
              "ic_prompts" to R.drawable.ic_prompts,
              "ic_settings" to R.drawable.ic_settings,
-             "backcopy" to R.drawable.backcopy,
-             "backtoapp" to R.drawable.backtoapp
         )
 
          // The icon drawables are drawn light for the dark chat dock; tint them to the
@@ -280,8 +278,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Settings Button** {{ic_settings}} : Opens the Settings screen.
             *   **Paste Button** {{ic_paste}} : Pastes the contents of your clipboard to the prompt box; When long-pressed, pastes the clipboard to the prompt box and auto-sends it to your selected model. (This button only appears when extended dock is on.)
             *   **Speech-to-Text Button** {{ic_mic}} : Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
-            *   **Back to App Button** {{backtoapp}} : Returns to the previous app. Appears when a notification is clicked.
-            *   **Copy/Back to App Button** {{backcopy}} : Copies last response and returns to the previous app.  Appears when a notification is clicked.
            
             ### Settings Screen
             *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.
@@ -301,7 +297,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Exa Search API Key Button** {{ic_key}} : Opens a dialog to enter your Exa API key. With a key saved, the Exa Search tool appears in the tools list and works with LAN and OpenRouter models alike. It is separate from the Exa engine in OpenRouter's web search, which OpenRouter bills and which only OpenRouter models can use.
             *   **OpenRouter Transforms** : To help with prompts that exceed the maximum context size of a model, OpenRouter supports a custom parameter called transforms. https://openrouter.ai/docs/guides/features/message-transforms
             *   **Home Button in Top Bar** : Shows a button in the chat that goes to the home screen.
-            *   **Auto Back after receiving a Share** : If on, when you share text to a share target of the app, it will automatically take you back to the app you shared it from.
+            *   **Auto Back after receiving a Share** : If on, sending shared text takes you straight back to the app you shared it from; the reply arrives in the background.
             *   **Copy Button on Notification** : If on it will replace the standard button with a Copy button on the notification which will copy the last AI response and dismiss the notification.
             
             ### Inference Parameters
@@ -412,7 +408,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while Saved Chats add new entries even when titles match, leaving all existing items intact.
             *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
             *   OpenRouter allows Presets which allow you to manage your LLM configurations—models, provider routing, and other features. You can use Presets in oxproxion by just manually adding them in your model list. [https://openrouter.ai/docs/features/presets/](https://openrouter.ai/docs/features/presets/)
-            *   The app is a target for multiple text shares: "Prompt"(set the prompt to the shared text), "System Message Chooser"(set the prompt to the shared text and sets the System Message as chosen in the popup), and "Auto Send"(Auto sends the prompt to current model with current settings). You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
+            *   Share text from any app to oxproxion to start a new chat with it: a sheet lets you pick the system prompt, then send the text or edit it first. Afterwards, Back returns you to the app you shared from.
+            *   You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
             *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent endpoint default is plain http, therefore the chat is passed via unencrypted text on your LAN. Unless you have an https endpoint for them.
             *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent function is nascent and might not support all capabilities at this time. Furthermore you must set them to be served properly on your LAN.
             *   Notifications and Connectivity Service: The "Connectivity Service Channel" runs and you can hide that; go into your app settings in the system and go to notifications and you can toggle that notification off. ("Connectivity Service Channel") And the only notifications you will receive(if in the app you have the notification bell active) is if the app is back-grounded and there's either an error or you receive the response from the model. Notifications won't show if app is in the foreground. Notifications are auto-dismissed when returning to the app. Closing the app by swiping it away in Recents will shut down the service properly.
