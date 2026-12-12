@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.CheckBox
 import androidx.appcompat.app.AppCompatActivity
+import io.github.stardomains3.oxproxion.InternalIntents.markInternal
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -79,10 +80,11 @@ class ChooserActivity : AppCompatActivity() {
 
     private fun forwardToMainActivity(sharedText: String, clearChat: Boolean, autosend: Boolean = false, inputOnly: Boolean = false) {
         val mainIntent = Intent(this, MainActivity::class.java).apply {
-            putExtra("shared_text", sharedText)
-            putExtra("clear_chat", clearChat)
-            if (autosend) putExtra("autosend", true)
-            if (inputOnly) putExtra("input_only", true)
+            putExtra(InternalIntents.EXTRA_SHARED_TEXT, sharedText)
+            putExtra(InternalIntents.EXTRA_CLEAR_CHAT, clearChat)
+            if (autosend) putExtra(InternalIntents.EXTRA_AUTOSEND, true)
+            if (inputOnly) putExtra(InternalIntents.EXTRA_INPUT_ONLY, true)
+            markInternal()
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         startActivity(mainIntent)

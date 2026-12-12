@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.webkit.WebView
 import android.widget.Toast
+import io.github.stardomains3.oxproxion.InternalIntents.dropForgedExtras
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -46,6 +47,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before anything reads the intent: other apps can start this activity.
+        intent.dropForgedExtras()
         // Night mode is applied app-wide by AppTheme.applySaved() in MainApplication.
         val savedTheme = prefs.getThemeMode()
 
@@ -260,6 +263,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.dropForgedExtras()
         setIntent(intent)
 
         // Defer intent execution if the biometric gate has not been cleared yet
@@ -270,8 +274,8 @@ class MainActivity : AppCompatActivity() {
         // Everything an incoming intent can ask for happens in the chat; if the user is on
         // the chat list (or in settings), bring the chat back first.
         val targetsChat = intent.getBooleanExtra("from_notification", false) ||
-                intent.getBooleanExtra("autosend", false) ||
-                intent.getBooleanExtra("input_only", false) ||
+                intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false) ||
+                intent.getBooleanExtra(InternalIntents.EXTRA_INPUT_ONLY, false) ||
                 intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
         if (targetsChat) {
             supportFragmentManager.openChat()
@@ -282,7 +286,7 @@ class MainActivity : AppCompatActivity() {
             chatFragment()?.onOpenedFromNotification()
         }
 
-        if (intent.action == Intent.ACTION_SEND && "text/plain" == intent.type && !intent.getBooleanExtra("autosend", false)) {
+        if (intent.action == Intent.ACTION_SEND && "text/plain" == intent.type && !intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false)) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
                 val vm: ChatViewModel by viewModels()
                 vm.consumeSharedText(text)
@@ -291,19 +295,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        /*  if (intent.getBooleanExtra("autosend", false)) {
-              intent.getStringExtra("shared_text")?.let { text ->
-                  val vm: ChatViewModel by viewModels()
-                  val sharedPreferencesHelper = SharedPreferencesHelper(this)
-                  val clearChat = intent.getBooleanExtra("clear_chat", false)
-                  if (clearChat) {
-                      vm.startNewChat()  // Clear the chat
-                  }
-                  vm.consumeSharedTextautosend(text)
-                  val systemMessageTitle = sharedPreferencesHelper.getSelectedSystemMessage().title
-                  Toast.makeText(this, "System: $systemMessageTitle", Toast.LENGTH_SHORT).show()
-              }
-          }*/
         handleSharedTextIntent(intent)
         val isAssistLaunch = intent.action in listOf(Intent.ACTION_ASSIST)
         if (isAssistLaunch) {
@@ -321,15 +312,15 @@ class MainActivity : AppCompatActivity() {
      */
     private fun handleSharedTextIntent(intent: Intent) {
         val vm: ChatViewModel by viewModels()
-        if (intent.getBooleanExtra("autosend", false)) {
-            intent.getStringExtra("shared_text")?.let { text ->
-                val clearChat = intent.getBooleanExtra("clear_chat", false)
+        if (intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false)) {
+            intent.getStringExtra(InternalIntents.EXTRA_SHARED_TEXT)?.let { text ->
+                val clearChat = intent.getBooleanExtra(InternalIntents.EXTRA_CLEAR_CHAT, false)
                 if (clearChat) vm.startNewChat()
                 vm.consumeSharedTextautosend(text)
             }
-        } else if (intent.getBooleanExtra("input_only", false)) {
-            intent.getStringExtra("shared_text")?.let { text ->
-                val clearChat = intent.getBooleanExtra("clear_chat", false)
+        } else if (intent.getBooleanExtra(InternalIntents.EXTRA_INPUT_ONLY, false)) {
+            intent.getStringExtra(InternalIntents.EXTRA_SHARED_TEXT)?.let { text ->
+                val clearChat = intent.getBooleanExtra(InternalIntents.EXTRA_CLEAR_CHAT, false)
                 if (clearChat) vm.startNewChat()
                 vm.consumeSharedText(text)
                 val sharedPreferencesHelper = SharedPreferencesHelper(this)
@@ -337,9 +328,9 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
             }
         }
-        intent.removeExtra("autosend")
-        intent.removeExtra("input_only")
-        intent.removeExtra("shared_text")
+        intent.removeExtra(InternalIntents.EXTRA_AUTOSEND)
+        intent.removeExtra(InternalIntents.EXTRA_INPUT_ONLY)
+        intent.removeExtra(InternalIntents.EXTRA_SHARED_TEXT)
     }
 
     private fun ensureServiceRunning() {

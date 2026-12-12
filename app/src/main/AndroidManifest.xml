@@ -114,7 +114,7 @@
             android:taskAffinity=":transcription_task"
             android:launchMode="singleInstance"
             android:windowSoftInputMode="stateAlwaysHidden"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.Oxproxion.AIFix">
 
         </activity>
