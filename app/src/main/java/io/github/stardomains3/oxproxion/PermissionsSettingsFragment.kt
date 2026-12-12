@@ -218,7 +218,7 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         )
     }
 
-    /** Same logic as ChatFragment.hasFolderPermission() */
+    /** Whether the workspace folder has been granted. */
     private fun hasSafFolderPermission(): Boolean {
         val uriString = sharedPreferencesHelper.getSafFolderUri() ?: return false
         val treeUri = uriString.toUri()

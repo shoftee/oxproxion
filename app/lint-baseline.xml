@@ -8,7 +8,7 @@
         errorLine2="              ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="700"
+            line="677"
             column="15"/>
     </issue>
 
@@ -59,44 +59,11 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            bytes &lt; 1024 * 1024 -> String.format(&quot;%.1fKB&quot;, bytes / 1024f)"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="3391"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            else -> String.format(&quot;%.1fMB&quot;, bytes / 1024f / 1024f)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="3392"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                        val utcOffsetString = String.format("
-        errorLine2="                                              ^">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2609"
-            column="47"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
         errorLine1="                val formattedCredits = String.format(&quot;%.4f&quot;, remaining)"
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="6171"
+            line="2286"
             column="40"/>
     </issue>
 
@@ -129,7 +96,7 @@
         errorLine2="                                                                    ~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/PromptLibraryFragment.kt"
-            line="255"
+            line="249"
             column="69"/>
     </issue>
 
@@ -156,24 +123,13 @@
     </issue>
 
     <issue
-        id="SetJavaScriptEnabled"
-        message="Using `setJavaScriptEnabled` can introduce XSS vulnerabilities into your application, review carefully"
-        errorLine1="                javaScriptEnabled = true"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="4059"
-            column="17"/>
-    </issue>
-
-    <issue
         id="TrustAllX509TrustManager"
         message="`checkClientTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers"
         errorLine1="            override fun checkClientTrusted("
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="8869"
+            line="3492"
             column="26"/>
     </issue>
 
@@ -184,7 +140,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="8875"
+            line="3498"
             column="26"/>
     </issue>
 
@@ -195,7 +151,7 @@
         errorLine2="                            ~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="8868"
+            line="3491"
             column="29"/>
     </issue>
 
@@ -217,7 +173,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="122"
+            line="138"
             column="9"/>
     </issue>
 
@@ -228,7 +184,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="228"
+            line="272"
             column="9"/>
     </issue>
 
@@ -239,7 +195,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="249"
+            line="301"
             column="13"/>
     </issue>
 
@@ -250,7 +206,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="270"
+            line="324"
             column="9"/>
     </issue>
 
@@ -261,19 +217,19 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="898"
+            line="998"
             column="9"/>
     </issue>
 
     <issue
         id="NotifyDataSetChanged"
         message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort."
-        errorLine1="                if (::chatAdapter.isInitialized) chatAdapter.notifyDataSetChanged()"
-        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="            onUnavailable = { _chatAdapter?.notifyDataSetChanged() },"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="661"
-            column="50"/>
+            line="196"
+            column="31"/>
     </issue>
 
     <issue
@@ -283,7 +239,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="1155"
+            line="629"
             column="17"/>
     </issue>
 
@@ -327,7 +283,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/PromptLibraryFragment.kt"
-            line="329"
+            line="323"
             column="13"/>
     </issue>
 
@@ -338,7 +294,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/PromptLibraryFragment.kt"
-            line="342"
+            line="336"
             column="9"/>
     </issue>
 
@@ -373,17 +329,6 @@
             file="src/main/java/io/github/stardomains3/oxproxion/SystemMessageLibraryFragment.kt"
             line="341"
             column="9"/>
-    </issue>
-
-    <issue
-        id="Recycle"
-        message="This `ParcelFileDescriptor` should be freed up after use with `#close()`"
-        errorLine1="                    requireContext().contentResolver.openFileDescriptor(pdfUri, &quot;r&quot;)"
-        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="3036"
-            column="54"/>
     </issue>
 
     <issue
@@ -941,50 +886,6 @@
     </issue>
 
     <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="            val uri = Uri.parse(imageUriStr)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="7908"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="            val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="7970"
-            column="23"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="Custom view ``RecyclerView`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="        chatRecyclerView.setOnTouchListener { _, event ->"
-        errorLine2="        ^">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="1717"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="`onTouch` lambda should call `View#performClick` when a click is detected"
-        errorLine1="        chatRecyclerView.setOnTouchListener { _, event ->"
-        errorLine2="                                            ^">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="1717"
-            column="45"/>
-    </issue>
-
-    <issue
         id="ContentDescription"
         message="Missing `contentDescription` attribute on image"
         errorLine1="                &lt;ImageView"
@@ -1398,7 +1299,7 @@
         errorLine2="                                                                   ~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/BotModelPickerFragment.kt"
-            line="136"
+            line="146"
             column="68"/>
     </issue>
 
@@ -1409,41 +1310,19 @@
         errorLine2="                                                    ~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatAdapter.kt"
-            line="712"
+            line="815"
             column="53"/>
     </issue>
 
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                            text = &quot;•  ${tc.function.name}&quot;"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                    text = &quot;•  ${tc.function.name}&quot;"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="718"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                    chatEditText.setText(&quot;Error: ${e.message}&quot;)"
-        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="4013"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                    chatEditText.setText(&quot;Error: ${e.message}&quot;)"
-        errorLine2="                                          ~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="4013"
-            column="43"/>
+            line="676"
+            column="28"/>
     </issue>
 
     <issue
@@ -1453,7 +1332,7 @@
         errorLine2="                             ~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/DisplaySettingsFragment.kt"
-            line="243"
+            line="242"
             column="30"/>
     </issue>
 
@@ -1486,7 +1365,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ProxySettingsFragment.kt"
-            line="48"
+            line="47"
             column="50"/>
     </issue>
 
@@ -1640,7 +1519,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="50"
+            line="47"
             column="38"/>
     </issue>
 
@@ -1651,7 +1530,7 @@
         errorLine2="                              ~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="51"
+            line="48"
             column="31"/>
     </issue>
 
@@ -1662,7 +1541,7 @@
         errorLine2="                                     ~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="142"
+            line="139"
             column="38"/>
     </issue>
 
@@ -1673,7 +1552,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="144"
+            line="141"
             column="31"/>
     </issue>
 
@@ -1684,7 +1563,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="149"
+            line="146"
             column="38"/>
     </issue>
 
@@ -1695,7 +1574,7 @@
         errorLine2="                              ~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="150"
+            line="147"
             column="31"/>
     </issue>
 
@@ -1706,7 +1585,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="190"
+            line="187"
             column="42"/>
     </issue>
 
@@ -1717,7 +1596,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="192"
+            line="189"
             column="42"/>
     </issue>
 
@@ -1728,7 +1607,7 @@
         errorLine2="                              ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="194"
+            line="191"
             column="31"/>
     </issue>
 
@@ -1739,7 +1618,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="202"
+            line="199"
             column="42"/>
     </issue>
 
@@ -1750,7 +1629,7 @@
         errorLine2="                                      ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="221"
+            line="218"
             column="39"/>
     </issue>
 
@@ -1761,7 +1640,7 @@
         errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="227"
+            line="224"
             column="46"/>
     </issue>
 
@@ -1772,7 +1651,7 @@
         errorLine2="                                      ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="228"
+            line="225"
             column="39"/>
     </issue>
 
@@ -1783,7 +1662,7 @@
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="235"
+            line="232"
             column="41"/>
     </issue>
 
@@ -1794,7 +1673,7 @@
         errorLine2="                                         ~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="235"
+            line="232"
             column="42"/>
     </issue>
 
@@ -1805,7 +1684,7 @@
         errorLine2="                                  ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="236"
+            line="233"
             column="35"/>
     </issue>
 
