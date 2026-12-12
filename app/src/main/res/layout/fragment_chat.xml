@@ -667,11 +667,15 @@
                 </LinearLayout>
 
                 <!-- Holds the two button groups once the text needs more than one line. -->
+                <!-- The 6dp (plus the box's 2dp) centres the 40dp buttons on the field's 28dp corners. -->
                 <LinearLayout
                     android:id="@+id/inputButtonRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="6dp"
                     android:visibility="gone">
 
                     <Space
