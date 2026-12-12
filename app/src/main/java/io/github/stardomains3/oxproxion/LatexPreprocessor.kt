@@ -145,7 +145,7 @@ object LatexPreprocessor {
                 }
 
                 '\\' -> {
-                    // NEW: Handle bare \begin{matrix} ... \end{matrix}, etc.
+                    // Handle bare \begin{matrix} ... \end{matrix}, etc.
                     if (source.startsWith("\\begin{", i)) {
                         val environmentEnd = source.indexOf('}', i + 7)
 

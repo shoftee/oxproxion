@@ -7,6 +7,6 @@ import kotlinx.serialization.Transient
 data class Prompt(
     val title: String,
     val prompt: String,
-    @Transient  // ✅ CRITICAL: Prevents serialization of UI state (matches SystemMessage)
+    @Transient  // CRITICAL: Prevents serialization of UI state (matches SystemMessage)
     var isExpanded: Boolean = false
 )

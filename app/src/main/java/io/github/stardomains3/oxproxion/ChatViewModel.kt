@@ -698,7 +698,7 @@ class ChatViewModel(
 
     override fun onCleared() {
         super.onCleared()
-        _chatMessages.removeObserver(draftObserver)   // ← add this
+        _chatMessages.removeObserver(draftObserver)
         httpClient.close()
         lanHttpClient.close()
         lanTranscriptionHttpClient.close()
@@ -773,7 +773,7 @@ class ChatViewModel(
                             e.rethrowIfCancelled()
                             null
                         },
-                        toolCallId = it.toolCallId   // ← ADD
+                        toolCallId = it.toolCallId
                     )
                 }
                 // Already in the database: opening a chat is not a change to save.
@@ -903,8 +903,8 @@ class ChatViewModel(
     fun cancelCurrentRequest() {
         networkJob?.cancel()
         lanFetchJob?.cancel()
-        approvalDeferred?.cancel()   // NEW: wakes a suspended await() with CancellationException
-        approvalDeferred = null      // NEW
+        approvalDeferred?.cancel()   // Wakes a suspended await() with CancellationException
+        approvalDeferred = null
     }
 
     /** Cancels ONLY the LAN models list fetch. Never touches the chat request. */
@@ -990,7 +990,7 @@ class ChatViewModel(
             try {
                 val modelForRequest =
                     _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-                // --- NEW: mandatory reasoning check ---
+                // Mandatory reasoning check
                 if (!activeModelIsLan() &&
                     _isReasoningEnabled.value != true &&
                     isMandatoryReasoningModel(modelForRequest)
@@ -999,7 +999,6 @@ class ChatViewModel(
                     sharedPreferencesHelper.saveReasoningPreference(true)
                     _toastUiEvent.postValue(Event("Reasoning is mandatory for this model — enabled automatically"))
                 }
-                // --- END NEW ---
 
                 // Branch logic for LAN vs OpenRouter
                 if (isImageGenerationModel(modelForRequest)) {
@@ -1299,7 +1298,7 @@ class ChatViewModel(
         }
     }
 
-    // NEW: Specialized resend for existing user prompt (keeps original UI bubble intact)
+    // Specialized resend for existing user prompt (keeps original UI bubble intact)
     fun resendExistingPrompt(userMessageIndex: Int, systemMessage: String? = null) {
         if (userMessageIndex < 0 || userMessageIndex >= (_chatMessages.value?.size ?: 0)) {
 
@@ -1387,7 +1386,7 @@ class ChatViewModel(
             try {
                 val modelForRequest =
                     _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-                // --- NEW: mandatory reasoning check (same block as above) ---
+                // Mandatory reasoning check (same block as above)
                 if (!activeModelIsLan() &&
                     _isReasoningEnabled.value != true &&
                     isMandatoryReasoningModel(modelForRequest)
@@ -1396,7 +1395,6 @@ class ChatViewModel(
                     sharedPreferencesHelper.saveReasoningPreference(true)
                     _toastUiEvent.postValue(Event("Reasoning is mandatory for this model — enabled automatically"))
                 }
-                // --- END NEW ---
 
                 if (isImageGenerationModel(modelForRequest)) {
 
@@ -1574,7 +1572,6 @@ class ChatViewModel(
                 )
             ),
 
-// NEW TOOL
             Tool(
                 type = "function",
                 function = FunctionTool(
@@ -2380,7 +2377,7 @@ class ChatViewModel(
         // Deduplicate tool calls: Group by name + arguments and execute only once per unique combo
         val uniqueToolCalls = toolCalls.groupBy { "${it.function.name}:${it.function.arguments}" }
             .map { it.value.first() }
-        // --- NEW: approval gate ---
+        // Approval gate
         if (!awaitToolApproval(uniqueToolCalls)) {
             // Answer EVERY tool_call_id — including the duplicates we deduped —
             // so the follow-up request stays valid for the API.
@@ -2399,7 +2396,6 @@ class ChatViewModel(
             continueConversation(withSystemMessage(_chatMessages.value))
             return
         }
-// --- END NEW ---
 
         val toolResults = mutableListOf<FlexibleMessage>()
         val resultCache = mutableMapOf<String, String>()
@@ -2575,8 +2571,8 @@ class ChatViewModel(
                             }
                         }
 
-                        // FIXED: Use .size (property) instead of .size() (function)
-                        // FIXED: Use > 0 instead of > (implicit comparison issue)
+                        // Use .size (property) instead of .size() (function)
+                        // Use > 0 instead of > (implicit comparison issue)
                         if (results.isNotEmpty()) {
                             "Found matching apps: ${results.toString()}"
                         } else {
@@ -2840,7 +2836,7 @@ class ChatViewModel(
                         val folderPath = arguments["folder_path"]?.jsonPrimitive?.content
                         if (folderPath != null) {
                             createFolderInWorkspaceViaMediaStore(folderPath)
-                            "Folder '$folderPath' created successfully." // <--- Add this line!
+                            "Folder '$folderPath' created successfully."
                         } else {
                             "Error: No folder_path provided."
                         }
@@ -2963,7 +2959,7 @@ class ChatViewModel(
                         val filename = args["filename"]?.jsonPrimitive?.content ?: ""
                         val content = args["content"]?.jsonPrimitive?.content ?: ""
                         val mimeType = args["mimetype"]?.jsonPrimitive?.content ?: "text/plain"
-                        val subfolder = args["subfolder"]?.jsonPrimitive?.contentOrNull ?: "" // NEW
+                        val subfolder = args["subfolder"]?.jsonPrimitive?.contentOrNull ?: ""
 
                         if (filename.isBlank() || content.isBlank()) {
                             "Error: filename or content empty."
@@ -3851,12 +3847,12 @@ class ChatViewModel(
                         result["postal_address"]?.jsonObject?.get("displayAddress")?.jsonPrimitive?.contentOrNull
                             ?: ""
 
-                    // --- NEW: Extract Coordinates ---
+                    // Extract Coordinates
                     val coordinatesArray = result["coordinates"]?.jsonArray
                     val placeLat = coordinatesArray?.get(0)?.jsonPrimitive?.doubleOrNull
                     val placeLng = coordinatesArray?.get(1)?.jsonPrimitive?.doubleOrNull
 
-                    // --- NEW: Generate Google Maps Link ---
+                    // Generate Google Maps Link
                     val mapsLink = if (placeLat != null && placeLng != null) {
                         "https://www.google.com/maps/search/?api=1&query=$placeLat,$placeLng"
                     } else {
@@ -3903,7 +3899,7 @@ class ChatViewModel(
                     if (distance.isNotBlank()) sb.appendLine("Distance: $distance")
                     if (phone.isNotBlank()) sb.appendLine("Phone: $phone")
                     if (website.isNotBlank()) sb.appendLine("Website: $website")
-                    if (mapsLink.isNotBlank()) sb.appendLine("Google Maps: $mapsLink") // NEW
+                    if (mapsLink.isNotBlank()) sb.appendLine("Google Maps: $mapsLink")
                     if (appleMapsLink.isNotBlank()) sb.appendLine("Apple Maps: $appleMapsLink")
                     if (placeLat != null && placeLng != null) {
                         sb.appendLine("Coordinates: $placeLat, $placeLng")
@@ -4247,7 +4243,7 @@ class ChatViewModel(
 
                     val breaking = result["breaking"]?.jsonPrimitive?.booleanOrNull == true
 
-                    sb.appendLine("### ${index + 1}. $title${if (breaking) " 🚨 BREAKING" else ""}")
+                    sb.appendLine("### ${index + 1}. $title${if (breaking) " BREAKING" else ""}")
                     if (publisher.isNotBlank()) sb.appendLine("Source: $publisher")
                     if (pageAge.isNotBlank()) sb.appendLine("Published: $pageAge")
                     sb.appendLine("URL: $url")
@@ -4499,15 +4495,15 @@ class ChatViewModel(
                                                 else -> null
                                             }
                                             if (chunk != null) {
-                                                accumulatedReasoning += chunk   // ← no fences, ever
+                                                accumulatedReasoning += chunk   // No fences, ever
                                                 reasoningChanged = true
                                             }
                                         }
                                     } else if (!hasUsedReasoningDetails && !delta?.reasoning.isNullOrEmpty()) {
-                                        accumulatedReasoning += delta.reasoning   // ← no fences
+                                        accumulatedReasoning += delta.reasoning   // No fences
                                         reasoningChanged = true
                                     }
-                                    // NEW: vLLM-style reasoning_content
+                                    // vLLM-style reasoning_content
                                     else if (!hasUsedReasoningDetails && !delta?.reasoningContent.isNullOrEmpty()) {
                                         accumulatedReasoning += delta.reasoningContent
                                         reasoningChanged = true
@@ -4623,7 +4619,7 @@ class ChatViewModel(
                                 role = "assistant",
                                 content = JsonPrimitive(accumulatedResponse + citationsMarkdown),
                                 toolCalls = toolCallBuffer,
-                                reasoning = accumulatedReasoning,   // ← ADD
+                                reasoning = accumulatedReasoning,
                                 imageUri = downloadedUris.firstOrNull()
                             )
                             withContext(Dispatchers.Main) {
@@ -4869,12 +4865,12 @@ class ChatViewModel(
                                             else -> null
                                         }
                                         if (chunk != null) {
-                                            accumulatedReasoning += chunk   // ← no fences, ever
+                                            accumulatedReasoning += chunk   // No fences, ever
                                             reasoningChanged = true
                                         }
                                     }
                                 } else if (!hasUsedReasoningDetails && !delta?.reasoning.isNullOrEmpty()) {
-                                    accumulatedReasoning += delta.reasoning   // ← no fences
+                                    accumulatedReasoning += delta.reasoning   // No fences
                                     reasoningChanged = true
                                 }
 
@@ -4985,10 +4981,10 @@ class ChatViewModel(
                             val filename = "lyria_${System.currentTimeMillis()}.mp3"
                             val mimeType = "audio/mpeg"
                             saveBinaryFileToDownloads(filename, audioBytes, mimeType)
-                            _toolUiEvent.postValue(Event("✅ Music saved: $filename"))
+                            _toolUiEvent.postValue(Event("Music saved: $filename"))
                         } catch (e: Exception) {
                             e.rethrowIfCancelled()
-                            _toolUiEvent.postValue(Event("❌ Audio save failed: ${e.message}"))
+                            _toolUiEvent.postValue(Event("Audio save failed: ${e.message}"))
                         }
                     }
 
@@ -5009,7 +5005,7 @@ class ChatViewModel(
                             role = "assistant",
                             content = JsonPrimitive(accumulatedResponse + citationsMarkdown),
                             toolCalls = toolCallBuffer,
-                            reasoning = accumulatedReasoning,   // ← ADD
+                            reasoning = accumulatedReasoning,
                             imageUri = downloadedUris.firstOrNull()
                         )
                         withContext(Dispatchers.Main) {
@@ -5299,14 +5295,13 @@ class ChatViewModel(
                         } else {
                             rawContent
                         }
-                        // --- ADD THESE 3 LINES ---
                         val reasoningForDisplay = extractReasoning(choice.message)
 // -------------------------
                         val assistantMessage = FlexibleMessage(
                             role = "assistant",
                             content = JsonPrimitive((cleanContent ?: "") + citationsMarkdown),
                             toolCalls = toolCalls,
-                            reasoning = reasoningForDisplay   // ← ADD to constructor
+                            reasoning = reasoningForDisplay
                         )
                         updateMessages { list ->
                             if (thinkingMessage != null) {
@@ -5429,7 +5424,7 @@ class ChatViewModel(
                     val index = indexOfMessage(list, thinkingMessage)
                     val finalMessage = FlexibleMessage(
                         role = "assistant",
-                        content = JsonPrimitive("🖼️ Image generated."),
+                        content = JsonPrimitive("Image generated."),
                         imageUri = savedUri
                     )
                     if (index != -1) {
@@ -5441,7 +5436,7 @@ class ChatViewModel(
                 _scrollToBottomEvent.value = Event(Unit)
             }
 
-            _toolUiEvent.postValue(Event("✅ Image saved to Downloads!"))
+            _toolUiEvent.postValue(Event("Image saved to Downloads!"))
         }
     }
 
@@ -5648,7 +5643,7 @@ class ChatViewModel(
                                 (choice.message.content ?: "") + citationsMarkdown
                             ),
                             toolCalls = toolCalls,
-                            reasoning = reasoningForDisplay    // ← ADD to constructor
+                            reasoning = reasoningForDisplay
                         )
                         updateMessages { list ->
                             if (thinkingMessage != null) {
@@ -5672,7 +5667,7 @@ class ChatViewModel(
                             chatResponse,
                             thinkingMessage,
                             downloadedUris
-                        )  // NEW: Pass Uris
+                        )  // Pass Uris
                     }
                 }
             }
@@ -6108,7 +6103,7 @@ class ChatViewModel(
         }
     }
 
-    // NEW: Delete message at index and all after (like truncate, but starts at index)
+    // Delete message at index and all after (like truncate, but starts at index)
     fun deleteMessageAt(index: Int) {
         val current = _chatMessages.value?.toMutableList() ?: return
         if (index >= 0 && index < current.size) {
@@ -6402,7 +6397,7 @@ class ChatViewModel(
                 val cleanExtension = extension.trim().removePrefix(".")
 
                 if (cleanName.isEmpty() || cleanExtension.isEmpty()) {
-                    _toolUiEvent.postValue(Event("❌ File name and extension required"))
+                    _toolUiEvent.postValue(Event("File name and extension required"))
                     return@launch
                 }
 
@@ -6438,10 +6433,10 @@ class ChatViewModel(
                 }
 
                 saveFileToDownloads(fullFileName, cleanContent, mimeType)
-                _toolUiEvent.postValue(Event("✅ Saved: $fullFileName"))
+                _toolUiEvent.postValue(Event("Saved: $fullFileName"))
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
-                _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))
+                _toolUiEvent.postValue(Event("Save failed: ${e.message}"))
             }
         }
     }
@@ -6457,15 +6452,15 @@ class ChatViewModel(
                         "/",
                         "-"
                     )
-                }_$dateTime.html"  // ✅ Matches print: "x-ai-grok-4.1-fast_2024-10-05_14-30.html"
+                }_$dateTime.html"  // Matches print: "x-ai-grok-4.1-fast_2024-10-05_14-30.html"
 
                 val fullHtml = buildFullPrintStyledHtml(innerHtml)
 
                 saveFileToDownloads(filename, fullHtml, "text/html")
-                _toolUiEvent.postValue(Event("✅ HTML saved to Downloads!"))
+                _toolUiEvent.postValue(Event("HTML saved to Downloads!"))
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
-                _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))
+                _toolUiEvent.postValue(Event("Save failed: ${e.message}"))
             }
         }
     }
@@ -6992,7 +6987,7 @@ class ChatViewModel(
         }
     }
 
-    private suspend fun downloadImages(imageUrls: List<String>): List<String> {  // NEW: Return Uris
+    private suspend fun downloadImages(imageUrls: List<String>): List<String> {  // Return Uris
         val downloadedUris = mutableListOf<String>()
         withContext(Dispatchers.IO) {
             imageUrls.forEachIndexed { index, imageUrl ->
@@ -7019,7 +7014,7 @@ class ChatViewModel(
                             out.write(imageBytes)
                         } ?: throw Exception("Cannot open output stream")
 
-                    downloadedUris.add(uri.toString())  // NEW: Collect Uri string
+                    downloadedUris.add(uri.toString())  // Collect Uri string
 
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
@@ -7040,7 +7035,7 @@ class ChatViewModel(
                 }
             }
         }
-        return downloadedUris  // NEW: Return list
+        return downloadedUris  // Return list
     }
 
     fun getActiveLlmModel(): LlmModel? {
@@ -7509,7 +7504,7 @@ class ChatViewModel(
         }
     }
 
-    // NEW: Hermes Agent models fetch - uses OpenAI-compatible API
+    // Hermes Agent models fetch - uses OpenAI-compatible API
     private suspend fun fetchHermesAgentModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
         withContext(Dispatchers.IO) {
             val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
@@ -7629,16 +7624,16 @@ class ChatViewModel(
 
                 val responseBody = response.body<JsonObject>()
 
-                // FIX: Use "data" instead of "models"
+                // Use "data" instead of "models"
                 val modelsArray = responseBody["data"]?.jsonArray ?: return@withContext emptyList()
 
                 modelsArray.mapNotNull { modelJson ->
                     try {
                         val modelObj = modelJson.jsonObject
-                        // FIX: Use "id" instead of "name"
+                        // Use "id" instead of "name"
                         val name = modelObj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
 
-                        // FIX: Handle missing description/capabilities gracefully
+                        // Handle missing description/capabilities gracefully
                         val description =
                             modelObj["status"]?.jsonObject?.get("value")?.jsonPrimitive?.content
                                 ?: ""
@@ -7866,19 +7861,19 @@ class ChatViewModel(
     }
 
     private fun markdownToHtmlFragment(markdown: String): String {
-        // ✅ Core + TABLES EXTENSION (renders | Col | perfectly)
+        // Core + TABLES EXTENSION (renders | Col | perfectly)
         val parser = Parser.builder()
-            .extensions(listOf(TablesExtension.create()))  // ✅ Tables magic
+            .extensions(listOf(TablesExtension.create()))  // Tables magic
             .build()
 
         val renderer = HtmlRenderer.builder()
-            .extensions(listOf(TablesExtension.create()))  // ✅ Renderer too
+            .extensions(listOf(TablesExtension.create()))  // Renderer too
             .build()
 
         val document = parser.parse(markdown)
         var html = renderer.render(document)
 
-        // ✅ AUTO-LINK BARE URLs: "https://example.com" → <a>https://...</a>
+        // AUTO-LINK BARE URLs: "https://example.com" → <a>https://...</a>
         // Handles "[26] https://...", inline URLs, citations perfectly.
         // Skips already-linked <a>, code blocks, etc.
         html =
@@ -7889,7 +7884,7 @@ class ChatViewModel(
         return html
     }
 
-// ✅ Fragment printButton.setOnClickListener() & getFormattedChatHistoryHtmlWithImages() UNCHANGED.
+// Fragment printButton.setOnClickListener() & getFormattedChatHistoryHtmlWithImages() UNCHANGED.
 // Now image chats get: Full MD parsing (tables/lists/bold) + regex citations `[26] https://...` → clickable + embedded imgs!
 
 
@@ -7959,7 +7954,7 @@ class ChatViewModel(
                 LatexPreprocessor.normalizeLatex(item.latex.trim())
             )
                 .textSize(displayTextPx * ss)
-                .color(0xFF24292f.toInt())     // ✅ PRINT body color — NOT white!
+                .color(0xFF24292f.toInt())     // PRINT body color — NOT white!
                 .background(Color.TRANSPARENT)
                 .build()
 
@@ -8006,7 +8001,7 @@ class ChatViewModel(
                 "assistant" -> !message.imageUri.isNullOrEmpty()
                 else -> false
             }
-            hasText || hasImage  // ✅ Text OR image messages
+            hasText || hasImage  // Text OR image messages
         } ?: return@withContext ""
 
         val currentModel = _activeChatModel.value ?: "Unknown"
@@ -8024,7 +8019,7 @@ class ChatViewModel(
             messages.forEachIndexed { index, message ->
                 val rawText = getMessageText(message.content).trim()
 
-                // ✅ 1. Apply the fix to the raw Markdown first
+                // 1. Apply the fix to the raw Markdown first
                 // old val fixedText = ensureTableSpacing(rawText)
                 val fixedText = rawText
 
@@ -8035,7 +8030,7 @@ class ChatViewModel(
                         append(
                             """
                         <div style="margin-bottom: 2em;">
-                            <h3 style="color: #0366d6; margin-bottom: 0.5em;">👤 User</h3>
+                            <h3 style="color: #0366d6; margin-bottom: 0.5em;">User</h3>
                             <div style="background: #f6f8fa; padding: 0.05em 0.5em; border-radius: 6px; border-left: 4px solid #0366d6;">
                                 $contentHtml
                             </div>
@@ -8056,7 +8051,7 @@ class ChatViewModel(
                         append(
                             """
                         <div style="margin-bottom: 2em;">
-                            <h3 style="color: #28a745; margin-bottom: 0.5em;">🤖 Assistant</h3>
+                            <h3 style="color: #28a745; margin-bottom: 0.5em;">Assistant</h3>
                             $textDiv
                             ${message.imageUri?.let { embedGeneratedImage(it, resolver) } ?: ""}
                         </div>
@@ -8074,7 +8069,7 @@ class ChatViewModel(
         )
     }
 
-    // ✅ ViewModel: Update ONLY `buildFullPrintStyledHtml()` (add link wrapping – rest unchanged)
+    // ViewModel: Update ONLY `buildFullPrintStyledHtml()` (add link wrapping – rest unchanged)
     private fun buildFullPrintStyledHtml(innerHtml: String): String {
         val copyJs = """
 <script>
@@ -8084,7 +8079,7 @@ class ChatViewModel(
     wrappers.forEach(wrapper => {
         const btn = document.createElement('button');
         btn.className = 'copy-btn';
-        btn.textContent = '📋 Copy';
+        btn.textContent = 'Copy';
         btn.title = 'Copy code to clipboard';
         btn.addEventListener('click', e => {
             e.stopPropagation();
@@ -8113,12 +8108,12 @@ class ChatViewModel(
             
             const success = () => {
                 const orig = btn.textContent;
-                btn.textContent = '✅ Copied!'; btn.style.background = '#28a745';
+                btn.textContent = 'Copied!'; btn.style.background = '#28a745';
                 setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2000);
             };
             const fail = () => {
-                btn.textContent = '❌ Failed';
-                setTimeout(() => { btn.textContent = '📋 Copy'; }, 2000);
+                btn.textContent = 'Failed';
+                setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
             };
             
             copyFn(text);
@@ -8145,7 +8140,7 @@ class ChatViewModel(
         }
         .markdown-body { font-size: 16px; line-height: 1.5; }
         
-        /* ✅ TITLE: Underline only, no border (always) */
+        /* TITLE: Underline only, no border (always) */
         h1 { 
             color: #24292f !important; font-size: 2em !important; font-weight: 600 !important; 
             text-decoration: underline !important;
@@ -8153,13 +8148,13 @@ class ChatViewModel(
             padding-bottom: .3em !important; margin: 0 0 1em 0 !important; 
         }
         
-        /* ✅ LINKS: Blue. WRAP LONG URLs (break-all for citations/URLs on mobile/narrow screens) */
+        /* LINKS: Blue. WRAP LONG URLs (break-all for citations/URLs on mobile/narrow screens) */
         a { 
             color: #0366d6; 
             text-decoration: none; 
-            word-break: break-all !important;     /* ✅ Breaks long URLs at chars */
-            overflow-wrap: break-word !important; /* ✅ Fallback for older browsers */
-            hyphens: none !important;             /* ✅ Optional: hyphenate if possible */
+            word-break: break-all !important;     /* Breaks long URLs at chars */
+            overflow-wrap: break-word !important; /* Fallback for older browsers */
+            hyphens: none !important;             /* Optional: hyphenate if possible */
         }
         a:hover, a:focus { text-decoration: underline; }
         
@@ -8208,8 +8203,8 @@ class ChatViewModel(
         del { color: #bd2c00; }
         input[type="checkbox"] { margin: 0 .25em 0 0; vertical-align: middle; }
         
-        /* ✅ CHAT: Print look BAKED IN (always: no HR, spacers only after assistant, assistant plain text) */
-        hr { display: none !important; }  /* ✅ No lines ever */
+        /* CHAT: Print look BAKED IN (always: no HR, spacers only after assistant, assistant plain text) */
+        hr { display: none !important; }  /* No lines ever */
         
         /* Spacers: Tiny after user, 2em only after assistant */
         div[style*="margin-bottom: 2em"]:has(h3[style*="0366d6"]) {
@@ -8235,7 +8230,7 @@ class ChatViewModel(
         /* User: Unchanged (keeps bg/border) – no overrides */
         h3[style*="0366d6"] + div[style*="background: #f6f8fa"] { /* Keeps inline */ }
         
-        /* ✅ PRINT: Just page tweaks (look is already print-perfect). Links wrap too */
+        /* PRINT: Just page tweaks (look is already print-perfect). Links wrap too */
         @media print {
             body { 
                 margin: 0.5in 0.25in !important;  
@@ -8529,13 +8524,13 @@ class ChatViewModel(
             for (filepath in filepaths) {
                 // Security checks
                 if (filepath.contains("\\") || filepath.contains("..") || filepath.isBlank()) {
-                    results.add("❌ '$filepath': Invalid or dangerous path")
+                    results.add("'$filepath': Invalid or dangerous path")
                     continue
                 }
 
                 val pathParts = filepath.split("/").filter { it.isNotBlank() }
                 if (pathParts.isEmpty()) {
-                    results.add("❌ '$filepath': Invalid path")
+                    results.add("'$filepath': Invalid path")
                     continue
                 }
 
@@ -8549,7 +8544,7 @@ class ChatViewModel(
                     val nextDir = currentDir.findFile(dirName)
 
                     if (nextDir == null || !nextDir.isDirectory) {
-                        results.add("❌ '$filepath': Directory '$dirName' not found")
+                        results.add("'$filepath': Directory '$dirName' not found")
                         pathError = true
                         break
                     }
@@ -8561,14 +8556,14 @@ class ChatViewModel(
                 // Attempt deletion
                 val targetFile = currentDir.findFile(filename)
                 if (targetFile == null || !targetFile.isFile) {
-                    results.add("❌ '$filepath': File not found")
+                    results.add("'$filepath': File not found")
                 } else {
                     val deleted = targetFile.delete()
                     if (deleted) {
-                        results.add("✅ '$filepath': Successfully deleted")
+                        results.add("'$filepath': Successfully deleted")
                         successCount++
                     } else {
-                        results.add("❌ '$filepath': Delete operation failed")
+                        results.add("'$filepath': Delete operation failed")
                     }
                 }
             }
@@ -8778,7 +8773,7 @@ class ChatViewModel(
                     if (i != -1) {
                         thinkingIdx = i
                         list[i] = it.copy(
-                            content = JsonPrimitive("🔒 Connecting to home network via WireGuard...")
+                            content = JsonPrimitive("Connecting to home network via WireGuard...")
                         )
                     }
                 }

@@ -37,7 +37,7 @@ class ChooserActivity : AppCompatActivity() {
         val currentMessage = sharedPreferencesHelper.getSelectedSystemMessage()
         val currentIndex = allMessages.indexOfFirst { it.title == currentMessage.title && it.prompt == currentMessage.prompt }
 
-        // NEW: Get the active model's display name
+        // Get the active model's display name
         val vm = ViewModelProvider(this).get(ChatViewModel::class.java)
         val modelDisplayName = vm.getModelDisplayName(vm.activeChatModel.value ?: "Unknown Model")
 

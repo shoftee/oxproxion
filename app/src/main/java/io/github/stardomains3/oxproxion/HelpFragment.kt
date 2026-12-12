@@ -201,7 +201,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ---
 
-            ## 🚀 Getting Started
+            ## Getting Started
 
             To use the app, you need an **OpenRouter API key with credit**.
             *   Get and fund your key at: <br>[https://openrouter.ai/](https://openrouter.ai/)
@@ -210,18 +210,18 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ---
 
-            ## 🔗 Important Links
+            ## Important Links
 
             *   **GitHub Repo**: <br>[https://github.com/stardomains3/oxproxion](https://github.com/stardomains3/oxproxion)
             <!---->
             *   **F-Droid App Link**: <br>[oxproxion](https://f-droid.org/en/packages/io.github.stardomains3.oxproxion/)
             <!---->
-            *   **Support the Dev**(I could use it): <br>[https://www.buymeacoffee.com/oxproxion](https://www.buymeacoffee.com/oxproxion) ☕
+            *   **Support the Dev**(I could use it): <br>[https://www.buymeacoffee.com/oxproxion](https://www.buymeacoffee.com/oxproxion) 
             <!---->
            
             ---
 
-            ## ✨ Core Features
+            ## Core Features
 
             *   **Multi-Model Support**: Easily switch between different LLM models.
             *   **Chats**: Every conversation is kept automatically and can be continued later.
@@ -234,7 +234,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ---
 
-            ## 📱 Main Chat Interface
+            ## Main Chat Interface
 
             ### Interacting with Messages
             *   **Copy AI Response**: Tap the **copy icon** to copy the AI's message. Long Press to copy Markdown RAW.
@@ -316,7 +316,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             
             ---
 
-            ## 📂 App Screens
+            ## App Screens
 
             ### Model Selection
             *   **Access**: Tap the **model name** at the top of the chat screen.
@@ -395,7 +395,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
              
             ---
 
-            ## ℹ️ Other Info
+            ## Other Info
 
             *   An internet connection is required.
             *   If you want the app to work well while backgrounded, turn off battery optimization and allow background data usage in the system's settings for the app; Android Settings->Apps->oxproxion->App battery usage->Allow Background usage->Unrestricted and Android Settings->Apps->oxproxion->Mobile data usage->enable background data
@@ -591,7 +591,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
                 val clickableSpan = object : ClickableSpan() {
                     override fun onClick(widget: View) {
                         parentFragmentManager.beginTransaction()
-                            .hide(this@HelpFragment)  // ← Matches your pattern: hide current (HelpFragment)
+                            .hide(this@HelpFragment)  // Matches your pattern: hide current (HelpFragment)
                             .add(R.id.fragment_container, LicenseListFragment())
                             .addToBackStack(null)
                             .commit()

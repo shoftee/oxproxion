@@ -15,7 +15,7 @@ class AddEditPromptFragment : Fragment() {
     private var originalTitle: String? = null
 
     companion object {
-        const val ARG_TITLE = "ARG_TITLE"  // ✅ Standardized to UPPERCASE (matches PromptLibraryFragment putString)
+        const val ARG_TITLE = "ARG_TITLE"  // Standardized to UPPERCASE (matches PromptLibraryFragment putString)
         const val ARG_PROMPT = "ARG_PROMPT"
     }
 
@@ -43,7 +43,7 @@ class AddEditPromptFragment : Fragment() {
         val originalPrompt = arguments?.getString(ARG_PROMPT)
 
         if (originalTitle != null && originalPrompt != null) {
-            // ✅ FIXED: Populate fields for EDIT mode (matches SystemMessage exactly)
+            // Populate fields for EDIT mode (matches SystemMessage exactly)
             toolbar.title = "Edit Prompt"
             titleEditText.setText(originalTitle)
             promptEditText.setText(originalPrompt)

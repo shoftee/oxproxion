@@ -48,7 +48,7 @@ import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 class ChatAdapter(
-    private val scope: CoroutineScope, // <--- 1. REQUIRED: Pass viewLifecycleOwner.lifecycleScope here
+    private val scope: CoroutineScope, // REQUIRED: Pass viewLifecycleOwner.lifecycleScope here
     private val markwon: Markwon,
     private val onSpeakText: (String, Int) -> Unit,
     private val onSynthesizeToWavFile: (String, Int) -> Unit,
@@ -309,7 +309,7 @@ class ChatAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            VIEW_TYPE_HIDDEN -> { // <--- ADD THIS BLOCK
+            VIEW_TYPE_HIDDEN -> {
                 val emptyView = View(parent.context).apply {
                     layoutParams = RecyclerView.LayoutParams(0, 0)
                     visibility = View.GONE
@@ -655,7 +655,7 @@ class ChatAdapter(
             messageContainer.visibility = textVisibility
             buttonScrollView.visibility = textVisibility
 
-            // --- NEW COLLAPSE LOGIC (INSTANT, NO POST DELAY) ---
+            // COLLAPSE LOGIC (INSTANT, NO POST DELAY)
             // We use the raw text length to decide if it's collapsible.
             // This is O(1) speed (instant), vs waiting for layout.
             if (text.length > CHAR_THRESHOLD) {

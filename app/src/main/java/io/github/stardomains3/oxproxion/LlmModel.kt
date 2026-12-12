@@ -10,12 +10,12 @@ data class LlmModel(
     val isImageGenerationCapable: Boolean = false,
     val isPureImageModel: Boolean = false,  // Output is ONLY images (no text) — must use /api/v1/images
     val isReasoningCapable: Boolean = false,
-    val isTranscription: Boolean = false,  // NEW - for audio transcription models
+    val isTranscription: Boolean = false,  // For audio transcription models
     val created: Long = 0L,
     val isFree: Boolean = apiIdentifier.endsWith(":free")||apiIdentifier.endsWith("/free"),
     val isLANModel: Boolean = false,
     val isLoaded: Boolean = false,  // Used by llama.cpp to indicate if model is loaded
-    val reasoningEfforts: List<String> = emptyList(),      // NEW
-    val reasoningDefaultEffort: String? = null,             // NEW
-    val reasoningMandatory: Boolean = false                 // NEW (optional, for UI)
+    val reasoningEfforts: List<String> = emptyList(),
+    val reasoningDefaultEffort: String? = null,
+    val reasoningMandatory: Boolean = false
 )

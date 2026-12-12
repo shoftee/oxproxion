@@ -178,7 +178,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             prettyFontName(prefs.getSelectedFont())
     }
 
-    // 🔥 Tell ChatFragment to show something, then unwind to it.
+    // Tell ChatFragment to show something, then unwind to it.
     // Result is delivered synchronously to ChatFragment's listener, so
     // dialog/controls appear as the pops land the user back on the chat.
     private fun requestChatUi(action: String) {

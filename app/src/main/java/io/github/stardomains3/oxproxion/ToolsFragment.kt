@@ -70,7 +70,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         view.setupSettingsRows()
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
-        // 👇 NEW: Ensure the oxproxion folder exists when fragment opens
+        // Ensure the oxproxion folder exists when fragment opens
         ensureOxproxionFolderExists()
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
@@ -78,7 +78,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         setupToolsList(view)
     }
 
-    // 👇 NEW: Helper to create the oxproxion folder if it doesn't exist
+    // Helper to create the oxproxion folder if it doesn't exist
     private fun ensureOxproxionFolderExists() {
         val folderPath = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -160,7 +160,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
                 permissionGranted = hasNotificationPolicy
                 permissionIntent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
             }
-            // 👇 Handle SAF Tools
+            // Handle SAF Tools
             else if (item.name.contains("file") || item.name.contains("saf") || item.name == "list_files") {
                 needsPermission = true
                 permissionGranted = hasSafPermission
@@ -171,7 +171,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
             checkBox.isEnabled = permissionGranted
 
             if (needsPermission && !permissionGranted) {
-                // 👇 UPDATED: Show oxproxion-specific message for SAF tools
+                // Show oxproxion-specific message for SAF tools
                 if (isSafTool) {
                     permissionWarning.text = "Tap to select Download/oxproxion folder"
                 } else {
@@ -181,7 +181,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
 
                 row.setOnClickListener {
                     if (isSafTool) {
-                        // 👇 UPDATED: Ensure folder exists before launching picker
+                        // Ensure folder exists before launching picker
                         ensureOxproxionFolderExists()
                         folderPickerLauncher.launch(null)
                     } else if (item.name == "get_location") {
@@ -215,7 +215,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         container.jumpDrawablesToCurrentState()
     }
 
-    // 👇 UPDATED: Oxproxion-specific folder permission check
+    // Oxproxion-specific folder permission check
     private fun hasFolderPermission(): Boolean {
         val uriString = sharedPreferencesHelper.getSafFolderUri() ?: return false
         val treeUri = uriString.toUri()

@@ -315,7 +315,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
     private fun buildNotification(title: String, contentText: String, channelId: String): Notification {
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("from_notification", true)  // <-- Add this
+            putExtra("from_notification", true)
         }
 
         val pendingIntent = PendingIntent.getActivity(
@@ -343,7 +343,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // NEW COPY BUTTON CODE - PendingIntent for copy action
+        // COPY BUTTON CODE - PendingIntent for copy action
         val copyIntent = Intent(this, ForegroundService::class.java).apply {
             action = COPY_ACTION
         }

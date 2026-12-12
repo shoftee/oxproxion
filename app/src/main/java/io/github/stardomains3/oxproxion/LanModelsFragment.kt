@@ -28,7 +28,7 @@ class LanModelsFragment : Fragment() {
     private var allModels: List<LlmModel> = emptyList()
     private lateinit var emptyText: TextView
 
-    // NEW: Permission Launcher for Android 17+ Local Network
+    // Permission Launcher for Android 17+ Local Network
     private val localNetworkPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
@@ -90,7 +90,7 @@ class LanModelsFragment : Fragment() {
         toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.action_refresh_models -> {
-                    // NEW: Check permission before manual refresh
+                    // Check permission before manual refresh
                     checkLocalNetworkAndFetch()
                     true
                 }
@@ -194,7 +194,7 @@ class LanModelsFragment : Fragment() {
         checkLocalNetworkAndFetch()
     }
 
-    // NEW: Optimized helper function to check permission before fetching
+    // Optimized helper function to check permission before fetching
     private fun checkLocalNetworkAndFetch() {
         // Android 17 (API 37) requires explicit local network permission
         if (Build.VERSION.SDK_INT >= 37) {

@@ -34,8 +34,8 @@ class SystemMessageLibraryFragment : Fragment() {
     private lateinit var systemMessageAdapter: SystemMessageAdapter
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
     private val systemMessages = mutableListOf<SystemMessage>()
-    private lateinit var searchView: SearchView  // NEW: Reference to SearchView
-    private val allSystemMessages = mutableListOf<SystemMessage>()  // NEW: Store full list for filtering
+    private lateinit var searchView: SearchView  // Reference to SearchView
+    private val allSystemMessages = mutableListOf<SystemMessage>()  // Store full list for filtering
 
     private val exportSystemMessagesLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -131,7 +131,7 @@ class SystemMessageLibraryFragment : Fragment() {
                 }
 
                 override fun onQueryTextChange(newText: String?): Boolean {
-                    filterSystemMessages(newText ?: "")  // NEW: Filter on every keystroke (no debounce)
+                    filterSystemMessages(newText ?: "")  // Filter on every keystroke (no debounce)
                     return true
                 }
             })
@@ -307,14 +307,14 @@ class SystemMessageLibraryFragment : Fragment() {
     }
     private fun loadSystemMessages() {
         systemMessages.clear()
-        allSystemMessages.clear()  // NEW: Clear the full list too
+        allSystemMessages.clear()  // Clear the full list too
         val defaultMessage = sharedPreferencesHelper.getDefaultSystemMessage()
         val customMessages = sharedPreferencesHelper.getCustomSystemMessages()
 
         systemMessages.add(defaultMessage)
         systemMessages.addAll(customMessages)
 
-        allSystemMessages.add(defaultMessage)  // NEW: Populate the full list
+        allSystemMessages.add(defaultMessage)  // Populate the full list
         allSystemMessages.addAll(customMessages)
 
         // Apply search filter only if searchView is initialized

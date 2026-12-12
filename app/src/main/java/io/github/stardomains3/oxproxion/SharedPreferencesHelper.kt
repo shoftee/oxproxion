@@ -92,9 +92,9 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_INFERENCE_PRESENCE_PENALTY_ENABLED =
             "inference_presence_penalty_enabled"
         private const val KEY_INFERENCE_PRESENCE_PENALTY_VALUE = "inference_presence_penalty_value"
-        const val LAN_PROVIDER_MLX_LM = "mlx_lm"  // NEW
+        const val LAN_PROVIDER_MLX_LM = "mlx_lm"
 
-        const val LAN_PROVIDER_HERMES_AGENT = "hermes_agent"  // NEW - Hermes Agent provider
+        const val LAN_PROVIDER_HERMES_AGENT = "hermes_agent"  // Hermes Agent provider
         private const val KEY_AUTO_BACK = "auto_back_enabled"
         private const val KEY_WEB_FETCH_ENGINE = "web_fetch_engine"
         const val KEY_AMOLED_MODE_ENABLED = "amoled_mode_enabled"
