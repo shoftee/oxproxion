@@ -595,6 +595,8 @@ class ChatViewModel(
     // var runningCost: Double = 0.0 // Updated on successful responses
 
     companion object {
+        /** Most rounds of tool calls one user message may trigger before the model is told to stop. */
+        private const val MAX_TOOL_ROUNDS = 25
         //  private const val TIMEOUT_MS = 300_000L
         val THINKING_MESSAGE = FlexibleMessage(
             role = "assistant",
@@ -954,13 +956,14 @@ class ChatViewModel(
     }
 
     private var toolCallsHandledForTurn = false
-    private var toolRecursionDepth = 0
+    /** Tool rounds answered since the user's last message; see [MAX_TOOL_ROUNDS]. */
+    private var toolRoundsThisTurn = 0
     fun sendUserMessage(
         userContent: JsonElement,
         systemMessage: String? = null
     ) {
         toolCallsHandledForTurn = false
-        toolRecursionDepth = 0
+        toolRoundsThisTurn = 0
         var userMessage = FlexibleMessage(role = "user", content = userContent)
 
         pendingUserImageUri?.let { uriStr ->
@@ -1343,7 +1346,7 @@ class ChatViewModel(
 
         // Reset tool-call state for this fresh turn (mirrors sendUserMessage)
         toolCallsHandledForTurn = false
-        toolRecursionDepth = 0
+        toolRoundsThisTurn = 0
 
 
         val currentMessages = _chatMessages.value ?: emptyList()
@@ -2378,10 +2381,37 @@ class ChatViewModel(
             return  // Guard: Skip if already handled in this turn
         }
         toolCallsHandledForTurn = true
-        toolRecursionDepth++
+        toolRoundsThisTurn++
 
-        if (toolRecursionDepth > 8) {  // Prevent infinite recursion
-
+        // A model that never stops calling tools would otherwise run until a timeout.
+        // Every tool_call_id still gets an answer so the history stays valid for the API.
+        if (toolRoundsThisTurn > MAX_TOOL_ROUNDS) {
+            val refusals = toolCalls.map { tc ->
+                FlexibleMessage(
+                    role = "tool",
+                    content = JsonPrimitive(
+                        "Not run: the limit of $MAX_TOOL_ROUNDS tool rounds for one message was reached. " +
+                                "Answer with what you have and do not call more tools."
+                    ),
+                    toolCallId = tc.id
+                )
+            }
+            // One round of grace lets the model write its answer; after that, stop.
+            val stop = toolRoundsThisTurn > MAX_TOOL_ROUNDS + 1
+            withContext(Dispatchers.Main) {
+                updateMessages {
+                    it.addAll(refusals)
+                    if (stop) {
+                        it.add(
+                            FlexibleMessage(
+                                role = "assistant",
+                                content = JsonPrimitive("Stopped: the model kept calling tools after $MAX_TOOL_ROUNDS rounds.")
+                            )
+                        )
+                    }
+                }
+            }
+            if (!stop) continueConversation(withSystemMessage(_chatMessages.value))
             return
         }
 
@@ -2390,8 +2420,6 @@ class ChatViewModel(
             .map { it.value.first() }
         // --- NEW: approval gate ---
         if (!awaitToolApproval(uniqueToolCalls)) {
-            toolRecursionDepth--   // mirror the decrement at the bottom of this function
-
             // Answer EVERY tool_call_id — including the duplicates we deduped —
             // so the follow-up request stays valid for the API.
             val denialResults = toolCalls.map { tc ->
@@ -2405,20 +2433,8 @@ class ChatViewModel(
                 updateMessages { it.addAll(denialResults) }
             }
 
-            // Same system-message prepend you already do at the bottom
-            val messagesForApi = _chatMessages.value?.toMutableList() ?: mutableListOf()
-            val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt.trim()
-            if (systemMessage.isNotBlank() &&
-                (messagesForApi.isEmpty() || messagesForApi[0].role != "system")
-            ) {
-                messagesForApi.add(
-                    0,
-                    FlexibleMessage(role = "system", content = JsonPrimitive(systemMessage))
-                )
-            }
-
             // Model gets told "no" and can respond (e.g., ask the user what to do instead)
-            continueConversation(messagesForApi)
+            continueConversation(withSystemMessage(_chatMessages.value))
             return
         }
 // --- END NEW ---
@@ -3248,28 +3264,21 @@ class ChatViewModel(
         withContext(Dispatchers.Main) {
             updateMessages { it.addAll(toolResults) }
         }
-        // Decrement so the depth reflects ACTIVE tool chains, not lifetime history.
-        // Without this, depth only ever grows and continueConversation eventually
-        // refuses to run (> 14), stranding the "working..." bubble.
-        toolRecursionDepth--
         // All tool calls now continue the conversation to report their status.
-        val messagesForApi = _chatMessages.value?.toMutableList() ?: mutableListOf()
-        val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt.trim()
-        if (systemMessage.isNotBlank() && (messagesForApi.isEmpty() || messagesForApi[0].role != "system")) {
-            messagesForApi.add(
-                0,
-                FlexibleMessage(role = "system", content = JsonPrimitive(systemMessage))
-            )
-        }
+        continueConversation(withSystemMessage(_chatMessages.value))
+    }
 
-        //  messagesForApi.addAll(toolResults)
-        continueConversation(messagesForApi)
+    /** The chat history with the selected system message in front, as the API expects it. */
+    private fun withSystemMessage(history: List<FlexibleMessage>?): List<FlexibleMessage> {
+        val messages = history?.toMutableList() ?: mutableListOf()
+        val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt.trim()
+        if (systemMessage.isNotBlank() && messages.firstOrNull()?.role != "system") {
+            messages.add(0, FlexibleMessage(role = "system", content = JsonPrimitive(systemMessage)))
+        }
+        return messages
     }
 
     private suspend fun continueConversation(messages: List<FlexibleMessage>) {
-        if (toolRecursionDepth > 12) {
-            return
-        }
         toolCallsHandledForTurn = false
 
         val toolThinkingMessage = FlexibleMessage(
@@ -3297,40 +3306,6 @@ class ChatViewModel(
                 handleError(e, toolThinkingMessage)
             }
         }
-    }
-
-    private suspend fun continueConversationOLD(messages: List<FlexibleMessage>) { //Gemini fix
-        if (toolRecursionDepth > 8) {
-            return
-        }
-        toolCallsHandledForTurn = false
-
-        // 1. Create a new "working..." message so the user sees the AI is processing the tool data
-        val toolThinkingMessage = FlexibleMessage(
-            role = "assistant",
-            content = JsonPrimitive("working...")
-        )
-
-        // 2. Safely add the new bubble to the UI on the Main thread
-        withContext(Dispatchers.Main) {
-            updateMessages { it.add(toolThinkingMessage) }
-            _scrollToBottomEvent.value = Event(Unit)
-        }
-
-        // 3. Make the next network call within the SAME coroutine.
-        // We pass our new toolThinkingMessage so it gets replaced by the AI's final answer!
-        try {
-            val modelForRequest =
-                _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-            handleNonStreamedResponse(modelForRequest, messages, toolThinkingMessage)
-        } catch (e: Throwable) {
-            withContext(Dispatchers.Main) {
-                handleError(e, toolThinkingMessage)
-            }
-        }
-
-        // Notice we removed the 'networkJob = viewModelScope.launch' wrapper and the 'finally' block!
-        // The original sendUserMessage coroutine's finally block will handle cleanup once the whole chain finishes.
     }
 
     private fun formatCitations(annotations: List<Annotation>?): String {
@@ -5476,7 +5451,8 @@ class ChatViewModel(
                                 list.add(assistantMessage)
                             }
                         }
-                        handleToolCalls(toolCalls, thinkingMessage)
+                        // Tools do network and file work; keep them off the main thread.
+                        withContext(Dispatchers.IO) { handleToolCalls(toolCalls, thinkingMessage) }
                     } else {
                         val downloadedUris = choice?.message?.images?.let { images ->
                             val imageUrls = images.map { it.image_url.url }
@@ -5822,7 +5798,8 @@ class ChatViewModel(
                                 list.add(assistantMessage)  // Continuation: Add new bubble (fixes invisible)
                             }
                         }
-                        handleToolCalls(toolCalls, thinkingMessage)
+                        // Tools do network and file work; keep them off the main thread.
+                        withContext(Dispatchers.IO) { handleToolCalls(toolCalls, thinkingMessage) }
                     } else {
                         // Download images if present
                         val downloadedUris = choice?.message?.images?.let { images ->
