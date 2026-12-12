@@ -4385,6 +4385,9 @@ class ChatViewModel(
     fun shouldAutoOffWebSearch() = shouldAutoOffWebSearch
 
     fun getCurrentLanProvider(): String = sharedPreferencesHelper.getLanProvider()
+    /** True once the list stopped following the reply being streamed. */
+    val userScrolledDuringStream: Boolean get() = _userScrolledDuringStream.value == true
+
     fun setUserScrolledDuringStream(value: Boolean) {
         _userScrolledDuringStream.value = value
     }

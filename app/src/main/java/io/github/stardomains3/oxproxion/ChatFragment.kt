@@ -151,13 +151,30 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         if (!scrollToEndOnOpen || chatAdapter.itemCount == 0) return
         scrollToEndOnOpen = false
         positionChatAtEnd()
-        // Messages can still grow as their Markdown finishes rendering; settle once more
-        // unless the user has started scrolling in the meantime.
-        chatRecyclerView.postDelayed({
-            if (view != null && chatRecyclerView.scrollState == RecyclerView.SCROLL_STATE_IDLE &&
-                chatRecyclerView.canScrollVertically(1)
-            ) positionChatAtEnd()
-        }, 300)
+    }
+
+    /**
+     * The reply has had its final render requested. Its action row is revealed after that
+     * request and, if the list was following the reply, one short animated scroll brings the
+     * row into view after the layout that includes it. Done in this order so the list moves
+     * once, by a known amount.
+     */
+    private fun finishReply(following: Boolean) {
+        chatRecyclerView.post {
+            if (view == null) return@post
+            val replyView = chatAdapter.revealActions(chatRecyclerView)
+            chatRecyclerView.post inner@{
+                if (view == null) return@inner
+                if (following && replyView != null && replyView.parent === chatRecyclerView) {
+                    val end = chatRecyclerView.height - chatRecyclerView.paddingBottom
+                    val overflow = layoutManager.getDecoratedBottom(replyView) - end
+                    if (overflow > 0) chatRecyclerView.smoothScrollBy(0, overflow)
+                }
+                if (chatRecyclerView.itemAnimator == null) {
+                    chatRecyclerView.itemAnimator = DefaultItemAnimator()
+                }
+            }
+        }
     }
 
     /**
@@ -998,11 +1015,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             // and each rebind during the follow-scroll starts a move animation from the item's
             // current offset, so the offsets pile up and the reply is drawn hundreds of pixels
             // below the message it answers until the stream ends.
-            if (isAwaiting) {
-                chatRecyclerView.itemAnimator = null
-            } else if (chatRecyclerView.itemAnimator == null) {
-                chatRecyclerView.itemAnimator = DefaultItemAnimator()
-            }
+            // They come back once the finished reply has been drawn (see finishReply).
+            if (isAwaiting) chatRecyclerView.itemAnimator = null
             // This observer also fires once when the screen opens. "A reply has arrived"
             // effects (flash, speaking it aloud) are only for a reply that just finished.
             val replyJustFinished = wasAwaitingResponse && !isAwaiting
@@ -1039,7 +1053,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             if (replyJustFinished) {
                 // Re-binds the last message for its final render. Doing this when the screen
                 // merely opens cross-fades a message that was already fully drawn.
-                chatAdapter.finalizeStreaming()
+                // Unless the user scrolled away, or the reply outgrew the screen and is held
+                // at its start, the list ends up showing the end of the reply.
+                val following = !viewModel.userScrolledDuringStream
+                chatAdapter.finalizeStreaming { finishReply(following) }
             }
             sendChatButton.isEnabled = true
             val materialButton = sendChatButton
