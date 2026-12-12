@@ -73,6 +73,9 @@ interface ChatDao {
     @Query("DELETE FROM chat_sessions WHERE id = :sessionId")
     suspend fun deleteSession(sessionId: Long)
 
+    @Query("DELETE FROM chat_sessions WHERE id IN (:sessionIds)")
+    suspend fun deleteSessions(sessionIds: List<Long>)
+
     @Transaction
     suspend fun insertSessionAndMessages(session: ChatSession, messages: List<ChatMessage>) {
         val sessionId = insertSession(session)

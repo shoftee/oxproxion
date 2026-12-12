@@ -34,6 +34,10 @@ class ChatRepository(private val chatDao: ChatDao) {
         chatDao.deleteSession(sessionId)
     }
 
+    // In batches: a statement takes only so many values, and how many depends on the device.
+    suspend fun deleteSessions(sessionIds: Collection<Long>) =
+        sessionIds.chunked(500).forEach { chatDao.deleteSessions(it) }
+
     suspend fun getAllSessionsWithMessages(): List<SessionWithMessages> {
         return chatDao.getAllSessionsWithMessages()
     }

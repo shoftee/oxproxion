@@ -36,8 +36,14 @@ class SavedChatsFragment : Fragment() {
     private lateinit var searchView: SearchView
     private lateinit var toolbar: MaterialToolbar
     private lateinit var emptyText: TextView
+    private lateinit var selectionToolbar: MaterialToolbar
     private var allSessions: List<ChatSession> = emptyList()
-    /** The list shows either the active chats or the archive, never both. */
+
+    /** The chats the list shows now: one section, narrowed by the search. */
+    private var visibleSessions: List<ChatSession> = emptyList()
+
+    /** The chats marked for deletion; null while chats are not being selected. */
+    private var selection: Set<Long>? = null
     /** Which chats the list shows; the main list is [Section.CHATS]. */
     private enum class Section(val title: String, val emptyText: String) {
         CHATS("Chats", "No chats yet.\nTap + to start one."),
@@ -106,6 +112,11 @@ class SavedChatsFragment : Fragment() {
         override fun handleOnBackPressed() = showSection(Section.CHATS)
     }
 
+    /** Back stops selecting before it does anything else. */
+    private val stopSelectingOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = select(null)
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
@@ -113,6 +124,8 @@ class SavedChatsFragment : Fragment() {
         val recyclerView = view.findViewById<RecyclerView>(R.id.savedChatsRecyclerView)
         toolbar = view.findViewById(R.id.toolbar)
         emptyText = view.findViewById(R.id.emptyText)
+        selectionToolbar = view.findViewById(R.id.selectionToolbar)
+        selection = savedInstanceState?.getLongArray(STATE_SELECTION)?.toSet()
         section = savedInstanceState?.getString(STATE_SECTION)
             ?.let { runCatching { Section.valueOf(it) }.getOrNull() } ?: Section.CHATS
 
@@ -121,6 +134,7 @@ class SavedChatsFragment : Fragment() {
             when (menuItem.itemId) {
                 R.id.action_archived -> showSection(Section.ARCHIVED)
                 R.id.action_assistant_chats -> showSection(Section.ASSISTANT)
+                R.id.action_select -> select(emptySet())
                 R.id.action_import -> importChats()
                 R.id.action_export -> exportChats()
                 R.id.action_settings -> parentFragmentManager.beginTransaction()
@@ -128,6 +142,16 @@ class SavedChatsFragment : Fragment() {
                     .add(R.id.fragment_container, SettingsFragment())
                     .addToBackStack(null)
                     .commit()
+                else -> return@setOnMenuItemClickListener false
+            }
+            true
+        }
+
+        selectionToolbar.setNavigationOnClickListener { select(null) }
+        selectionToolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_select_all -> select(visibleSessions.map { it.id }.toSet())
+                R.id.action_delete_selected -> confirmDeleteSelected()
                 else -> return@setOnMenuItemClickListener false
             }
             true
@@ -150,7 +174,8 @@ class SavedChatsFragment : Fragment() {
         })
 
         savedChatsAdapter = SavedChatsAdapter(
-            onClick = { session -> openSession(session) },
+            onClick = { session -> if (selection == null) openSession(session) else toggleSelected(session) },
+            onLongClick = { session -> toggleSelected(session) },
             onOptions = { session, anchor -> showOptionsMenu(session, anchor) }
         )
         recyclerView.adapter = savedChatsAdapter
@@ -166,18 +191,22 @@ class SavedChatsFragment : Fragment() {
         }
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, leaveArchiveOnBack)
+        // Added later, so it is asked first.
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, stopSelectingOnBack)
         applyMode()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_SECTION, section.name)
+        selection?.let { outState.putLongArray(STATE_SELECTION, it.toLongArray()) }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         // While another screen covers the list, Back belongs to that screen.
         leaveArchiveOnBack.isEnabled = !hidden && section != Section.CHATS
+        stopSelectingOnBack.isEnabled = !hidden && selection != null
         // Relative times ("5 min. ago") go stale while a chat is open.
         if (!hidden) savedChatsAdapter.notifyItemRangeChanged(0, savedChatsAdapter.itemCount)
     }
@@ -196,14 +225,53 @@ class SavedChatsFragment : Fragment() {
 
     private fun applyMode() {
         val main = section == Section.CHATS
+        val selected = selection
         toolbar.title = section.title
         if (main) toolbar.navigationIcon = null
         else toolbar.setNavigationIcon(R.drawable.is_backarrow)
         toolbar.menu.findItem(R.id.action_archived).isVisible = main
         toolbar.menu.findItem(R.id.action_assistant_chats).isVisible = main
+        // Hidden, not replaced: the search in it stays as it is, and so does the list it narrows.
+        toolbar.visibility = if (selected == null) View.VISIBLE else View.GONE
+        selectionToolbar.visibility = if (selected == null) View.GONE else View.VISIBLE
+        if (selected != null) {
+            selectionToolbar.title = if (selected.isEmpty()) "Select chats" else "${selected.size} selected"
+            selectionToolbar.menu.findItem(R.id.action_delete_selected).isEnabled = selected.isNotEmpty()
+        }
         leaveArchiveOnBack.isEnabled = !main && !isHidden
+        stopSelectingOnBack.isEnabled = selected != null && !isHidden
         view?.findViewById<View>(R.id.newChatFab)?.visibility =
-            if (main) View.VISIBLE else View.GONE
+            if (main && selected == null) View.VISIBLE else View.GONE
+        savedChatsAdapter.selection = selected
+    }
+
+    /** Marks [chats] for deletion; null stops selecting. */
+    private fun select(chats: Set<Long>?) {
+        selection = chats
+        applyMode()
+    }
+
+    /** Marks or unmarks one chat, starting to select if need be. */
+    private fun toggleSelected(session: ChatSession) {
+        val selected = selection.orEmpty()
+        select(if (session.id in selected) selected - session.id else selected + session.id)
+    }
+
+    private fun confirmDeleteSelected() {
+        val chats = selection.orEmpty()
+        if (chats.isEmpty()) return
+        val what = if (chats.size == 1) "1 chat" else "${chats.size} chats"
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Delete $what?")
+            .setMessage(if (chats.size == 1) "It will be deleted permanently." else "They will be deleted permanently.")
+            .setPositiveButton("Delete") { _, _ ->
+                // If the open chat is one of them, stop auto-save from writing it back.
+                chats.forEach(viewModel::onSessionDeleted)
+                savedChatsViewModel.deleteSessions(chats)
+                select(null)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun refreshList() {
@@ -216,6 +284,13 @@ class SavedChatsFragment : Fragment() {
                 allSessions.filter { it.id in ids }
             }
             val visible = matches.filter { section.shows(it) }
+            visibleSessions = visible
+            // A chat that left the list, deleted or filtered out, is no longer selected: what is
+            // deleted is what can be seen marked.
+            selection?.let { selected ->
+                val stillShown = selected intersect visible.map { it.id }.toSet()
+                if (stillShown != selected) select(stillShown)
+            }
             savedChatsAdapter.submitList(visible)
             emptyText.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
             emptyText.text = when {
@@ -294,5 +369,6 @@ class SavedChatsFragment : Fragment() {
 
     private companion object {
         const val STATE_SECTION = "section"
+        const val STATE_SELECTION = "selection"
     }
 }
