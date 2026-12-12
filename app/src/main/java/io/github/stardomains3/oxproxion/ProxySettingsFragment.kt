@@ -2,7 +2,6 @@ package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
 import android.view.View
-import androidx.activity.OnBackPressedCallback
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -61,13 +60,7 @@ class ProxySettingsFragment : Fragment(R.layout.fragment_settings_proxy) {
             }
             true
         }
-        toolbar.setNavigationOnClickListener { leave() }
-        requireActivity().onBackPressedDispatcher.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() = leave()
-            },
-        )
+        guardUnsavedChanges(toolbar, "Your proxy changes have not been saved.") { draft() != saved }
     }
 
     private fun draft() = saved.copy(
@@ -102,19 +95,6 @@ class ProxySettingsFragment : Fragment(R.layout.fragment_settings_proxy) {
         prefs.saveProxyConfig(config)
         viewModel.refreshPublicHttpClient()
         parentFragmentManager.popBackStack()
-    }
-
-    private fun leave() {
-        if (draft() == saved) {
-            parentFragmentManager.popBackStack()
-            return
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Discard changes?")
-            .setMessage("Your proxy changes have not been saved.")
-            .setPositiveButton("Discard") { _, _ -> parentFragmentManager.popBackStack() }
-            .setNegativeButton("Keep Editing", null)
-            .show()
     }
 
     companion object {
