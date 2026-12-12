@@ -47,6 +47,8 @@ import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PR
 import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_OMLX
 import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_SPLASH
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttpConfig
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.network.sockets.ConnectTimeoutException
@@ -303,18 +305,23 @@ class ChatViewModel(
         return model?.isTranscription ?: false
     }
 
+    /** What all three clients share: lenient JSON bodies and the app's User-Agent. */
+    private fun HttpClientConfig<OkHttpConfig>.installJsonAndUserAgent() {
+        install(ContentNegotiation) {
+            json(Json {
+                ignoreUnknownKeys = true
+                coerceInputValues = true
+            })
+        }
+        install(DefaultRequest) {
+            header("User-Agent", "oxproxion/${BuildConfig.VERSION_NAME}")
+        }
+    }
+
     private fun createHttpClient(): HttpClient {
         val timeoutMs = sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L
         return HttpClient(OkHttp) {
-            install(ContentNegotiation) {
-                json(Json {
-                    ignoreUnknownKeys = true
-                    coerceInputValues = true
-                })
-            }
-            install(DefaultRequest) {
-                header("User-Agent", "oxproxion/${BuildConfig.VERSION_NAME}")
-            }
+            installJsonAndUserAgent()
             engine {
                 clientCacheSize = 0
                 config {
@@ -348,15 +355,7 @@ class ChatViewModel(
         val timeoutMs = sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L
         val allowInsecureTls = sharedPreferencesHelper.getAllowInsecureLanTls()
         return HttpClient(OkHttp) {
-            install(ContentNegotiation) {
-                json(Json {
-                    ignoreUnknownKeys = true
-                    coerceInputValues = true
-                })
-            }
-            install(DefaultRequest) {
-                header("User-Agent", "oxproxion/${BuildConfig.VERSION_NAME}")
-            }
+            installJsonAndUserAgent()
             engine {
                 config {
                     // Disable connection pooling specifically for STT to avoid stale socket errors
@@ -383,16 +382,8 @@ class ChatViewModel(
         lanConnectionPool = okhttp3.ConnectionPool(3, 90, TimeUnit.SECONDS)
 
         return HttpClient(OkHttp) {
-            install(ContentNegotiation) {
-                json(Json {
-                    ignoreUnknownKeys = true
-                    coerceInputValues = true
-                })
-            }
+            installJsonAndUserAgent()
             install(HttpTimeout)
-            install(DefaultRequest) {
-                header("User-Agent", "oxproxion/${BuildConfig.VERSION_NAME}")
-            }
 
             engine {
                 clientCacheSize = 0
@@ -698,6 +689,7 @@ class ChatViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        sharedPreferencesHelper.setTimeoutChangedListener(null)
         _chatMessages.removeObserver(draftObserver)
         httpClient.close()
         lanHttpClient.close()
@@ -1041,7 +1033,8 @@ class ChatViewModel(
                 if (_userScrolledDuringStream.value != true) {
                     _scrollToBottomEvent.postValue(Event(Unit))
                 }
-                networkJob = null
+                // Only if a newer request has not taken the slot in the meantime.
+                if (networkJob === coroutineContext[Job]) networkJob = null
             }
         }
     }
@@ -1219,7 +1212,8 @@ class ChatViewModel(
             } finally {
                 _isAwaitingResponse.postValue(false)
                 _scrollToBottomEvent.postValue(Event(Unit))
-                networkJob = null
+                // Only if a newer request has not taken the slot in the meantime.
+                if (networkJob === coroutineContext[Job]) networkJob = null
             }
         }
     }
@@ -1293,7 +1287,8 @@ class ChatViewModel(
             } finally {
                 _isAwaitingResponse.postValue(false)
                 _scrollToBottomEvent.postValue(Event(Unit))
-                networkJob = null
+                // Only if a newer request has not taken the slot in the meantime.
+                if (networkJob === coroutineContext[Job]) networkJob = null
             }
         }
     }
@@ -1436,7 +1431,8 @@ class ChatViewModel(
                 if (_userScrolledDuringStream.value != true) {
                     _scrollToBottomEvent.postValue(Event(Unit))
                 }
-                networkJob = null
+                // Only if a newer request has not taken the slot in the meantime.
+                if (networkJob === coroutineContext[Job]) networkJob = null
             }
         }
     }
@@ -5678,6 +5674,7 @@ class ChatViewModel(
     fun refreshHttpClient() {
         httpClient.close()
         lanHttpClient.close()
+        lanTranscriptionHttpClient.close()
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
         lanTranscriptionHttpClient = createTransLanHttpClient()

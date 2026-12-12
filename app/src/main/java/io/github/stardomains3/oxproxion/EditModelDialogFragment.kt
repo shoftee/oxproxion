@@ -5,13 +5,11 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.EditText
 import androidx.fragment.app.DialogFragment
+import kotlinx.serialization.json.Json
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 
 class EditModelDialogFragment : DialogFragment() {
-
-    var onModelAdded: ((LlmModel) -> Unit)? = null
-    var onModelUpdated: ((LlmModel, LlmModel) -> Unit)? = null
 
     private var existingModel: LlmModel? = null
 
@@ -29,32 +27,8 @@ class EditModelDialogFragment : DialogFragment() {
         val switchIsFree        = view.findViewById<MaterialSwitch>(R.id.switchIsFree)
 
 
-        /* ----------  restore existing model  ---------- */
-        existingModel = arguments?.let { args ->
-
-            val dn = args.getString("displayName")
-            val id = args.getString("apiIdentifier")
-            val reasoningEfforts = args.getStringArrayList("reasoningEfforts")?.toList() ?: emptyList()
-            val reasoningDefaultEffort = args.getString("reasoningDefaultEffort")
-            val created = args.getLong("created", 0L)
-            val isFree = args.getBoolean("isFree", false)
-            val isImageGen = args.getBoolean("isImageGenerationCapable", false)
-            val isTranscription = args.getBoolean("isTranscription", false)
-            if (!dn.isNullOrBlank() && !id.isNullOrBlank()) {
-                LlmModel(
-                    displayName              = dn,
-                    apiIdentifier            = id,
-                    isVisionCapable          = args.getBoolean("isVisionCapable", false),
-                    isReasoningCapable       = args.getBoolean("isReasoningCapable", false),
-                    isImageGenerationCapable = isImageGen,
-                    isTranscription          = isTranscription,
-                    reasoningEfforts         = reasoningEfforts,
-                    reasoningDefaultEffort   = reasoningDefaultEffort,
-                    created                  = created,
-                    isLANModel               = args.getBoolean("isLANModel", false),
-                    isFree                   = isFree
-                )
-            } else null
+        existingModel = arguments?.getString(ARG_MODEL)?.let {
+            runCatching { Json.decodeFromString<LlmModel>(it) }.getOrNull()
         }
 
         existingModel?.let { m ->
@@ -68,7 +42,7 @@ class EditModelDialogFragment : DialogFragment() {
             switchIsFree.isChecked        = m.isFree
         }
         // "isNew": a prefilled model that is only added once the user saves.
-        val isNew = existingModel == null || arguments?.getBoolean("isNew") == true
+        val isNew = existingModel == null || arguments?.getBoolean(ARG_IS_NEW) == true
         builder.setTitle(if (isNew) "Add Model" else "Edit Model")
 
         /* ----------  buttons  ---------- */
@@ -103,13 +77,48 @@ class EditModelDialogFragment : DialogFragment() {
                     isFree                   = isFree
                 )
 
+                // A fragment result, not a callback: it still arrives if the screen was
+                // recreated (rotation, process death) while this dialog was open.
+                val requestKey = requireArguments().getString(ARG_REQUEST_KEY) ?: return@setPositiveButton
                 val old = existingModel
-                if (isNew || old == null) onModelAdded?.invoke(newModel)
-                else onModelUpdated?.invoke(old, newModel)
+                parentFragmentManager.setFragmentResult(requestKey, Bundle().apply {
+                    putString(RESULT_MODEL, Json.encodeToString(newModel))
+                    if (!isNew && old != null) putString(RESULT_REPLACED, Json.encodeToString(old))
+                })
             }
             .setNegativeButton("Cancel", null)
 
         return builder.create()
+    }
+
+    companion object {
+        private const val ARG_REQUEST_KEY = "request_key"
+        private const val ARG_MODEL = "model"
+        private const val ARG_IS_NEW = "is_new"
+        private const val RESULT_MODEL = "model"
+        private const val RESULT_REPLACED = "replaced"
+
+        /** Adds a model, optionally starting from [prefill]. */
+        fun add(requestKey: String, prefill: LlmModel? = null) = newInstance(requestKey, prefill, isNew = true)
+
+        /** Edits [model] in place. */
+        fun edit(requestKey: String, model: LlmModel) = newInstance(requestKey, model, isNew = false)
+
+        private fun newInstance(requestKey: String, model: LlmModel?, isNew: Boolean) =
+            EditModelDialogFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_REQUEST_KEY, requestKey)
+                    putBoolean(ARG_IS_NEW, isNew)
+                    if (model != null) putString(ARG_MODEL, Json.encodeToString(model))
+                }
+            }
+
+        /** The saved model, and the one it replaces (null when it was added). */
+        fun readResult(result: Bundle): Pair<LlmModel, LlmModel?>? {
+            val model = result.getString(RESULT_MODEL)?.let { Json.decodeFromString<LlmModel>(it) } ?: return null
+            val replaced = result.getString(RESULT_REPLACED)?.let { Json.decodeFromString<LlmModel>(it) }
+            return model to replaced
+        }
     }
 
     override fun onStart() {

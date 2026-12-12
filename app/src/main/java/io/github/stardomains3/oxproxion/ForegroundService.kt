@@ -6,8 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.ClipboardManager
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -274,10 +272,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
         val lastResponse = getLastAiResponseForChannel(2) ?: return
         val cleanText = stripMarkdownWithCommonMark(lastResponse)
 
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText("AI Response", cleanText)
-        @Suppress("UsePropertyAccessSyntax")
-        clipboard.setPrimaryClip(clip)
+        copyToClipboard("AI Response", cleanText)
     }
 
     private fun isAppInForeground(): Boolean {
@@ -315,7 +310,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
     private fun buildNotification(title: String, contentText: String, channelId: String): Notification {
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("from_notification", true)
+            putExtra(InternalIntents.EXTRA_FROM_NOTIFICATION, true)
         }
 
         val pendingIntent = PendingIntent.getActivity(

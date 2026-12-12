@@ -18,7 +18,6 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class BotModelPickerFragment : Fragment() {
 
-    var onModelSelected: ((String) -> Unit)? = null
     private lateinit var adapter: BotModelAdapter
     private var models = mutableListOf<LlmModel>()
     private lateinit var chatViewModel: ChatViewModel
@@ -42,6 +41,10 @@ class BotModelPickerFragment : Fragment() {
     companion object {
         const val TAG = "BotModelPickerFragment"
         const val RESULT_MODEL = "model"
+
+        /** Result sent to the chat when a model is picked for it; the bundle holds [RESULT_MODEL]. */
+        const val CHAT_MODEL_REQUEST = "chat_model_selected"
+        private const val EDIT_MODEL_REQUEST = "picker_edit_model"
         private const val ARG_REQUEST_KEY = "request_key"
         private const val ARG_TITLE = "title"
         private const val ARG_CURRENT = "current"
@@ -113,6 +116,10 @@ class BotModelPickerFragment : Fragment() {
         costIds.entries.firstOrNull { it.value == currentCostFilter }?.let { costChips.check(it.key) }
         sourceIds.entries.firstOrNull { it.value == currentSourceFilter }?.let { sourceChips.check(it.key) }
 
+        parentFragmentManager.setFragmentResultListener(EDIT_MODEL_REQUEST, viewLifecycleOwner) { _, result ->
+            val [model, replaced] = EditModelDialogFragment.readResult(result) ?: return@setFragmentResultListener
+            if (replaced == null) addModel(model) else updateModel(replaced, model)
+        }
         val requestKey = arguments?.getString(ARG_REQUEST_KEY)
         if (arguments?.getBoolean(ARG_LAN_ONLY) == true) {
             currentSourceFilter = SourceFilter.LAN
@@ -124,7 +131,10 @@ class BotModelPickerFragment : Fragment() {
             if (requestKey != null) {
                 parentFragmentManager.setFragmentResult(requestKey, Bundle().apply { putString(RESULT_MODEL, modelId) })
             } else {
-                onModelSelected?.invoke(modelId)
+                parentFragmentManager.setFragmentResult(
+                    CHAT_MODEL_REQUEST,
+                    Bundle().apply { putString(RESULT_MODEL, modelId) }
+                )
             }
             parentFragmentManager.popBackStack()
         }
@@ -265,29 +275,11 @@ class BotModelPickerFragment : Fragment() {
     }
 
     private fun showAddModelDialog() {
-        val dialog = EditModelDialogFragment()
-        dialog.onModelAdded = { addModel(it) }
-        dialog.show(parentFragmentManager, "add_model_dialog")
+        EditModelDialogFragment.add(EDIT_MODEL_REQUEST).show(parentFragmentManager, "add_model_dialog")
     }
 
     private fun showEditModelDialog(modelToEdit: LlmModel) {
-        val dialog = EditModelDialogFragment().apply {
-            arguments = Bundle().apply {
-                putString("displayName", modelToEdit.displayName)
-                putString("apiIdentifier", modelToEdit.apiIdentifier)
-                putBoolean("isVisionCapable", modelToEdit.isVisionCapable)
-                putBoolean("isReasoningCapable", modelToEdit.isReasoningCapable)
-                putBoolean("isImageGenerationCapable", modelToEdit.isImageGenerationCapable)
-                putStringArrayList("reasoningEfforts", ArrayList(modelToEdit.reasoningEfforts))
-                putString("reasoningDefaultEffort", modelToEdit.reasoningDefaultEffort)
-                putBoolean("isTranscription", modelToEdit.isTranscription)
-                putLong("created", modelToEdit.created)
-                putBoolean("isLANModel", modelToEdit.isLANModel)
-                putBoolean("isFree", modelToEdit.isFree)
-            }
-        }
-        dialog.onModelUpdated = { old, new -> updateModel(old, new) }
-        dialog.show(parentFragmentManager, "edit_model_dialog")
+        EditModelDialogFragment.edit(EDIT_MODEL_REQUEST, modelToEdit).show(parentFragmentManager, "edit_model_dialog")
     }
 
     private fun showDeleteConfirmationDialog(model: LlmModel) {

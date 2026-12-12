@@ -12,7 +12,6 @@ import android.view.View
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
@@ -195,31 +194,10 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
                     provider != initialProvider
         }
 
-        fun handleBackNavigation() {
-            if (!hasUnsavedChanges()) {
-                parentFragmentManager.popBackStack()
-                return
-            }
-
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Discard changes?")
-                .setMessage("You have unsaved LAN settings. Are you sure you want to leave?")
-                .setPositiveButton("Discard") { _, _ ->
-                    parentFragmentManager.popBackStack()
-                }
-                .setNegativeButton("Keep Editing", null)
-                .show()
-        }
-
-        toolbar.setNavigationOnClickListener { handleBackNavigation() }
-
-        requireActivity().onBackPressedDispatcher.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    handleBackNavigation()
-                }
-            }
+        guardUnsavedChanges(
+            toolbar,
+            "You have unsaved LAN settings. Are you sure you want to leave?",
+            ::hasUnsavedChanges
         )
     }
 }

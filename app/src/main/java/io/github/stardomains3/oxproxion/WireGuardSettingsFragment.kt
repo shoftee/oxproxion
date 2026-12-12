@@ -2,7 +2,6 @@ package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
 import android.view.View
-import androidx.activity.OnBackPressedCallback
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
@@ -44,13 +43,7 @@ class WireGuardSettingsFragment : Fragment(R.layout.fragment_settings_wireguard)
             }
             true
         }
-        toolbar.setNavigationOnClickListener { leave() }
-        requireActivity().onBackPressedDispatcher.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() = leave()
-            },
-        )
+        guardUnsavedChanges(toolbar, "Your WireGuard changes have not been saved.") { draft() != saved }
     }
 
     private fun draft() = nameEdit.text?.toString()?.trim().orEmpty()
@@ -78,19 +71,6 @@ class WireGuardSettingsFragment : Fragment(R.layout.fragment_settings_wireguard)
                 parentFragmentManager.popBackStack()
             }
             .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun leave() {
-        if (draft() == saved) {
-            parentFragmentManager.popBackStack()
-            return
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Discard changes?")
-            .setMessage("Your WireGuard changes have not been saved.")
-            .setPositiveButton("Discard") { _, _ -> parentFragmentManager.popBackStack() }
-            .setNegativeButton("Keep Editing", null)
             .show()
     }
 

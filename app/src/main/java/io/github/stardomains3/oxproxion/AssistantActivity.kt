@@ -42,7 +42,7 @@ class AssistantActivity : AppCompatActivity() {
         if (supportFragmentManager.findFragmentById(R.id.fragment_container) == null) {
             val chatFragment = ChatFragment().apply {
                 arguments = Bundle().apply {
-                    putBoolean("start_stt_on_launch", true)
+                    putBoolean(ChatFragment.ARG_START_STT, true)
                 }
             }
             supportFragmentManager.beginTransaction()

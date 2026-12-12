@@ -24,22 +24,40 @@ class SharedPreferencesHelper(context: Context) {
         context.getSharedPreferences(API_KEYS_PREFS_STORE, Context.MODE_PRIVATE)
     val mainPrefs: SharedPreferences =
         context.getSharedPreferences(MAIN_PREFS, Context.MODE_PRIVATE)
-    private val json = Json {
-        ignoreUnknownKeys = true
-        coerceInputValues = true
-    }
-
     interface OnTimeoutChangedListener {
         fun onTimeoutChanged(newMinutes: Int)
     }
 
-    private var timeoutListener: OnTimeoutChangedListener? = null
+    /** Null removes the listener. One listener for the app: the helper is created in many places. */
+    fun setTimeoutChangedListener(listener: OnTimeoutChangedListener?) {
+        timeoutListener = listener
+    }
 
-    fun setTimeoutChangedListener(listener: OnTimeoutChangedListener) {
-        this.timeoutListener = listener
+    /**
+     * Decodes the JSON stored under [key], reusing the last result while the stored text is
+     * unchanged: the model catalogue is large and is read far more often than it is written.
+     * Returns null when nothing is stored or the stored text cannot be read.
+     */
+    private inline fun <reified T : Any> decodeStored(key: String): T? {
+        val raw = mainPrefs.getString(key, null) ?: return null
+        decodedCache[key]?.let { [cachedRaw, value] -> if (cachedRaw == raw && value is T) return value }
+        val value = runCatching { json.decodeFromString<T>(raw) }.getOrNull() ?: return null
+        decodedCache[key] = raw to value
+        return value
     }
 
     companion object {
+        private val json = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
+
+        // Shared by every instance; the values are treated as immutable.
+        private val decodedCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Any>>()
+
+        @Volatile
+        private var timeoutListener: OnTimeoutChangedListener? = null
+
         const val ALIAS_OPENROUTER = "openrouter_api_key"
         const val ALIAS_BRAVE = "brave_search_api_key"
         const val ALIAS_EXA = "exa_api_key"
@@ -198,12 +216,7 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putInt(KEY_WEB_FETCH_MAX_USES, maxUses) }
 
     fun getCustomPrompts(): List<Prompt> {
-        val jsonString = mainPrefs.getString(KEY_CUSTOM_PROMPTS, null)
-        return if (jsonString != null) {
-            json.decodeFromString(jsonString)
-        } else {
-            emptyList()
-        }
+        return decodeStored<List<Prompt>>(KEY_CUSTOM_PROMPTS)?.map { it.copy() } ?: emptyList()
     }
 
     // --- Utility models (AI Fix / Correct Text / Suggested Title) ---
@@ -762,12 +775,7 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     fun getOpenRouterModels(): List<LlmModel> {
-        val jsonString = mainPrefs.getString(KEY_OPEN_ROUTER_MODELS, null)
-        return if (jsonString != null) {
-            json.decodeFromString(jsonString)
-        } else {
-            emptyList()
-        }
+        return decodeStored(KEY_OPEN_ROUTER_MODELS) ?: emptyList()
     }
 
     fun getAnimateBarOnError(): Boolean {
@@ -1107,12 +1115,8 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     fun getCustomModels(): MutableList<LlmModel> {
-        val jsonString = mainPrefs.getString(KEY_CUSTOM_MODELS, null)
-        return if (jsonString != null) {
-            json.decodeFromString<MutableList<LlmModel>>(jsonString)
-        } else {
-            mutableListOf()
-        }
+        // A copy: callers edit the list before saving it.
+        return decodeStored<List<LlmModel>>(KEY_CUSTOM_MODELS)?.toMutableList() ?: mutableListOf()
     }
 
     fun saveCustomModels(models: List<LlmModel>) {
@@ -1164,22 +1168,12 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     fun getSelectedSystemMessage(): SystemMessage {
-        val jsonString = mainPrefs.getString(KEY_SELECTED_SYSTEM_MESSAGE, null)
-        return if (jsonString != null) {
-            json.decodeFromString(jsonString)
-        } else {
-            // Return the saved default message instead of creating a new instance
-            getDefaultSystemMessage()
-        }
+        // Copies: SystemMessage.isExpanded is mutable UI state and must not leak into the cache.
+        return decodeStored<SystemMessage>(KEY_SELECTED_SYSTEM_MESSAGE)?.copy() ?: getDefaultSystemMessage()
     }
 
     fun getCustomSystemMessages(): List<SystemMessage> {
-        val jsonString = mainPrefs.getString(KEY_CUSTOM_SYSTEM_MESSAGES, null)
-        return if (jsonString != null) {
-            json.decodeFromString(jsonString)
-        } else {
-            emptyList()
-        }
+        return decodeStored<List<SystemMessage>>(KEY_CUSTOM_SYSTEM_MESSAGES)?.map { it.copy() } ?: emptyList()
     }
 
     fun saveCustomSystemMessages(systemMessages: List<SystemMessage>) {
@@ -1209,10 +1203,7 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     fun getDefaultSystemMessage(): SystemMessage {
-        val jsonString = mainPrefs.getString(KEY_DEFAULT_SYSTEM_MESSAGE, null)
-        return if (jsonString != null) {
-            json.decodeFromString(jsonString)
-        } else {
+        return decodeStored<SystemMessage>(KEY_DEFAULT_SYSTEM_MESSAGE)?.copy() ?: run {
             // Fallback to the original default
             SystemMessage(
                 "Default",

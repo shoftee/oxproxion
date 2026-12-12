@@ -1,9 +1,6 @@
 package io.github.stardomains3.oxproxion
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.os.Bundle
@@ -245,10 +242,7 @@ class Transactivity : AppCompatActivity() {
     }
 
     private fun copyToClipboard(text: String) {
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText("Transcribed Text", text)
-        @Suppress("UsePropertyAccessSyntax")
-        clipboard.setPrimaryClip(clip)
+        copyToClipboard("Transcribed Text", text)
     }
 
     override fun onPause() {

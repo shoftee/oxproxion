@@ -47,6 +47,7 @@ class LanModelsFragment : Fragment() {
 
     companion object {
         const val TAG = "LanModelsFragment"
+        private const val ADD_MODEL_REQUEST = "lan_add_model"
     }
 
     override fun onCreateView(
@@ -58,6 +59,12 @@ class LanModelsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        parentFragmentManager.setFragmentResultListener(ADD_MODEL_REQUEST, viewLifecycleOwner) { _, result ->
+            val [model, _] = EditModelDialogFragment.readResult(result) ?: return@setFragmentResultListener
+            viewModel.addCustomModel(model)
+            // Back to "Your Models", where the new model now appears.
+            parentFragmentManager.popBackStack()
+        }
         view.applyEdgeToEdgeInsets()
 
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
@@ -232,32 +239,11 @@ class LanModelsFragment : Fragment() {
      * Add Model dialog opens prefilled, and the model is added when the user saves it.
      */
     private fun showAddModelDialog(modelToEdit: LlmModel) {
-        val dialog = EditModelDialogFragment().apply {
-            arguments = Bundle().apply {
-                putBoolean("isNew", true)
-                // The list shows "<name> - loaded"; the load state is not part of the name.
-                putString(
-                    "displayName",
-                    modelToEdit.displayName.replace(Regex(" - (loaded|unloaded|loading)$"), "")
-                )
-                putString("apiIdentifier", modelToEdit.apiIdentifier)
-                putBoolean("isVisionCapable", modelToEdit.isVisionCapable)
-                putBoolean("isReasoningCapable", modelToEdit.isReasoningCapable)
-                putBoolean("isImageGenerationCapable", modelToEdit.isImageGenerationCapable)
-                putStringArrayList("reasoningEfforts", ArrayList(modelToEdit.reasoningEfforts))
-                putString("reasoningDefaultEffort", modelToEdit.reasoningDefaultEffort)
-                putBoolean("isTranscription", modelToEdit.isTranscription)
-                putLong("created", modelToEdit.created)
-                putBoolean("isLANModel", modelToEdit.isLANModel)
-                putBoolean("isFree", modelToEdit.isFree)
-            }
-        }
-        dialog.onModelAdded = { new ->
-            viewModel.addCustomModel(new)
-            // Back to "Your Models", where the new model now appears.
-            parentFragmentManager.popBackStack()
-        }
-        dialog.show(parentFragmentManager, "add_model_dialog")
+        // The list shows "<name> - loaded"; the load state is not part of the name.
+        val prefill = modelToEdit.copy(
+            displayName = modelToEdit.displayName.replace(Regex(" - (loaded|unloaded|loading)$"), "")
+        )
+        EditModelDialogFragment.add(ADD_MODEL_REQUEST, prefill).show(parentFragmentManager, "add_model_dialog")
     }
 
     private fun loadNativFromStatusIcon(model: LlmModel) {

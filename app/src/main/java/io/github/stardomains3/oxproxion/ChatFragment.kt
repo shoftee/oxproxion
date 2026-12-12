@@ -5,7 +5,6 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationManager
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
@@ -177,8 +176,18 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     }
 
     companion object {
+        // Fragment results other screens send to the chat, with the keys of their bundles.
         const val UI_REQUEST_KEY = "chat_ui_request"
+        const val UI_REQUEST_ACTION = "action"
+        const val UI_ACTION_FONT_DIALOG = "font_dialog"
+        const val UI_ACTION_FONT_SIZE = "font_size"
         const val WATERMARK_VISIBILITY_KEY = "watermark_icon_visibility"
+        const val WATERMARK_VISIBLE = "visible"
+        const val PROMPT_REQUEST_KEY = "prompt_request"
+        const val PROMPT_TEXT = "prompt"
+
+        // Arguments the activity passes when it opens the chat.
+        const val ARG_START_STT = "start_stt_on_launch"
     }
 
     private var toolApprovalDialog: AlertDialog? = null
@@ -1243,9 +1252,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
             }
         }
-        val shouldStartStt = arguments?.getBoolean("start_stt_on_launch", false) ?: false
+        val shouldStartStt = arguments?.getBoolean(ARG_START_STT, false) ?: false
         if (shouldStartStt) {
-            arguments?.remove("start_stt_on_launch")  // Clear flag to prevent re-trigger
+            arguments?.remove(ARG_START_STT)  // Clear flag to prevent re-trigger
             hideKeyboard()
             if (ContextCompat.checkSelfPermission(
                     requireContext(),
@@ -1398,9 +1407,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             UI_REQUEST_KEY,
             viewLifecycleOwner
         ) { _, bundle ->
-            when (bundle.getString("action")) {
-                "font_dialog" -> showFontPickerDialog()
-                "font_size" -> showFontSizeControls()
+            when (bundle.getString(UI_REQUEST_ACTION)) {
+                UI_ACTION_FONT_DIALOG -> showFontPickerDialog()
+                UI_ACTION_FONT_SIZE -> showFontSizeControls()
             }
         }
 
@@ -1409,7 +1418,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             WATERMARK_VISIBILITY_KEY,
             viewLifecycleOwner
         ) { _, bundle ->
-            val visible = bundle.getBoolean("visible", true)
+            val visible = bundle.getBoolean(WATERMARK_VISIBLE, true)
             val isChatEmpty = viewModel.chatMessages.value.isNullOrEmpty()
             centerWatermarkIcon.animate().cancel()
             if (visible && isChatEmpty) {
@@ -1423,8 +1432,38 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
-        parentFragmentManager.setFragmentResultListener("prompt_request", this) { _, bundle ->
-            val prompt = bundle.getString("prompt")
+        // The model picked in BotModelPickerFragment for this chat.
+        parentFragmentManager.setFragmentResultListener(
+            BotModelPickerFragment.CHAT_MODEL_REQUEST,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            val modelString = bundle.getString(BotModelPickerFragment.RESULT_MODEL)
+                ?: return@setFragmentResultListener
+            val newModelSupportsWebp = viewModel.supportsWebp(modelString)
+            val isStagedImageWebp = selectedImageMime == "image/webp"
+            val historyHasWebp = viewModel.hasWebpInHistory()
+            val hasImagesInCurrentChat = viewModel.hasImagesInChat()
+            if (!newModelSupportsWebp && (isStagedImageWebp || historyHasWebp)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Cannot switch: Model does not support WebP image in chat.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else if (hasImagesInCurrentChat && !viewModel.isVisionModel(modelString)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Cannot switch: Model does not support images and current chat has images.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                viewModel.setModel(modelString)
+                if (viewModel.activeModelIsLan()) {
+                    checkLocalNetworkPermission()
+                }
+            }
+        }
+        parentFragmentManager.setFragmentResultListener(PROMPT_REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
+            val prompt = bundle.getString(PROMPT_TEXT)
             prompt?.let {
                 chatEditText.text.clear()
                 chatEditText.setText(it)
@@ -1920,32 +1959,7 @@ $cleanContent
 
         modelNameTextView.setOnClickListener {
             hideKeyboard()
-            val picker = BotModelPickerFragment().apply {
-                onModelSelected = { modelString ->
-                    val newModelSupportsWebp = viewModel.supportsWebp(modelString)
-                    val isStagedImageWebp = selectedImageMime == "image/webp"
-                    val historyHasWebp = viewModel.hasWebpInHistory()
-                    val hasImagesInCurrentChat = viewModel.hasImagesInChat()
-                    if (!newModelSupportsWebp && (isStagedImageWebp || historyHasWebp)) {
-                        Toast.makeText(
-                            requireContext(),
-                            "Cannot switch: Model does not support WebP image in chat.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } else if (hasImagesInCurrentChat && !viewModel.isVisionModel(modelString)) {
-                        Toast.makeText(
-                            requireContext(),
-                            "Cannot switch: Model does not support images and current chat has images.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } else {
-                        viewModel.setModel(modelString)
-                        if (viewModel.activeModelIsLan()) {
-                            checkLocalNetworkPermission()
-                        }
-                    }
-                }
-            }
+            val picker = BotModelPickerFragment()
             parentFragmentManager.beginTransaction()
                 .hide(this)
                 .add(R.id.fragment_container, picker)
@@ -2208,11 +2222,7 @@ $cleanContent
         clearButton.setOnLongClickListener {
             val textToCopy = chatEditText.text.toString()
             if (textToCopy.isNotEmpty()) {
-                val clipboard =
-                    chatEditText.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Chat Message", textToCopy)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                chatEditText.context.copyToClipboard("Chat Message", textToCopy)
                 true // Return true to indicate we have consumed the long press event
             } else {
                 false // Return false if text is empty so the system handles it normally
@@ -2603,11 +2613,7 @@ $cleanContent
     private fun copyChatAsMarkdown() {
         val chatText = viewModel.getFormattedChatHistory()  // Raw Markdown
         if (chatText.isNotBlank()) {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Chat History (Markdown)", chatText)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Chat History (Markdown)", chatText)
             requireContext().toastCopied("Chat copied as Markdown!")
         } else {
             Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
@@ -2618,11 +2624,7 @@ $cleanContent
         val chatText =
             viewModel.getFormattedChatHistoryPlainText()  // Use the new plain-text function
         if (chatText.isNotBlank()) {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Chat History", chatText)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Chat History", chatText)
             requireContext().toastCopied("Chat Copied!")
         } else {
             Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
@@ -3432,10 +3434,7 @@ $cleanContent
     fun copyLatestMessage() {
         chatAdapter.getLatestPlainText()?.let { text ->
             if (text.isNotBlank()) {
-                val clipboard =
-                    requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(ClipData.newPlainText("Copied", text))
+                requireContext().copyToClipboard("Copied", text)
                 requireContext().toastCopied("Copied")
             }
         }
@@ -3631,11 +3630,7 @@ $cleanContent
         tempCopyButton.visibility = View.VISIBLE
 
         tempCopyButton.setOnClickListener {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transcribed Text", text)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Transcribed Text", text)
 
             // User acted → cancel timer + hide now
             tempCopyHideJob?.cancel()
@@ -3644,11 +3639,7 @@ $cleanContent
         }
 
         tempCopyButton.setOnLongClickListener {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transcribed Text", text)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Transcribed Text", text)
 
             chatEditText.text.clear()
 

@@ -1,9 +1,6 @@
 package io.github.stardomains3.oxproxion
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -164,8 +161,8 @@ class PromptLibraryFragment : Fragment() {
             prompts,
             onItemClick = { prompt ->
                 // Send to ChatFragment - set fragment result and clear back stack
-                parentFragmentManager.setFragmentResult("prompt_request", Bundle().apply {
-                    putString("prompt", prompt.prompt)
+                parentFragmentManager.setFragmentResult(ChatFragment.PROMPT_REQUEST_KEY, Bundle().apply {
+                    putString(ChatFragment.PROMPT_TEXT, prompt.prompt)
                 })
 
                 // Clear all fragments and go back to ChatFragment
@@ -173,10 +170,7 @@ class PromptLibraryFragment : Fragment() {
             },
             onCopyClick = { prompt ->
                 // Copy to clipboard
-                val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Prompt", prompt.prompt)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                requireContext().copyToClipboard("Prompt", prompt.prompt)
                 requireContext().toastCopied("Copied to clipboard: ${prompt.title}")
 
                 // Disappear fragments back to ChatFragment
@@ -302,8 +296,8 @@ class PromptLibraryFragment : Fragment() {
     private fun navigateToEditScreen(prompt: Prompt) {
         val fragment = AddEditPromptFragment().apply {
             arguments = Bundle().apply {
-                putString("ARG_TITLE", prompt.title)
-                putString("ARG_PROMPT", prompt.prompt)
+                putString(AddEditPromptFragment.ARG_TITLE, prompt.title)
+                putString(AddEditPromptFragment.ARG_PROMPT, prompt.prompt)
             }
         }
         parentFragmentManager.beginTransaction()

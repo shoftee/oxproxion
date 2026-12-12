@@ -18,6 +18,9 @@ object InternalIntents {
     const val EXTRA_SHARED_TEXT = "shared_text"
     const val EXTRA_CLEAR_CHAT = "clear_chat"
 
+    /** Set on the notification's launch intent; only scrolls the chat, so it needs no token. */
+    const val EXTRA_FROM_NOTIFICATION = "from_notification"
+
     private val token = UUID.randomUUID().toString()
 
     fun Intent.markInternal(): Intent = putExtra(EXTRA_TOKEN, token)
