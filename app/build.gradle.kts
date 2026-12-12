@@ -61,6 +61,10 @@ android {
         viewBinding = true
         buildConfig = true
     }
+    testOptions {
+        // Classes under test import Android types they do not call in the tested paths.
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         resources {
             excludes += setOf(
@@ -126,6 +130,7 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
