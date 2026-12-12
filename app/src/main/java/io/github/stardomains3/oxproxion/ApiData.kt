@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 // Data classes for API requests and responses
 
@@ -278,7 +279,8 @@ data class StreamedChatResponse(
 
 @Serializable
 data class ApiError(
-    val code: String? = null,  // Can be string or number per docs
+    // A string from some providers and a number from others.
+    val code: JsonPrimitive? = null,
     val message: String? = null
 )
 

@@ -39,6 +39,7 @@ import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
@@ -46,6 +47,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
@@ -121,7 +123,6 @@ import java.text.SimpleDateFormat
 import java.util.Base64
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
@@ -891,14 +892,12 @@ class ChatViewModel(
         _lanModelsLoading.value = false
     }
 
-    private var toolCallsHandledForTurn = false
     /** Tool rounds answered since the user's last message; see [MAX_TOOL_ROUNDS]. */
     private var toolRoundsThisTurn = 0
     fun sendUserMessage(
         userContent: JsonElement,
         systemMessage: String? = null
     ) {
-        toolCallsHandledForTurn = false
         toolRoundsThisTurn = 0
         var userMessage = FlexibleMessage(role = "user", content = userContent)
 
@@ -977,39 +976,10 @@ class ChatViewModel(
                     _toastUiEvent.postValue(Event("Reasoning is mandatory for this model — enabled automatically"))
                 }
 
-                // Branch logic for LAN vs OpenRouter
                 if (isImageGenerationModel(modelForRequest)) {
-
                     handleImageGeneration(modelForRequest, messagesForApiRequest, thinkingMessage)
-                } else if (activeModelIsLan()) {
-                    if (_isStreamingEnabled.value == true) {
-                        handleStreamedResponseLAN(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            thinkingMessage
-                        )
-                    } else {
-                        handleNonStreamedResponseLAN(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            thinkingMessage
-                        )
-                    }
                 } else {
-
-                    if (_isStreamingEnabled.value == true) {
-                        handleStreamedResponse(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            thinkingMessage
-                        )
-                    } else {
-                        handleNonStreamedResponse(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            thinkingMessage
-                        )
-                    }
+                    runChatTurn(messagesForApiRequest, thinkingMessage)
                 }
             } catch (e: Throwable) {
                 handleError(e, thinkingMessage)
@@ -1286,7 +1256,6 @@ class ChatViewModel(
         }
 
         // Reset tool-call state for this fresh turn (mirrors sendUserMessage)
-        toolCallsHandledForTurn = false
         toolRoundsThisTurn = 0
 
 
@@ -1379,35 +1348,8 @@ class ChatViewModel(
                 if (isImageGenerationModel(modelForRequest)) {
 
                     handleImageGeneration(modelForRequest, messagesForApiRequest, THINKING_MESSAGE)
-                } else if (activeModelIsLan()) {
-                    if (_isStreamingEnabled.value == true) {
-                        handleStreamedResponseLAN(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            THINKING_MESSAGE
-                        )
-                    } else {
-                        handleNonStreamedResponseLAN(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            THINKING_MESSAGE
-                        )
-                    }
                 } else {
-
-                    if (_isStreamingEnabled.value == true) {
-                        handleStreamedResponse(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            THINKING_MESSAGE
-                        )
-                    } else {
-                        handleNonStreamedResponse(
-                            modelForRequest,
-                            messagesForApiRequest,
-                            THINKING_MESSAGE
-                        )
-                    }
+                    runChatTurn(messagesForApiRequest, THINKING_MESSAGE)
                 }
             } catch (e: Throwable) {
                 handleError(e, THINKING_MESSAGE)
@@ -1469,15 +1411,12 @@ class ChatViewModel(
 
     /** Stable key for filtering: function tools by name, server tools by type. */
     private fun Tool.key(): String = function?.name ?: type
-    private suspend fun handleToolCalls(
-        toolCalls: List<ToolCall>,
-        thinkingMessage: FlexibleMessage?
-    ) {
-        if (toolCallsHandledForTurn) {
 
-            return  // Guard: Skip if already handled in this turn
-        }
-        toolCallsHandledForTurn = true
+    /**
+     * Answers every one of [toolCalls] with a tool message, off the main thread. Returns
+     * whether to go on with a follow-up request.
+     */
+    private suspend fun answerToolCalls(toolCalls: List<ToolCall>): Boolean = withContext(Dispatchers.IO) {
         toolRoundsThisTurn++
 
         // A model that never stops calling tools would otherwise run until a timeout.
@@ -1508,8 +1447,7 @@ class ChatViewModel(
                     }
                 }
             }
-            if (!stop) continueConversation(withSystemMessage(_chatMessages.value))
-            return
+            return@withContext !stop
         }
 
         // Deduplicate tool calls: Group by name + arguments and execute only once per unique combo
@@ -1529,10 +1467,8 @@ class ChatViewModel(
             withContext(Dispatchers.Main) {
                 updateMessages { it.addAll(denialResults) }
             }
-
-            // Model gets told "no" and can respond (e.g., ask the user what to do instead)
-            continueConversation(withSystemMessage(_chatMessages.value))
-            return
+            // The model is told "no" and can respond, for example by asking what to do instead.
+            return@withContext true
         }
 
         val toolResults = mutableListOf<FlexibleMessage>()
@@ -1568,8 +1504,7 @@ class ChatViewModel(
         withContext(Dispatchers.Main) {
             updateMessages { it.addAll(toolResults) }
         }
-        // All tool calls now continue the conversation to report their status.
-        continueConversation(withSystemMessage(_chatMessages.value))
+        true
     }
 
     /** The chat history with the selected system message in front, as the API expects it. */
@@ -1582,1118 +1517,244 @@ class ChatViewModel(
         return messages
     }
 
-    private suspend fun continueConversation(messages: List<FlexibleMessage>) {
-        toolCallsHandledForTurn = false
-
-        val toolThinkingMessage = FlexibleMessage(
-            role = "assistant",
-            content = JsonPrimitive("working...")
-        )
-
-        withContext(Dispatchers.Main) {
-            updateMessages { it.add(toolThinkingMessage) }
-            _scrollToBottomEvent.value = Event(Unit)
-        }
-
-        try {
-            val modelForRequest =
-                _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-
-            // Branch here to ensure tool-use follow-ups use the correct logic
-            if (activeModelIsLan()) {
-                handleNonStreamedResponseLAN(modelForRequest, messages, toolThinkingMessage)
-            } else {
-                handleNonStreamedResponse(modelForRequest, messages, toolThinkingMessage)
-            }
-        } catch (e: Throwable) {
-            e.rethrowIfCancelled()
-            withContext(Dispatchers.Main) {
-                handleError(e, toolThinkingMessage)
-            }
-        }
-    }
-
-    private fun formatCitations(annotations: List<Annotation>?): String {
-        if (annotations.isNullOrEmpty()) return ""
-
-        val sb = StringBuilder("\n\n---\n**Citations:**\n\n")
-        annotations.forEachIndexed { i, ann ->
-            if (ann.type == "url_citation" && ann.url_citation != null) {
-                val cit = ann.url_citation
-                val number = "[${i + 1}]"
-                val titlePart = if (cit.title.isNullOrBlank()) "" else " ${cit.title}"
-                val urlPart = if (cit.url.isNullOrBlank()) "" else " ${cit.url}"
-                sb.append("$number$titlePart$urlPart\n\n")
-            }
-        }
-        return sb.toString()
-    }
-
-    private suspend fun handleStreamedResponseLAN(
-        modelForRequest: String,
-        messagesForApiRequest: List<FlexibleMessage>,
-        thinkingMessage: FlexibleMessage
-    ) {
-        withContext(Dispatchers.IO) {
-            val sharedPreferencesHelper =
-                SharedPreferencesHelper(getApplication<Application>().applicationContext)
-
-            val maxTokens = if (sharedPreferencesHelper.getMaxTokensEnabled()) {
-                try {
-                    sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    12000
-                }
-            } else null
-
-            val isReasoningModel = isReasoningModel(_activeChatModel.value)
-            val lanProvider = sharedPreferencesHelper.getLanProvider()
-
-            // --- Canonical reasoning state (shared by all providers) ---
-            val reasoningOn = _isReasoningEnabled.value == true
-            val advancedOn = sharedPreferencesHelper.getAdvancedReasoningEnabled()
-            val storedEffort = sharedPreferencesHelper.getReasoningEffort()
-            val effort = if (advancedOn) storedEffort else "default"
-            // "none" effort = explicit off, same as the reasoning toggle being off
-            val thinkingOff = !reasoningOn || effort == "none"
-
-            // Canonical -> server vocabulary (servers accept low/medium/high)
-            fun mapEffort(e: String): String = when (e) {
-                "minimal" -> "low"
-                "max", "xhigh" -> "high"
-                else -> e
-            }
-
-            // For oMLX: send the exact level if the model advertises it (so xhigh/max work on Inkling-2-Mini).
-// Fall back to mapEffort() only for older saved models with no cached reasoningEfforts.
-            val omlxEffort: String? =
-                if (lanProvider == LAN_PROVIDER_OMLX && !thinkingOff && effort != "default") {
-                    val supported = getActiveLlmModel()
-                        ?.takeIf { it.apiIdentifier == modelForRequest }
-                        ?.reasoningEfforts
-                        .orEmpty()
-                    when {
-                        supported.isEmpty() -> mapEffort(effort)
-                        effort in supported -> effort
-                        effort == "minimal" && "low" in supported -> "low"
-                        else -> null // Unsupported for this model → let server use its default (matches UI)
-                    }
-                } else null
-
-            // --- llama.cpp family: template kwargs ---
-            // oMLX/Inkling: the template reads reasoning_effort directly from
-            // chat_template_kwargs; "none" is the native zero-effort value. We send it
-            // explicitly so it works even if the server-side enable_thinking mapping
-            // (PR #5506) is absent or stale. Top-level "off" is NOT sent for oMLX —
-            // it raises in the template and gets retried as "low".
-            val llamaCppKwargs = if (isReasoningModel && (
-                        lanProvider == LAN_PROVIDER_LLAMA_CPP ||
-                                lanProvider == LAN_PROVIDER_OMLX ||
-                                lanProvider == LAN_PROVIDER_MLX_LM
-                        )
-            ) {
-                buildMap<String, JsonElement> {
-                    put("enable_thinking", JsonPrimitive(!thinkingOff))
-                    if (lanProvider == LAN_PROVIDER_OMLX) {
-                        when {
-                            thinkingOff -> put("reasoning_effort", JsonPrimitive("none"))
-                            omlxEffort != null -> put("reasoning_effort", JsonPrimitive(omlxEffort))
-                        }
-                    }
-                }
-            } else null
-
-            // --- Top-level reasoning_effort, per provider ---
-            val reasoningEffortParam: String? = when (lanProvider) {
-                LAN_PROVIDER_OLLAMA ->
-                    if (thinkingOff) "none"
-                    else if (effort == "default") "medium"
-                    else mapEffort(effort)
-
-                LAN_PROVIDER_SPLASH -> {
-                    val mapped = when {
-                        thinkingOff -> "none"
-                        effort == "default" -> null
-                        effort == "xhigh" -> "xhigh"
-                        else -> mapEffort(effort)
-                    }
-                    resolveLanReasoningEffort(modelForRequest, mapped)
-                }
-                // oMLX: effort travels in chat_template_kwargs (above). Never send "off"
-                // top-level — oMLX merges it into the template where it raises → "low".
-                LAN_PROVIDER_OMLX -> omlxEffort
-                // llama.cpp / mlx_lm: only send when user picked a concrete level
-                LAN_PROVIDER_LLAMA_CPP, LAN_PROVIDER_MLX_LM ->
-                    if (!thinkingOff && effort != "default") mapEffort(effort) else null
-
-                else -> null
-            }
-
-            // --- Nativ + oMLX: top-level boolean (harmless where unread) ---
-            val nativThinking = if (isReasoningModel && (
-                        lanProvider == LAN_PROVIDER_NATIV || lanProvider == LAN_PROVIDER_OMLX
-                        )
-            ) {
-                !thinkingOff
-            } else null
-
-
-            val chatRequest = ChatRequest(
-                model = modelForRequest,
-                messagesForApiRequest.sanitizedForApi(),
-                stream = true,
-                max_tokens = maxTokens,
-                think = null, // NOT supported on /v1/chat/completions (Responses API only)
-                enableThinking = nativThinking,
-                reasoningEffort = reasoningEffortParam,
-                chatTemplateKwargs = llamaCppKwargs,
-                tools = if (_isToolsEnabled.value == true) buildTools() else null,
-                toolChoice = if (_isToolsEnabled.value == true) "auto" else null,
-                // === INFERENCE PARAMETERS ===
-                temperature = if (sharedPreferencesHelper.getInferenceTempEnabled()) sharedPreferencesHelper.getInferenceTempValue()
-                    .toDoubleOrNull() else null,
-                topP = if (sharedPreferencesHelper.getInferenceTopPEnabled()) sharedPreferencesHelper.getInferenceTopPValue()
-                    .toDoubleOrNull() else null,
-                topK = if (sharedPreferencesHelper.getInferenceTopKEnabled()) sharedPreferencesHelper.getInferenceTopKValue() else null,
-                minP = if (sharedPreferencesHelper.getInferenceMinPEnabled()) sharedPreferencesHelper.getInferenceMinPValue()
-                    .toDoubleOrNull() else null,
-                repetitionPenalty = if (sharedPreferencesHelper.getInferenceRepetitionPenaltyEnabled()) sharedPreferencesHelper.getInferenceRepetitionPenaltyValue()
-                    .toDoubleOrNull() else null,
-                presencePenalty = if (sharedPreferencesHelper.getInferencePresencePenaltyEnabled()) sharedPreferencesHelper.getInferencePresencePenaltyValue()
-                    .toDoubleOrNull() else null
-
-
-            )
-
+    /**
+     * One turn: a request, then, for as long as the model answers with tool calls, the tools
+     * and a follow-up request. Each reply is read to its end before its tools run, so no
+     * connection is held open across them, and they run outside every request's timeout: a
+     * turn may take as many rounds, and as long a wait for approval, as it needs.
+     */
+    private suspend fun runChatTurn(firstMessages: List<FlexibleMessage>, firstPlaceholder: FlexibleMessage) {
+        var messages = firstMessages
+        var placeholder = firstPlaceholder
+        // Only the first reply of a turn is streamed; the ones that follow tools arrive whole.
+        var stream = _isStreamingEnabled.value == true
+        while (true) {
             try {
-                executeWithLanFallback(thinkingMessage) { markConnected ->
-                    lanHttpClient.preparePost(activeChatUrl) {
-                        header("Authorization", "Bearer $activeChatApiKey")
-                        contentType(ContentType.Application.Json)
-                        setBody(chatRequest)
-                    }.execute { httpResponse ->
-                        markConnected() // TCP + headers succeeded — never retry past this point
-
-                        if (!httpResponse.status.isSuccess()) {
-                            val errorBody = try {
-                                httpResponse.bodyAsText()
-                            } catch (ex: Exception) {
-                                ex.rethrowIfCancelled()
-                                "No details"
-                            }
-                            val openRouterError = parseOpenRouterError(errorBody)
-                            throw Exception(openRouterError)
-                        }
-
-
-                        val channel = httpResponse.body<ByteReadChannel>()
-                        var accumulatedResponse = ""
-                        var accumulatedReasoning = ""
-                        var hasUsedReasoningDetails = false
-
-                        var finish_reason: String? = null
-                        var lastChoice: StreamedChoice? = null
-                        val toolCallBuffer = mutableListOf<ToolCall>()
-                        val accumulatedAnnotations = mutableListOf<Annotation>()
-                        val accumulatedImages = mutableListOf<String>()
-
-                        while (!channel.isClosedForRead) {
-                            val line = channel.readLine() ?: continue
-                            if (line.startsWith("data:")) {
-                                val jsonString = line.substring(5).trim()
-
-                                if (jsonString == "[DONE]") continue
-
-                                try {
-                                    val chunk =
-                                        json.decodeFromString<StreamedChatResponse>(jsonString)
-
-                                    chunk.error?.let { apiError ->
-                                        val rawDetails =
-                                            "Code: ${apiError.code ?: "unknown"} - ${apiError.message ?: "Mid-stream error"}"
-                                        withContext(Dispatchers.Main) {
-                                            handleError(Exception(rawDetails), thinkingMessage)
-                                        }
-                                        return@execute
-                                    }
-
-                                    val choice = chunk.choices.firstOrNull()
-                                    finish_reason = choice?.finish_reason ?: finish_reason
-                                    lastChoice = choice
-                                    val delta = choice?.delta
-
-                                    var contentChanged = false
-                                    var reasoningChanged = false
-
-                                    if (!delta?.content.isNullOrEmpty()) {
-                                        val isFirstContentChunk = accumulatedResponse.isEmpty()
-                                        accumulatedResponse += delta.content
-                                        contentChanged = true
-
-                                        if (isFirstContentChunk) {
-                                            withContext(Dispatchers.Main) {
-                                                updateMessages { list ->
-                                                    val index =
-                                                        indexOfMessage(list, thinkingMessage)
-
-                                                    if (index != -1) {
-                                                        list[index] = FlexibleMessage(
-                                                            role = "assistant",
-                                                            content = JsonPrimitive(
-                                                                accumulatedResponse
-                                                            ),
-                                                            reasoning = accumulatedReasoning
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    if (delta?.reasoning_details?.isNotEmpty() == true) {
-                                        hasUsedReasoningDetails = true
-                                        delta.reasoning_details.forEach { detail ->
-                                            val chunk = when {
-                                                detail.type == "reasoning.text" && detail.text != null -> detail.text
-                                                detail.type == "reasoning.summary" && detail.summary != null -> detail.summary
-                                                else -> null
-                                            }
-                                            if (chunk != null) {
-                                                accumulatedReasoning += chunk   // No fences, ever
-                                                reasoningChanged = true
-                                            }
-                                        }
-                                    } else if (!hasUsedReasoningDetails && !delta?.reasoning.isNullOrEmpty()) {
-                                        accumulatedReasoning += delta.reasoning   // No fences
-                                        reasoningChanged = true
-                                    }
-                                    // vLLM-style reasoning_content
-                                    else if (!hasUsedReasoningDetails && !delta?.reasoningContent.isNullOrEmpty()) {
-                                        accumulatedReasoning += delta.reasoningContent
-                                        reasoningChanged = true
-                                    }
-
-
-                                    if (contentChanged || reasoningChanged) {
-                                        withContext(Dispatchers.Main) {
-                                            updateMessages { list ->
-                                                if (list.isNotEmpty()) {
-                                                    val last = list.last()
-                                                    list[list.size - 1] = last.copy(
-                                                        content = JsonPrimitive(accumulatedResponse),
-                                                        reasoning = accumulatedReasoning
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    delta?.toolCalls?.forEach { deltaTc ->
-                                        val index = deltaTc.index
-                                        if (index >= toolCallBuffer.size) {
-                                            toolCallBuffer.add(
-                                                ToolCall(
-                                                    id = deltaTc.id ?: "",
-                                                    type = deltaTc.type ?: "function",
-                                                    function = FunctionCall(
-                                                        name = deltaTc.function?.name ?: "",
-                                                        arguments = deltaTc.function?.arguments
-                                                            ?: ""
-                                                    )
-                                                )
-                                            )
-                                        } else {
-                                            val existing = toolCallBuffer[index]
-                                            toolCallBuffer[index] = existing.copy(
-                                                function = existing.function.copy(
-                                                    name = existing.function.name + (deltaTc.function?.name
-                                                        ?: ""),
-                                                    arguments = existing.function.arguments + (deltaTc.function?.arguments
-                                                        ?: "")
-                                                )
-                                            )
-                                        }
-                                    }
-
-                                    accumulatedAnnotations.addAll(delta?.annotations ?: emptyList())
-                                    delta?.images?.forEach { accumulatedImages.add(it.image_url.url) }
-
-                                } catch (e: Exception) {
-                                    e.rethrowIfCancelled()
-
-                                }
-                            }
-                        }
-
-                        val downloadedUris = if (accumulatedImages.isNotEmpty()) {
-                            downloadImages(accumulatedImages)
-                        } else emptyList()
-
-                        when (finish_reason) {
-                            "error" -> {
-                                val errorMsg =
-                                    "**Error:** The model encountered an error while generating the response. Please try again."
-                                withContext(Dispatchers.Main) {
-                                    handleError(Exception(errorMsg), thinkingMessage)
-                                }
-                                return@execute
-                            }
-
-                            "content_filter" -> {
-                                val errorMsg =
-                                    "**Error:** The response was filtered due to content policies. Please rephrase your query."
-                                withContext(Dispatchers.Main) {
-                                    handleError(Exception(errorMsg), thinkingMessage)
-                                }
-                                return@execute
-                            }
-
-                            "length" -> {
-                                withContext(Dispatchers.Main) {
-                                    Toast.makeText(
-                                        getApplication<Application>().applicationContext,
-                                        "Response was truncated due to max_tokens limit.",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
-
-                            "tool_calls", "stop", null -> {}
-                            else -> {
-
-                            }
-                        }
-
-
-                        // Synthesize ids for backends that don't emit tool_call ids
-                        for (i in toolCallBuffer.indices) {
-                            if (toolCallBuffer[i].id.isBlank()) {
-                                toolCallBuffer[i] =
-                                    toolCallBuffer[i].copy(id = "call_${UUID.randomUUID()}")
-                            }
-                        }
-
-                        val hadToolCalls = toolCallBuffer.isNotEmpty()
-                        val citationsMarkdown = if (sharedPreferencesHelper.getShowCitations()) {
-                            formatCitations(accumulatedAnnotations)
-                        } else ""
-
-                        if (hadToolCalls && !toolCallsHandledForTurn) {
-                            val assistantMessage = FlexibleMessage(
-                                role = "assistant",
-                                content = JsonPrimitive(accumulatedResponse + citationsMarkdown),
-                                toolCalls = toolCallBuffer,
-                                reasoning = accumulatedReasoning,
-                                imageUri = downloadedUris.firstOrNull()
-                            )
-                            withContext(Dispatchers.Main) {
-                                updateMessages {
-                                    val last = it.last()
-                                    it[it.size - 1] = assistantMessage
-                                }
-                            }
-                            handleToolCalls(toolCallBuffer, thinkingMessage)
-                        } else {
-                            withContext(Dispatchers.Main) {
-                                updateMessages { list ->
-                                    if (list.isNotEmpty()) {
-                                        val last = list.last()
-                                        val finalContent =
-                                            (accumulatedResponse + citationsMarkdown).takeIf { it.isNotBlank() }
-                                                ?: "No response received."
-
-                                        list[list.size - 1] = last.copy(
-                                            content = JsonPrimitive(finalContent),
-                                            reasoning = accumulatedReasoning,
-                                            imageUri = downloadedUris.firstOrNull()
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                            val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                            val displayName = getModelDisplayName(apiIdentifier)
-                            val truncatedResponse = if (accumulatedResponse.length > 3900) {
-                                accumulatedResponse.take(3900) + "..."
-                            } else {
-                                accumulatedResponse
-                            }
-                            sharedPreferencesHelper.saveLastAiResponseForChannel(
-                                2,
-                                truncatedResponse
-                            )
-                            ForegroundService.updateNotificationStatus(
-                                displayName,
-                                "Response Received."
-                            )
-                        } // closes if (ForegroundService...)
-                    } // closes .execute { httpResponse ->
-                } // closes executeWithLanFallback(thinkingMessage) { markConnected ->
-            } catch (e: CancellationException) {
-                throw e // Don't turn user cancel into an error bubble
+                val model = _activeChatModel.value ?: throw IllegalStateException("No active chat model")
+                val toolCalls = showReply(requestReply(model, messages, placeholder, stream), placeholder, stream)
+                if (toolCalls.isEmpty() || !answerToolCalls(toolCalls)) return
             } catch (e: Throwable) {
-                withContext(Dispatchers.Main) {
-                    handleError(e, thinkingMessage)
-                    if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                        val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                        val displayName = getModelDisplayName(apiIdentifier)
-                        sharedPreferencesHelper.saveLastAiResponseForChannel(2, "Error!")
-                        ForegroundService.updateNotificationStatus(displayName, "Error!")
-                    }
+                // Also for a stop, which must not leave this round's placeholder behind.
+                withContext(Dispatchers.Main + NonCancellable) {
+                    handleError(e, placeholder)
+                    if (!e.isCancellation) updateReplyNotification(_chatError.value ?: "Error!", "Error!")
                 }
-            }
-        } // closes withContext(Dispatchers.IO)
-    } // closes handleStreamedResponseLAN
-
-
-    private suspend fun handleStreamedResponse(
-        modelForRequest: String,
-        messagesForApiRequest: List<FlexibleMessage>,
-        thinkingMessage: FlexibleMessage
-    ) {
-        withContext(Dispatchers.IO) {
-            val sharedPreferencesHelper =
-                SharedPreferencesHelper(getApplication<Application>().applicationContext)
-
-            // --- Detection for Lyria / Audio models ---
-            val isLyria = modelForRequest.contains("google/lyria", ignoreCase = true)
-
-            // --- Existing config ---
-            val webSearchOpts =
-                if (sharedPreferencesHelper.getWebSearchBoolean() && !activeModelIsLan()) {
-                    WebSearchOptions(
-                        searchContextSize = sharedPreferencesHelper.getWebSearchContextSize()
-                    )
-                } else null
-            val maxTokens = if (sharedPreferencesHelper.getMaxTokensEnabled()) {
-                try {
-                    sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    12000
-                }
-            } else null
-
-            val maxRTokens = sharedPreferencesHelper.getReasoningMaxTokens()?.takeIf { it > 0 }
-            val effort = if (maxRTokens == null) resolveReasoningEffort(modelForRequest) else null
-
-            // --- Build ChatRequest with ALL features ---
-            val chatRequest = ChatRequest(
-                model = modelForRequest,
-                messagesForApiRequest.sanitizedForApi(),
-                transforms = if (sharedPreferencesHelper.getOpenRouterTransformsEnabled() && !activeModelIsLan())
-                    listOf("middle-out")
-                else null,
-                stream = true,
-                max_tokens = maxTokens,
-                tools = if (_isToolsEnabled.value == true) buildTools() else null,
-                plugins = buildWebSearchPlugin(),
-                webSearchOptions = webSearchOpts,
-                toolChoice = if (_isToolsEnabled.value == true) "auto" else null,
-                // === INFERENCE PARAMETERS ===
-                temperature = if (sharedPreferencesHelper.getInferenceTempEnabled()) sharedPreferencesHelper.getInferenceTempValue()
-                    .toDoubleOrNull() else null,
-                topP = if (sharedPreferencesHelper.getInferenceTopPEnabled()) sharedPreferencesHelper.getInferenceTopPValue()
-                    .toDoubleOrNull() else null,
-                topK = if (sharedPreferencesHelper.getInferenceTopKEnabled()) sharedPreferencesHelper.getInferenceTopKValue() else null,
-                minP = if (sharedPreferencesHelper.getInferenceMinPEnabled()) sharedPreferencesHelper.getInferenceMinPValue()
-                    .toDoubleOrNull() else null,
-                repetitionPenalty = if (sharedPreferencesHelper.getInferenceRepetitionPenaltyEnabled()) sharedPreferencesHelper.getInferenceRepetitionPenaltyValue()
-                    .toDoubleOrNull() else null,
-                presencePenalty = if (sharedPreferencesHelper.getInferencePresencePenaltyEnabled()) sharedPreferencesHelper.getInferencePresencePenaltyValue()
-                    .toDoubleOrNull() else null,
-
-                // === AUDIO modality ===
-                // === AUDIO modality ===
-                modalities = if (isLyria) {
-                    listOf("text", "audio")
-                } else null,
-
-                // === REASONING CONFIG ===
-                reasoning = if (_isReasoningEnabled.value == true && isReasoningModel(
-                        _activeChatModel.value
-                    )
-                ) {
-                    if (sharedPreferencesHelper.getAdvancedReasoningEnabled()) {
-                        Reasoning(
-                            enabled = true,
-                            exclude = sharedPreferencesHelper.getReasoningExclude(),
-                            effort = effort,
-                            max_tokens = maxRTokens
-                        )
-                    } else {
-                        Reasoning(enabled = true, exclude = false)
-                    }
-                } else if (_isReasoningEnabled.value == false && isReasoningModel(_activeChatModel.value)) {
-                    Reasoning(enabled = false, exclude = true)
-                } else {
-                    null
-                }
-            )
-
-            try {
-                httpClient.preparePost(activeChatUrl) {
-                    header("Authorization", "Bearer $activeChatApiKey")
-                    header("HTTP-Referer", "https://github.com/stardomains3/oxproxion/")
-                    header("X-Title", "oxproxion")
-                    contentType(ContentType.Application.Json)
-                    setBody(chatRequest)
-                }.execute { httpResponse ->
-                    if (!httpResponse.status.isSuccess()) {
-                        val errorBody = try {
-                            httpResponse.bodyAsText()
-                        } catch (ex: Exception) {
-                            ex.rethrowIfCancelled()
-                            "No details"
-                        }
-                        throw Exception(parseOpenRouterError(errorBody))
-                    }
-
-                    val channel = httpResponse.body<ByteReadChannel>()
-                    var accumulatedResponse = ""
-                    var accumulatedReasoning = ""
-                    var hasUsedReasoningDetails = false
-
-                    var finish_reason: String? = null
-                    val toolCallBuffer = mutableListOf<ToolCall>()
-                    val accumulatedAnnotations = mutableListOf<Annotation>()
-                    val accumulatedImages = mutableListOf<String>()
-
-                    // --- AUDIO variables ---
-                    val audioBuffer = StringBuilder()
-
-                    while (!channel.isClosedForRead) {
-                        val line = channel.readLine() ?: continue
-                        if (line.startsWith("data:")) {
-                            val jsonString = line.substring(5).trim()
-                            if (jsonString == "[DONE]") {
-                                continue  // Keep reading — OpenRouter can send data after [DONE]
-                            }
-
-                            try {
-                                val chunk = json.decodeFromString<StreamedChatResponse>(jsonString)
-
-                                // Handle mid-stream error
-                                chunk.error?.let { apiError ->
-                                    val rawDetails =
-                                        "Code: ${apiError.code ?: "unknown"} - ${apiError.message ?: "Mid-stream error"}"
-                                    withContext(Dispatchers.Main) {
-                                        handleError(Exception(rawDetails), thinkingMessage)
-                                    }
-                                    return@execute
-                                }
-
-                                val choice = chunk.choices.firstOrNull()
-                                finish_reason = choice?.finish_reason ?: finish_reason
-                                val delta = choice?.delta
-
-                                // === AUDIO ACCUMULATION ===
-                                delta?.audio?.let { audioDelta ->
-                                    audioDelta.data?.let { audioBuffer.append(it) }
-                                }
-
-                                // === TEXT ACCUMULATION ===
-                                var contentChanged = false
-                                if (!delta?.content.isNullOrEmpty()) {
-                                    val isFirstContentChunk = accumulatedResponse.isEmpty()
-                                    accumulatedResponse += delta.content
-                                    contentChanged = true
-
-                                    if (isFirstContentChunk) {
-                                        withContext(Dispatchers.Main) {
-                                            updateMessages { list ->
-                                                val index = indexOfMessage(list, thinkingMessage)
-
-                                                if (index != -1) {
-                                                    list[index] = FlexibleMessage(
-                                                        role = "assistant",
-                                                        content = JsonPrimitive(accumulatedResponse),
-                                                        reasoning = accumulatedReasoning
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // === REASONING ACCUMULATION ===
-                                var reasoningChanged = false
-                                if (delta?.reasoning_details?.isNotEmpty() == true) {
-                                    hasUsedReasoningDetails = true
-                                    delta.reasoning_details.forEach { detail ->
-                                        val chunk = when {
-                                            detail.type == "reasoning.text" && detail.text != null -> detail.text
-                                            detail.type == "reasoning.summary" && detail.summary != null -> detail.summary
-                                            else -> null
-                                        }
-                                        if (chunk != null) {
-                                            accumulatedReasoning += chunk   // No fences, ever
-                                            reasoningChanged = true
-                                        }
-                                    }
-                                } else if (!hasUsedReasoningDetails && !delta?.reasoning.isNullOrEmpty()) {
-                                    accumulatedReasoning += delta.reasoning   // No fences
-                                    reasoningChanged = true
-                                }
-
-
-                                // === REAL-TIME UI UPDATE ===
-                                if (contentChanged || reasoningChanged) {
-                                    withContext(Dispatchers.Main) {
-                                        updateMessages { list ->
-                                            if (list.isNotEmpty()) {
-                                                val last = list.last()
-                                                list[list.size - 1] = last.copy(
-                                                    content = JsonPrimitive(accumulatedResponse),
-                                                    reasoning = accumulatedReasoning
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // === TOOL CALLS BUFFERING ===
-                                delta?.toolCalls?.forEach { deltaTc ->
-                                    val index = deltaTc.index
-                                    if (index >= toolCallBuffer.size) {
-                                        toolCallBuffer.add(
-                                            ToolCall(
-                                                id = deltaTc.id ?: "",
-                                                type = deltaTc.type ?: "function",
-                                                function = FunctionCall(
-                                                    name = deltaTc.function?.name ?: "",
-                                                    arguments = deltaTc.function?.arguments ?: ""
-                                                )
-                                            )
-                                        )
-                                    } else {
-                                        val existing = toolCallBuffer[index]
-                                        toolCallBuffer[index] = existing.copy(
-                                            function = existing.function.copy(
-                                                name = existing.function.name + (deltaTc.function?.name
-                                                    ?: ""),
-                                                arguments = existing.function.arguments + (deltaTc.function?.arguments
-                                                    ?: "")
-                                            )
-                                        )
-                                    }
-                                }
-
-                                // === ANNOTATIONS & IMAGES ===
-                                accumulatedAnnotations.addAll(delta?.annotations ?: emptyList())
-                                delta?.images?.forEach { accumulatedImages.add(it.image_url.url) }
-
-                            } catch (e: Exception) {
-                                e.rethrowIfCancelled()
-                            }
-                        }
-                    }
-
-                    // ============================================================
-                    //  POST-STREAM PROCESSING
-                    // ============================================================
-
-                    // --- 1. Finish reason handling ---
-                    when (finish_reason) {
-                        "error" -> {
-                            val errorMsg =
-                                "**Error:** The model encountered an error while generating the response. Please try again."
-                            withContext(Dispatchers.Main) {
-                                handleError(Exception(errorMsg), thinkingMessage)
-                            }
-                            return@execute
-                        }
-
-                        "content_filter" -> {
-                            val errorMsg =
-                                "**Error:** The response was filtered due to content policies. Please rephrase your query."
-                            withContext(Dispatchers.Main) {
-                                handleError(Exception(errorMsg), thinkingMessage)
-                            }
-                            return@execute
-                        }
-
-                        "length" -> {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    getApplication<Application>().applicationContext,
-                                    "Response was truncated due to max_tokens limit.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-
-                        "tool_calls", "stop", null -> { /* Normal */
-                        }
-
-                        else -> {
-                        }
-                    }
-
-
-                    // --- 3. Download generated images ---
-                    val downloadedUris = if (accumulatedImages.isNotEmpty()) {
-                        downloadImages(accumulatedImages)
-                    } else emptyList()
-
-                    // --- 4. Save Audio if present ---
-                    if (audioBuffer.isNotEmpty()) {
-                        try {
-                            val audioBytes = Base64.getDecoder().decode(audioBuffer.toString())
-                            val filename = "lyria_${System.currentTimeMillis()}.mp3"
-                            val mimeType = "audio/mpeg"
-                            saveBinaryFileToDownloads(filename, audioBytes, mimeType)
-                            _toolUiEvent.postValue(Event("Music saved: $filename"))
-                        } catch (e: Exception) {
-                            e.rethrowIfCancelled()
-                            _toolUiEvent.postValue(Event("Audio save failed: ${e.message}"))
-                        }
-                    }
-
-                    // --- 5. Citations ---
-                    val citationsMarkdown = if (sharedPreferencesHelper.getShowCitations()) {
-                        formatCitations(accumulatedAnnotations)
-                    } else ""
-                    for (i in toolCallBuffer.indices) {
-                        if (toolCallBuffer[i].id.isBlank()) {
-                            toolCallBuffer[i] =
-                                toolCallBuffer[i].copy(id = "call_${UUID.randomUUID()}")
-                        }
-                    }
-                    // --- 6. Final UI Update ---
-                    val hadToolCalls = toolCallBuffer.isNotEmpty()
-                    if (hadToolCalls && !toolCallsHandledForTurn) {
-                        val assistantMessage = FlexibleMessage(
-                            role = "assistant",
-                            content = JsonPrimitive(accumulatedResponse + citationsMarkdown),
-                            toolCalls = toolCallBuffer,
-                            reasoning = accumulatedReasoning,
-                            imageUri = downloadedUris.firstOrNull()
-                        )
-                        withContext(Dispatchers.Main) {
-                            updateMessages {
-                                val last = it.last()
-                                it[it.size - 1] = assistantMessage
-                            }
-                        }
-                        handleToolCalls(toolCallBuffer, thinkingMessage)
-                    } else {
-                        val finalContent = (accumulatedResponse + citationsMarkdown)
-                            .takeIf { it.isNotBlank() } ?: "No response received."
-
-                        withContext(Dispatchers.Main) {
-                            updateMessages { list ->
-                                if (list.isNotEmpty()) {
-                                    val last = list.last()
-                                    list[list.size - 1] = last.copy(
-                                        content = JsonPrimitive(finalContent),
-                                        reasoning = accumulatedReasoning,
-                                        imageUri = downloadedUris.firstOrNull()
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // --- 7. Notification logic ---
-                    if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                        val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                        val displayName = getModelDisplayName(apiIdentifier)
-                        val truncatedResponse = if (accumulatedResponse.length > 3900) {
-                            accumulatedResponse.take(3900) + "..."
-                        } else {
-                            accumulatedResponse
-                        }
-                        sharedPreferencesHelper.saveLastAiResponseForChannel(2, truncatedResponse)
-                        ForegroundService.updateNotificationStatus(
-                            displayName,
-                            "Response Received."
-                        )
-                    }
-                }
-            } catch (e: Throwable) {
                 e.rethrowIfCancelled()
-                withContext(Dispatchers.Main) {
-                    handleError(e, thinkingMessage)
-                    if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                        val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                        val displayName = getModelDisplayName(apiIdentifier)
-                        sharedPreferencesHelper.saveLastAiResponseForChannel(2, "Error!")
-                        ForegroundService.updateNotificationStatus(displayName, "Error!")
-                    }
-                }
+                return
             }
+            // The history as it is before the next placeholder joins it.
+            messages = withSystemMessage(_chatMessages.value)
+            placeholder = FlexibleMessage(role = "assistant", content = JsonPrimitive("working..."))
+            withContext(Dispatchers.Main) {
+                updateMessages { it.add(placeholder) }
+                _scrollToBottomEvent.value = Event(Unit)
+            }
+            stream = false
         }
     }
 
-
-    private suspend fun handleNonStreamedResponseLAN(
-        modelForRequest: String,
-        messagesForApiRequest: List<FlexibleMessage>,
-        thinkingMessage: FlexibleMessage?
-    ) {
-        withTimeout((sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L).milliseconds) {
-            withContext(Dispatchers.IO) {
-                val sharedPreferencesHelper =
-                    SharedPreferencesHelper(getApplication<Application>().applicationContext)
-
-                val maxTokens = if (sharedPreferencesHelper.getMaxTokensEnabled()) {
-                    try {
-                        sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        12000
-                    }
-                } else null
-
-                val isReasoningModel = isReasoningModel(_activeChatModel.value)
-                val lanProvider = sharedPreferencesHelper.getLanProvider()
-
-                // --- Canonical reasoning state (shared by all providers) ---
-                val reasoningOn = _isReasoningEnabled.value == true
-                val advancedOn = sharedPreferencesHelper.getAdvancedReasoningEnabled()
-                val storedEffort = sharedPreferencesHelper.getReasoningEffort()
-                val effort = if (advancedOn) storedEffort else "default"
-// "none" effort = explicit off, same as the reasoning toggle being off
-                val thinkingOff = !reasoningOn || effort == "none"
-
-                // Canonical -> server vocabulary (servers accept low/medium/high)
-                fun mapEffort(e: String): String = when (e) {
-                    "minimal" -> "low"
-                    "max", "xhigh" -> "high"
-                    else -> e
+    /** Sends one chat completion and reads its whole reply. A streamed one is shown as it arrives. */
+    private suspend fun requestReply(
+        model: String,
+        messages: List<FlexibleMessage>,
+        placeholder: FlexibleMessage,
+        stream: Boolean,
+    ): ChatReply = withContext(Dispatchers.IO) {
+        val backend = chatBackend()
+        val chatRequest = buildChatRequest(model, messages, stream, chatRequestSettings(model, backend), backend)
+        val reply = if (stream) {
+            onBackend(backend, placeholder) { client, markConnected ->
+                client.preparePost(activeChatUrl) { chatCompletion(chatRequest, backend) }.execute { response ->
+                    markConnected()
+                    response.throwIfFailed()
+                    readStreamedReply(response.body<ByteReadChannel>(), placeholder, backend)
                 }
-
-// For oMLX: send the exact level if the model advertises it (so xhigh/max work on Inkling-2-Mini).
-// Fall back to mapEffort() only for older saved models with no cached reasoningEfforts.
-                val omlxEffort: String? =
-                    if (lanProvider == LAN_PROVIDER_OMLX && !thinkingOff && effort != "default") {
-                        val supported = getActiveLlmModel()
-                            ?.takeIf { it.apiIdentifier == modelForRequest }
-                            ?.reasoningEfforts
-                            .orEmpty()
-                        when {
-                            supported.isEmpty() -> mapEffort(effort)
-                            effort in supported -> effort
-                            effort == "minimal" && "low" in supported -> "low"
-                            else -> null // Unsupported for this model → let server use its default (matches UI)
-                        }
-                    } else null
-
-                val llamaCppKwargs = if (isReasoningModel && (
-                            lanProvider == LAN_PROVIDER_LLAMA_CPP ||
-                                    lanProvider == LAN_PROVIDER_OMLX ||
-                                    lanProvider == LAN_PROVIDER_MLX_LM
-                            )
-                ) {
-                    buildMap<String, JsonElement> {
-                        put("enable_thinking", JsonPrimitive(!thinkingOff))
-                        if (lanProvider == LAN_PROVIDER_OMLX) {
-                            when {
-                                thinkingOff -> put("reasoning_effort", JsonPrimitive("none"))
-                                omlxEffort != null -> put(
-                                    "reasoning_effort",
-                                    JsonPrimitive(omlxEffort)
-                                )
-                            }
-                        }
-                    }
-                } else null
-
-// --- Top-level reasoning_effort, per provider ---
-                val reasoningEffortParam: String? = when (lanProvider) {
-                    LAN_PROVIDER_OLLAMA ->
-                        if (thinkingOff) "none"
-                        else if (effort == "default") "medium"
-                        else mapEffort(effort)
-
-                    LAN_PROVIDER_SPLASH -> {
-                        val mapped = when {
-                            thinkingOff -> "none"
-                            effort == "default" -> null
-                            effort == "xhigh" -> "xhigh"
-                            else -> mapEffort(effort)
-                        }
-                        resolveLanReasoningEffort(modelForRequest, mapped)
-                    }
-                    // oMLX: effort travels in chat_template_kwargs (above). Never send "off"
-                    // top-level — oMLX merges it into the template where it raises → "low".
-                    LAN_PROVIDER_OMLX -> omlxEffort
-                    // llama.cpp / mlx_lm: only send when user picked a concrete level
-                    LAN_PROVIDER_LLAMA_CPP, LAN_PROVIDER_MLX_LM ->
-                        if (!thinkingOff && effort != "default") mapEffort(effort) else null
-
-                    else -> null
+            }
+        } else {
+            withTimeout((sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L).milliseconds) {
+                val response = onBackend(backend, placeholder) { client, markConnected ->
+                    client.post(activeChatUrl) { chatCompletion(chatRequest, backend) }.also { markConnected() }
                 }
+                response.throwIfFailed()
+                response.body<ChatResponse>().toReply()
+            }
+        }
+        reply.copy(content = backend.contentToShow(reply.content))
+    }
 
-// --- Nativ + oMLX: top-level boolean (harmless where unread) ---
-                val nativThinking = if (isReasoningModel && (
-                            lanProvider == LAN_PROVIDER_NATIV || lanProvider == LAN_PROVIDER_OMLX
-                            )
-                ) {
-                    !thinkingOff
-                } else null
+    private fun ChatBackend.contentToShow(content: String): String =
+        if (this is ChatBackend.Lan) stripLeadingThinkClose(content) else content
 
+    /**
+     * Runs [call] with the client of [backend]. A LAN call that cannot connect may bring the
+     * WireGuard tunnel up and run once more, until it reports that it is connected.
+     */
+    private suspend fun <T> onBackend(
+        backend: ChatBackend,
+        placeholder: FlexibleMessage,
+        call: suspend (client: HttpClient, markConnected: () -> Unit) -> T,
+    ): T = when (backend) {
+        is ChatBackend.Lan ->
+            executeWithLanFallback(placeholder) { markConnected -> call(lanHttpClient, markConnected) }
 
-                val chatRequest = ChatRequest(
-                    model = modelForRequest,
-                    messagesForApiRequest.sanitizedForApi(),
-                    think = null, // NOT supported on /v1/chat/completions (Responses API only)
-                    // Ollama OpenAI-compatible endpoint: reasoning_effort is the only
-                    // thinking control on /v1/chat/completions.
-                    reasoningEffort = reasoningEffortParam,
-                    enableThinking = nativThinking,
-                    chatTemplateKwargs = llamaCppKwargs,
-                    max_tokens = maxTokens,
-                    tools = if (_isToolsEnabled.value == true) buildTools() else null,
-                    toolChoice = if (_isToolsEnabled.value == true) "auto" else null,
-                    // === INFERENCE PARAMETERS ===
-                    temperature = if (sharedPreferencesHelper.getInferenceTempEnabled()) sharedPreferencesHelper.getInferenceTempValue()
-                        .toDoubleOrNull() else null,
-                    topP = if (sharedPreferencesHelper.getInferenceTopPEnabled()) sharedPreferencesHelper.getInferenceTopPValue()
-                        .toDoubleOrNull() else null,
-                    topK = if (sharedPreferencesHelper.getInferenceTopKEnabled()) sharedPreferencesHelper.getInferenceTopKValue() else null,
-                    minP = if (sharedPreferencesHelper.getInferenceMinPEnabled()) sharedPreferencesHelper.getInferenceMinPValue()
-                        .toDoubleOrNull() else null,
-                    repetitionPenalty = if (sharedPreferencesHelper.getInferenceRepetitionPenaltyEnabled()) sharedPreferencesHelper.getInferenceRepetitionPenaltyValue()
-                        .toDoubleOrNull() else null,
-                    presencePenalty = if (sharedPreferencesHelper.getInferencePresencePenaltyEnabled()) sharedPreferencesHelper.getInferencePresencePenaltyValue()
-                        .toDoubleOrNull() else null
+        is ChatBackend.OpenRouter -> call(httpClient) {}
+    }
 
+    private fun HttpRequestBuilder.chatCompletion(chatRequest: ChatRequest, backend: ChatBackend) {
+        header("Authorization", "Bearer $activeChatApiKey")
+        if (backend is ChatBackend.OpenRouter) {
+            header("HTTP-Referer", "https://github.com/stardomains3/oxproxion/")
+            header("X-Title", "oxproxion")
+        }
+        contentType(ContentType.Application.Json)
+        setBody(chatRequest)
+    }
+
+    private suspend fun HttpResponse.throwIfFailed() {
+        if (status.isSuccess()) return
+        val errorBody = try {
+            bodyAsText()
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
+            "No details"
+        }
+        throw Exception(parseOpenRouterError(errorBody))
+    }
+
+    private fun chatBackend(): ChatBackend = if (activeModelIsLan()) {
+        ChatBackend.Lan(sharedPreferencesHelper.getLanProvider())
+    } else {
+        ChatBackend.OpenRouter(
+            reasoningExclude = sharedPreferencesHelper.getReasoningExclude(),
+            reasoningMaxTokens = sharedPreferencesHelper.getReasoningMaxTokens(),
+            webSearch = if (sharedPreferencesHelper.getWebSearchBoolean()) {
+                WebSearchSettings(
+                    engine = getWebSearchEngine(),
+                    maxResults = sharedPreferencesHelper.getWebSearchMaxResults(),
+                    contextSize = sharedPreferencesHelper.getWebSearchContextSize(),
                 )
+            } else null,
+            transforms = sharedPreferencesHelper.getOpenRouterTransformsEnabled(),
+        )
+    }
 
-                val response = executeWithLanFallback(thinkingMessage) { markConnected ->
-                    lanHttpClient.post(activeChatUrl) {
-                        header("Authorization", "Bearer $activeChatApiKey")
-                        contentType(ContentType.Application.Json)
-                        setBody(chatRequest)
-                    }.also { markConnected() }
-                }
+    private fun chatRequestSettings(model: String, backend: ChatBackend): ChatRequestSettings {
+        val prefs = sharedPreferencesHelper
+        return ChatRequestSettings(
+            maxTokens = prefs.getMaxTokens().takeIf { prefs.getMaxTokensEnabled() },
+            tools = if (_isToolsEnabled.value == true) buildTools() else null,
+            inference = InferenceSettings(
+                temperature = prefs.getInferenceTempValue().takeIf { prefs.getInferenceTempEnabled() },
+                topP = prefs.getInferenceTopPValue().takeIf { prefs.getInferenceTopPEnabled() },
+                topK = prefs.getInferenceTopKValue().takeIf { prefs.getInferenceTopKEnabled() },
+                minP = prefs.getInferenceMinPValue().takeIf { prefs.getInferenceMinPEnabled() },
+                repetitionPenalty = prefs.getInferenceRepetitionPenaltyValue()
+                    .takeIf { prefs.getInferenceRepetitionPenaltyEnabled() },
+                presencePenalty = prefs.getInferencePresencePenaltyValue()
+                    .takeIf { prefs.getInferencePresencePenaltyEnabled() },
+            ),
+            reasoning = ReasoningSettings(
+                enabled = _isReasoningEnabled.value == true,
+                modelCanReason = isReasoningModel(model),
+                advanced = prefs.getAdvancedReasoningEnabled(),
+                effort = prefs.getReasoningEffort(),
+                // A LAN model carries its efforts itself; an OpenRouter one has them in the catalogue.
+                modelEfforts = when (backend) {
+                    is ChatBackend.Lan -> getActiveLlmModel()?.takeIf { it.apiIdentifier == model }
+                    is ChatBackend.OpenRouter -> prefs.getOpenRouterModels().find { it.apiIdentifier == model }
+                }?.reasoningEfforts.orEmpty(),
+            ),
+        )
+    }
 
+    /** Reads a streamed reply to its end, showing the text and the reasoning as they grow. */
+    private suspend fun readStreamedReply(
+        channel: ByteReadChannel,
+        placeholder: FlexibleMessage,
+        backend: ChatBackend,
+    ): ChatReply {
+        val accumulator = ChatStreamAccumulator(json)
+        // No stop at [DONE]: OpenRouter can send data after it.
+        while (!channel.isClosedForRead) {
+            val line = channel.readLine() ?: continue
+            val step = accumulator.accept(line)
+            if (step == StreamStep.FAILED) break
+            if (step == StreamStep.NOTHING) continue
 
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (ex: Exception) {
-                        ex.rethrowIfCancelled()
-                        "No details"
+            val soFar = FlexibleMessage(
+                role = "assistant",
+                content = JsonPrimitive(backend.contentToShow(accumulator.content)),
+                reasoning = accumulator.reasoning,
+            )
+            withContext(Dispatchers.Main) {
+                updateMessages { list ->
+                    if (step == StreamStep.FIRST_CONTENT) {
+                        val index = indexOfMessage(list, placeholder)
+                        if (index != -1) list[index] = soFar
                     }
-
-                    // You may need to adjust this parser for Ollama/LM Studio specifically
-                    val lanError = parseOpenRouterError(errorBody)
-
-                    if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                        val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                        val displayName = getModelDisplayName(apiIdentifier)
-                        sharedPreferencesHelper.saveLastAiResponseForChannel(
-                            2,
-                            lanError
-                        )
-                        ForegroundService.updateNotificationStatus(displayName, "Error!")
-                    }
-
-                    throw Exception(lanError)
-                }
-
-                response.body<ChatResponse>()
-            }.let { chatResponse ->
-                withContext(Dispatchers.Main) {
-                    val choice = chatResponse.choices.firstOrNull()
-                    val finishReason = choice?.finish_reason
-                    var errorHandled = false
-                    choice?.error?.let { error ->
-                        handleErrorResponse(error, thinkingMessage)
-                        errorHandled = true
-                    }
-                    if (!errorHandled) {
-                        when (finishReason) {
-                            "error" -> {
-                                val errorMsg =
-                                    "**Error:** The model encountered an error while generating the response. Please try again."
-                                handleError(Exception(errorMsg), thinkingMessage)
-                                return@withContext
-                            }
-
-                            "content_filter" -> {
-                                val errorMsg =
-                                    "**Error:** The response was filtered due to content policies. Please rephrase your query."
-                                handleError(Exception(errorMsg), thinkingMessage)
-                                return@withContext
-                            }
-
-                            "length" -> {
-
-                                Toast.makeText(
-                                    getApplication<Application>().applicationContext,
-                                    "Response was truncated due to max_tokens limit.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-
-                            }
-
-                            "tool_calls", "stop", null -> {
-                            }
-
-                            else -> {
-
-                            }
-                        }
-                    }
-
-                    if (choice?.message?.toolCalls?.isNotEmpty() == true && !toolCallsHandledForTurn && _isToolsEnabled.value == true) {
-                        val toolCalls = choice.message.toolCalls.map { tc ->
-                            if (tc.id.isBlank()) tc.copy(id = "call_${UUID.randomUUID()}") else tc
-                        }
-
-
-                        val citationsMarkdown = if (sharedPreferencesHelper.getShowCitations()) {
-                            formatCitations(choice.message.annotations)
-                        } else {
-                            ""
-                        }
-                        val rawContent = choice.message.content ?: ""
-                        val cleanContent = if (rawContent.trimStart().startsWith("</think>")) {
-                            rawContent.substringAfter("</think>").trimStart()
-                        } else {
-                            rawContent
-                        }
-                        val reasoningForDisplay = extractReasoning(choice.message)
-// -------------------------
-                        val assistantMessage = FlexibleMessage(
-                            role = "assistant",
-                            content = JsonPrimitive(cleanContent + citationsMarkdown),
-                            toolCalls = toolCalls,
-                            reasoning = reasoningForDisplay
-                        )
-                        updateMessages { list ->
-                            if (thinkingMessage != null) {
-                                val index = indexOfMessage(list, thinkingMessage)
-
-                                if (index != -1) list[index] = assistantMessage
-                            } else {
-                                list.add(assistantMessage)
-                            }
-                        }
-                        // Tools do network and file work; keep them off the main thread.
-                        withContext(Dispatchers.IO) { handleToolCalls(toolCalls, thinkingMessage) }
-                    } else {
-                        val downloadedUris = choice?.message?.images?.let { images ->
-                            val imageUrls = images.map { it.image_url.url }
-                            downloadImages(imageUrls)
-                        } ?: emptyList()
-
-                        handleSuccessResponse(
-                            chatResponse,
-                            thinkingMessage,
-                            downloadedUris
-                        )
+                    if (list.isNotEmpty()) {
+                        list[list.lastIndex] = list.last().copy(content = soFar.content, reasoning = soFar.reasoning)
                     }
                 }
             }
         }
+        return accumulator.reply()
+    }
+
+    /**
+     * Finishes one reply: puts it in the chat in place of [placeholder] and saves what came
+     * with it. Returns the tool calls to run; none means the turn is over.
+     */
+    private suspend fun showReply(reply: ChatReply, placeholder: FlexibleMessage, streamed: Boolean): List<ToolCall> {
+        // What had streamed in before the failure stays in the chat.
+        reply.failure?.let { throw Exception(it) }
+        if (reply.truncated) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    getApplication<Application>().applicationContext,
+                    "Response was truncated due to max_tokens limit.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        val imageUri = downloadImages(reply.imageUrls).firstOrNull()
+        if (reply.audio.isNotEmpty()) saveGeneratedAudio(reply.audio)
+
+        // Tools the user has switched off since the request went out are not run.
+        val runTools = _isToolsEnabled.value == true && reply.toolCalls.isNotEmpty()
+        val message = reply.toMessage(sharedPreferencesHelper.getShowCitations(), runTools, imageUri)
+        withContext(Dispatchers.Main) {
+            updateMessages { list ->
+                // A streamed reply has already taken the placeholder's place, at the end of the list.
+                val index = indexOfMessage(list, placeholder).takeIf { it != -1 }
+                    ?: if (streamed) list.lastIndex else -1
+                if (index != -1) list[index] = message
+            }
+        }
+        if (!runTools) {
+            val text = reply.content.ifBlank { NO_RESPONSE_TEXT }
+            updateReplyNotification(if (text.length > 3900) text.take(3900) + "..." else text, "Response Received.")
+        }
+        return message.toolCalls.orEmpty()
+    }
+
+    private suspend fun saveGeneratedAudio(base64Audio: String) = withContext(Dispatchers.IO) {
+        try {
+            val filename = "lyria_${System.currentTimeMillis()}.mp3"
+            saveBinaryFileToDownloads(filename, Base64.getDecoder().decode(base64Audio), "audio/mpeg")
+            _toolUiEvent.postValue(Event("Music saved: $filename"))
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
+            _toolUiEvent.postValue(Event("Audio save failed: ${e.message}"))
+        }
+    }
+
+    /** Sets the status of the foreground notification and the text its speak and copy actions use. */
+    private fun updateReplyNotification(text: String, status: String) {
+        if (!ForegroundService.isRunningForeground || !sharedPreferencesHelper.getNotiPreference()) return
+        sharedPreferencesHelper.saveLastAiResponseForChannel(2, text)
+        val modelName = getModelDisplayName(activeChatModel.value ?: "Unknown Model")
+        ForegroundService.updateNotificationStatus(modelName, status)
     }
 
     private suspend fun handleImageGeneration(
@@ -2832,213 +1893,6 @@ class ChatViewModel(
 
         return uri.toString()
     }
-
-
-    private suspend fun handleNonStreamedResponse(
-        modelForRequest: String,
-        messagesForApiRequest: List<FlexibleMessage>,
-        thinkingMessage: FlexibleMessage?
-    ) {
-        withTimeout((sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L).milliseconds) {
-            withContext(Dispatchers.IO) {
-                val sharedPreferencesHelper =
-                    SharedPreferencesHelper(getApplication<Application>().applicationContext)
-                val webSearchOpts =
-                    if (sharedPreferencesHelper.getWebSearchBoolean() && !activeModelIsLan()) {
-                        WebSearchOptions(
-                            searchContextSize = sharedPreferencesHelper.getWebSearchContextSize()
-                        )
-                    } else null
-                val maxTokens = if (sharedPreferencesHelper.getMaxTokensEnabled()) {
-                    try {
-                        sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        12000
-                    }
-                } else null
-
-                val maxRTokens = sharedPreferencesHelper.getReasoningMaxTokens()?.takeIf { it > 0 }
-                val effort =
-                    if (maxRTokens == null) resolveReasoningEffort(modelForRequest) else null
-                val chatRequest = ChatRequest(
-                    model = modelForRequest,
-                    messagesForApiRequest.sanitizedForApi(),
-                    transforms = if (sharedPreferencesHelper.getOpenRouterTransformsEnabled() && !activeModelIsLan())
-                        listOf("middle-out")
-                    else
-                        null,
-                    max_tokens = maxTokens,
-                    reasoning = if (_isReasoningEnabled.value == true && isReasoningModel(
-                            _activeChatModel.value
-                        )
-                    ) {
-                        if (sharedPreferencesHelper.getAdvancedReasoningEnabled()) {
-                            Reasoning(
-                                enabled = true,
-                                exclude = sharedPreferencesHelper.getReasoningExclude(),
-                                effort = effort,
-                                max_tokens = maxRTokens
-                            )
-                        } else {
-                            Reasoning(enabled = true, exclude = false)
-                        }
-                    } else if (_isReasoningEnabled.value == false && isReasoningModel(
-                            _activeChatModel.value
-                        )
-                    ) {
-                        Reasoning(enabled = false, exclude = true)
-                    } else {
-                        null
-                    },
-                    tools = if (_isToolsEnabled.value == true) buildTools() else null,
-                    toolChoice = if (_isToolsEnabled.value == true) "auto" else null,
-                    plugins = buildWebSearchPlugin(),
-                    webSearchOptions = webSearchOpts,
-                    // === INFERENCE PARAMETERS ===
-                    temperature = if (sharedPreferencesHelper.getInferenceTempEnabled()) sharedPreferencesHelper.getInferenceTempValue()
-                        .toDoubleOrNull() else null,
-                    topP = if (sharedPreferencesHelper.getInferenceTopPEnabled()) sharedPreferencesHelper.getInferenceTopPValue()
-                        .toDoubleOrNull() else null,
-                    topK = if (sharedPreferencesHelper.getInferenceTopKEnabled()) sharedPreferencesHelper.getInferenceTopKValue() else null,
-                    minP = if (sharedPreferencesHelper.getInferenceMinPEnabled()) sharedPreferencesHelper.getInferenceMinPValue()
-                        .toDoubleOrNull() else null,
-                    repetitionPenalty = if (sharedPreferencesHelper.getInferenceRepetitionPenaltyEnabled()) sharedPreferencesHelper.getInferenceRepetitionPenaltyValue()
-                        .toDoubleOrNull() else null,
-                    presencePenalty = if (sharedPreferencesHelper.getInferencePresencePenaltyEnabled()) sharedPreferencesHelper.getInferencePresencePenaltyValue()
-                        .toDoubleOrNull() else null,
-
-                    )
-
-                val response = httpClient.post(activeChatUrl) {
-                    header("Authorization", "Bearer $activeChatApiKey")
-                    header("HTTP-Referer", "https://github.com/stardomains3/oxproxion/")
-                    header("X-Title", "oxproxion")
-                    contentType(ContentType.Application.Json)
-                    setBody(chatRequest)
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (ex: Exception) {
-                        ex.rethrowIfCancelled()
-                        "No details"
-                    }
-                    val openRouterError = parseOpenRouterError(errorBody)  // Use the parser!
-                    if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                        val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                        val displayName = getModelDisplayName(apiIdentifier)
-                        sharedPreferencesHelper.saveLastAiResponseForChannel(
-                            2,
-                            openRouterError
-                        )//#ttsnoti
-                        ForegroundService.updateNotificationStatus(displayName, "Error!")
-                    }
-                    throw Exception(openRouterError)  // Now throws friendly message
-                }
-
-                response.body<ChatResponse>()
-            }.let { chatResponse ->
-                withContext(Dispatchers.Main) {
-
-                    val choice = chatResponse.choices.firstOrNull()
-                    val finishReason = choice?.finish_reason
-                    var errorHandled = false
-                    choice?.error?.let { error ->
-                        handleErrorResponse(error, thinkingMessage)
-                        errorHandled = true  // Flag to skip when block
-                    }
-                    if (!errorHandled) {
-                        when (finishReason) {
-                            "error" -> {
-                                val errorMsg =
-                                    "**Error:** The model encountered an error while generating the response. Please try again."
-                                handleError(Exception(errorMsg), thinkingMessage)
-                                return@withContext
-                            }
-
-                            "content_filter" -> {
-                                val errorMsg =
-                                    "**Error:** The response was filtered due to content policies. Please rephrase your query."
-                                handleError(Exception(errorMsg), thinkingMessage)
-                                return@withContext
-                            }
-
-                            "length" -> {
-                                // Show Toast for truncation
-
-                                Toast.makeText(
-                                    getApplication<Application>().applicationContext,
-                                    "Response was truncated due to max_tokens limit.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-
-                                // Still proceed to display the response
-                            }
-
-                            "tool_calls", "stop", null -> {
-                                // Normal cases: Proceed as usual
-                            }
-
-                            else -> {
-                                // Unknown reason: Log for debugging
-                            }
-                        }
-                    }
-
-                    // Trust the presence of tool calls over the finish_reason for robustness.
-                    if (choice?.message?.toolCalls?.isNotEmpty() == true && !toolCallsHandledForTurn && _isToolsEnabled.value == true) {
-                        val toolCalls = choice.message.toolCalls.map { tc ->
-                            if (tc.id.isBlank()) tc.copy(id = "call_${UUID.randomUUID()}") else tc
-                        }
-
-                        // Create the complete assistant message from the response
-                        //old  val citationsMarkdown = formatCitations(choice.message.annotations)
-                        val citationsMarkdown = if (sharedPreferencesHelper.getShowCitations()) {
-                            formatCitations(choice.message.annotations)
-                        } else {
-                            ""
-                        }
-                        val reasoningForDisplay = extractReasoning(choice.message)
-                        // -------------------------
-                        val assistantMessage = FlexibleMessage(
-                            role = "assistant",
-                            content = JsonPrimitive(
-                                (choice.message.content ?: "") + citationsMarkdown
-                            ),
-                            toolCalls = toolCalls,
-                            reasoning = reasoningForDisplay
-                        )
-                        updateMessages { list ->
-                            if (thinkingMessage != null) {
-                                val index = indexOfMessage(list, thinkingMessage)
-
-                                if (index != -1) list[index] = assistantMessage
-                            } else {
-                                list.add(assistantMessage)  // Continuation: Add new bubble (fixes invisible)
-                            }
-                        }
-                        // Tools do network and file work; keep them off the main thread.
-                        withContext(Dispatchers.IO) { handleToolCalls(toolCalls, thinkingMessage) }
-                    } else {
-                        // Download images if present
-                        val downloadedUris = choice?.message?.images?.let { images ->
-                            val imageUrls = images.map { it.image_url.url }
-                            downloadImages(imageUrls)
-                        } ?: emptyList()
-
-                        handleSuccessResponse(
-                            chatResponse,
-                            thinkingMessage,
-                            downloadedUris
-                        )  // Pass Uris
-                    }
-                }
-            }
-        }
-    }
-
     fun refreshHttpClient() {
         httpClient.close()
         lanHttpClient.close()
@@ -3047,73 +1901,6 @@ class ChatViewModel(
         lanHttpClient = createLanHttpClient()
         lanTranscriptionHttpClient = createTransLanHttpClient()
         llmService = LlmService(httpClient)
-    }
-
-    private fun handleSuccessResponse(
-        chatResponse: ChatResponse,
-        thinkingMessage: FlexibleMessage?,
-        downloadedUris: List<String> = emptyList()
-    ) {
-        val message =
-            chatResponse.choices.firstOrNull()?.message ?: throw IllegalStateException("No message")
-        val responseText = message.content ?: "No response received."
-
-        val reasoningForDisplay = extractReasoning(message)
-
-
-        val citationsMarkdown = if (sharedPreferencesHelper.getShowCitations()) {
-            formatCitations(message.annotations)
-        } else {
-            ""
-        }
-
-        val finalContent = responseText + citationsMarkdown
-
-        var finalAiMessage = FlexibleMessage(
-            role = "assistant",
-            content = JsonPrimitive(finalContent),
-            reasoning = reasoningForDisplay
-        )
-        if (downloadedUris.isNotEmpty()) {
-            finalAiMessage = finalAiMessage.copy(imageUri = downloadedUris.first())
-        }
-        updateMessages { list ->
-            if (thinkingMessage != null) {
-                val index = indexOfMessage(list, thinkingMessage)
-
-                if (index != -1) list[index] = finalAiMessage
-            } else {
-                list.add(finalAiMessage)
-            }
-
-            if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-                val displayName = getModelDisplayName(apiIdentifier)
-                val truncatedResponse = if (finalContent.length > 3900) {
-                    finalContent.take(3900) + "..."
-                } else {
-                    finalContent
-                }
-                sharedPreferencesHelper.saveLastAiResponseForChannel(2, truncatedResponse)
-                ForegroundService.updateNotificationStatus(displayName, "Response Received.")
-            }
-        }
-    }
-
-    // New function for detailed error handling
-    private fun handleErrorResponse(error: ErrorResponse, thinkingMessage: FlexibleMessage?) {
-        val detailedMsg = "**Error:**\n---\n(Code: ${error.code}): ${error.message}"
-        // Optionally, include metadata if present
-        error.metadata?.let { meta ->
-        }
-
-        reportChatError(detailedMsg, thinkingMessage)
-        if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-            val apiIdentifier = activeChatModel.value ?: "Unknown Model"
-            val displayName = getModelDisplayName(apiIdentifier)
-            sharedPreferencesHelper.saveLastAiResponseForChannel(2, detailedMsg)//#ttsnoti
-            ForegroundService.updateNotificationStatus(displayName, "Error!")
-        }
     }
 
     private fun handleError(e: Throwable, thinkingMessage: FlexibleMessage?) {
@@ -3487,43 +2274,6 @@ class ChatViewModel(
                     element.jsonObject["image_url"]?.jsonObject?.get("url")?.jsonPrimitive?.content
                 imageUrl?.startsWith("data:image/webp") == true
             } == true
-        }
-    }
-
-    /** Strips blank reasoning/thinking so they're omitted (null) from the JSON payload. */
-    private fun List<FlexibleMessage>.sanitizedForApi(): List<FlexibleMessage> {
-        val cleaned = map { msg ->
-            val cleanReasoning = msg.reasoning?.takeIf { it.isNotBlank() }
-            val cleanThinking = msg.thinking?.takeIf { it.isNotBlank() }
-            if (cleanReasoning == msg.reasoning && cleanThinking == msg.thinking) msg
-            else msg.copy(reasoning = cleanReasoning, thinking = cleanThinking)
-        }
-
-        // Repair pass: recover missing tool_call_ids by pairing tool messages
-        // with the preceding assistant message's tool_calls (by position).
-        var lastCalls: List<ToolCall>? = null
-        var toolIdx = 0
-        return cleaned.map { msg ->
-            when {
-                msg.role == "assistant" && !msg.toolCalls.isNullOrEmpty() -> {
-                    lastCalls = msg.toolCalls
-                    toolIdx = 0
-                    msg
-                }
-
-                msg.role == "tool" -> {
-                    val id = msg.toolCallId?.takeIf { it.isNotBlank() }
-                        ?: lastCalls?.getOrNull(toolIdx)?.id?.takeIf { it.isNotBlank() }
-                    toolIdx++
-                    if (id == null) msg.copy(role = "user", toolCallId = null)
-                    else msg.copy(toolCallId = id)
-                }
-
-                else -> {
-                    lastCalls = null
-                    msg
-                }
-            }
         }
     }
 
@@ -4042,21 +2792,6 @@ class ChatViewModel(
             ?.reasoningMandatory == true
     }
 
-    private fun resolveReasoningEffort(modelId: String): String? {
-        val stored = sharedPreferencesHelper.getReasoningEffort()
-        if (stored == "default") return null  // user wants provider default → omit field
-
-        // Look up the model's supported efforts (catalogue first, custom models second)
-        val efforts = sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelId }?.reasoningEfforts ?: emptyList()
-
-        // No info (custom model, old cache): send as-is and let OpenRouter map it
-        if (efforts.isEmpty()) return stored
-
-        // Stored effort not supported by this model → fall back to its default (omit)
-        return if (stored in efforts) stored else null
-    }
-
     fun fetchOpenRouterModels() {
         viewModelScope.launch {
             try {
@@ -4348,16 +3083,6 @@ class ChatViewModel(
     suspend fun unloadLanModel(model: LlmModel): Boolean =
         lanModelsClient.unloadModel(getCurrentLanProvider(), model)
 
-    private fun resolveLanReasoningEffort(modelId: String, mappedEffort: String?): String? {
-        if (mappedEffort == null) return null
-        val supported = getActiveLlmModel()
-            ?.takeIf { it.apiIdentifier == modelId }
-            ?.reasoningEfforts
-            .orEmpty()
-        if (supported.isEmpty()) return mappedEffort
-        return if (mappedEffort in supported) mappedEffort else null
-    }
-
     /** Applies the user's proxy to a PUBLIC OkHttp client. Never call this on LAN clients. */
     private fun okhttp3.OkHttpClient.Builder.applyPublicProxy() {
         val config = sharedPreferencesHelper.getProxyConfig()
@@ -4367,20 +3092,6 @@ class ChatViewModel(
     }
 
     fun getLanEndpoint(): String? = sharedPreferencesHelper.getLanEndpoint()
-
-    private fun buildWebSearchPlugin(): List<Plugin>? {
-        if (!sharedPreferencesHelper.getWebSearchBoolean() || activeModelIsLan()) return null
-
-        val engine = getWebSearchEngine()
-        val maxResults = sharedPreferencesHelper.getWebSearchMaxResults()
-
-        val plugin = if (engine != "default") {
-            Plugin(id = "web", engine = engine, maxResults = maxResults)
-        } else {
-            Plugin(id = "web", maxResults = maxResults)
-        }
-        return listOf(plugin)
-    }
 
     fun shouldAutoOffWebSearch() = shouldAutoOffWebSearch
 
@@ -4502,23 +3213,6 @@ class ChatViewModel(
         val currentModel = _activeChatModel.value ?: "Unknown"
         val resolver = getApplication<Application>().applicationContext.contentResolver
         ChatHtmlExport.buildChatHtml(messages, currentModel, resolver, ::getMessageText)
-    }
-
-    private fun extractReasoning(message: MessageResponse): String {
-        return message.reasoning_details
-            ?.mapNotNull { d ->
-                when {
-                    d.type == "reasoning.text" && d.text != null -> d.text
-                    d.type == "reasoning.summary" && d.summary != null -> d.summary
-                    else -> null
-                }
-            }
-            ?.joinToString("\n")
-            ?.takeIf { it.isNotBlank() }
-            ?: message.thinking
-            ?: message.reasoning
-            ?: message.reasoningContent
-            ?: ""
     }
 
     /** Gate: suspends until the user answers the dialog. Returns false if denied. */
