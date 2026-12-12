@@ -271,7 +271,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Font Size Button** {{ic_format}} : Makes visible the font resizing buttons for to change the size of the font in the main chat screen.
             *   **Settings Button** {{ic_settings}} : Opens the Settings screen.
             *   **Paste Button** {{ic_paste}} : Pastes the contents of your clipboard to the prompt box; When long-pressed, pastes the clipboard to the prompt box and auto-sends it to your selected model. (This button only appears when extended dock is on.)
-            *   **Speech-to-Text Button** {{ic_mic}} : Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
+            *   **Speech-to-Text Button** {{ic_mic}} : Opens your device's speech recogniser and puts what it heard in the prompt box. Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
            
             ### Settings Screen
             *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.
@@ -342,19 +342,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ---
             
-            ## Audio Transcription Models
-            
-             *   Support for audio transcription models, on a server that has the OpenAI transcription endpoint (`/v1/audio/transcriptions`).
-             *   Click the mic icon on the main chat screen to load your audio file and then click send button.
-             *   Only returns the transcript. These models do not chat.
-             *   For a transcription model, toggle the Transcription toggle in the edit model screen for it to be allowed to attach an audio file.
-             *   Different models may support a different set of audio file formats.
-             *   Non-streaming only. No tools are available for use.
-             *   You can use one of these models as an alternate speech-to-text engine by long-pressing the microphone icon in the chat box. Set your speech-to-text model in Settings > Voice.
-             *   If your have watermark transcription setting on, press and hold the watermark in the main chat screen while you talk. When you lift your finger, your speech is transcribed, copied to the clipboard and entered into the prompt box.
-             *   If you have a transcription model set, set Settings > Voice > Assistant Opens to "Transcription" and have oxproxion set as your system's digital assistant; when you call the app using it as the assistant it will act as speech to text transcriber. It will automatically put the transcribed text on your clipboard and quit.
-            ---
-            
             ## Advanced Reasoning Settings
             
              *   You can enable it and make additional reasoing settings here. Long-press on reasoning button to make its screen appear.
@@ -377,11 +364,10 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while Saved Chats add new entries even when titles match, leaving all existing items intact.
             *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
             *   Share text from any app to oxproxion to start a new chat with it: a sheet lets you pick the system prompt, then send the text or edit it first. Afterwards, Back returns you to the app you shared from.
-            *   You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
             *   A plain http endpoint passes the chat as unencrypted text on your LAN. Use an https endpoint to avoid that.
             *   Notifications and Connectivity Service: The "Connectivity Service Channel" runs and you can hide that; go into your app settings in the system and go to notifications and you can toggle that notification off. ("Connectivity Service Channel") And the only notifications you will receive(if in the app you have the notification bell active) is if the app is back-grounded and there's either an error or you receive the response from the model. Notifications won't show if app is in the foreground. Notifications are auto-dismissed when returning to the app. Closing the app by swiping it away in Recents will shut down the service properly.
             *   Notifications Buttons: "Dismiss" closes the notification. "Open" will bring oxproxion to the foreground. "Speak" will speak aloud the last AI response. You stop the audio here too by pressing stop, dismissing, or swiping the notification away. This is separate from the main app's text-to-speak function.
-            *   If oxproxion is your system digital assistant in your Android settings(Settings->Apps->Default apps), Settings > Voice > Digital Assistant chooses what it opens and, for the chat, which model and system prompt it uses. Each use starts a new chat with the New Chat Defaults, kept apart from your other chats: find them in the chat list's menu under "Assistant chats".
+            *   If oxproxion is your system digital assistant in your Android settings(Settings->Apps->Default apps), Settings > Digital Assistant chooses which model and system prompt it uses. Each use starts a new chat with the New Chat Defaults, kept apart from your other chats: find them in the chat list's menu under "Assistant chats".
             *   **Variable Substitution**: Use `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO), or `{{oxhdt}}` (human-readable) in prompts/system messages. Auto-replaces with current date/time on send.
             *   GitHub Changelogs: <br>[https://github.com/stardomains3/oxproxion/releases](https://github.com/stardomains3/oxproxion/releases)
             *   If tools are not working, you may not have selected the correct folder. The app requires the **Download/oxproxion** folder for tools to work. [Click here to re-select it.](action://reselect-folder)

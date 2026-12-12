@@ -65,7 +65,6 @@ class LanModelsAdapter(
 
         holder.modelIcon.setImageResource(
             when {
-                model.isTranscription -> R.drawable.ic_mic
                 model.isVisionCapable -> R.drawable.ic_vision
                 else -> R.drawable.ic_person
             }

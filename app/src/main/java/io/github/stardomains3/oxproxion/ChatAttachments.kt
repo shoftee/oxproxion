@@ -53,8 +53,6 @@ class PendingAttachments {
     var imageBytes: ByteArray? = null
     var imageMime: String? = null
 
-    var audioBytes: ByteArray? = null
-    var audioFormat: String? = null
 
     val files = mutableListOf<AttachedFile>()
 
@@ -92,7 +90,6 @@ class PendingAttachments {
 /** The system pickers and permission prompts attaching needs. The screen registers them. */
 class AttachmentLaunchers(
     val textFiles: ActivityResultLauncher<String>,
-    val audio: ActivityResultLauncher<Array<String>>,
     val image: ActivityResultLauncher<Intent>,
     val pdf: ActivityResultLauncher<Array<String>>,
     val camera: ActivityResultLauncher<Intent>,
@@ -100,7 +97,7 @@ class AttachmentLaunchers(
 )
 
 /**
- * The paperclip menu and everything it leads to: picking text files, an audio file, an image
+ * The paperclip menu and everything it leads to: picking text files, an image
  * or a PDF page, taking a photo, and the preview of what is attached. Lives as long as the
  * view; the attachments themselves are in [pending].
  *
@@ -136,8 +133,6 @@ class ChatAttachmentsController(
     private fun removePreviewedAttachment() {
         pending.imageBytes = null
         pending.imageMime = null
-        pending.audioBytes = null
-        pending.audioFormat = null
         hidePreview()
         viewModel.setPendingUserImageUri(null)
         binding.previewImageView.setImageBitmap(null)
@@ -154,12 +149,6 @@ class ChatAttachmentsController(
         viewModel.setPendingUserImageUri(null)
     }
 
-    /** The audio has been sent for transcription. */
-    fun clearSentAudio() {
-        pending.audioBytes = null
-        pending.audioFormat = null
-        hidePreview()
-    }
 
     /** The message has been sent with its image and files. */
     fun clearSentMessageAttachments() {
@@ -178,12 +167,6 @@ class ChatAttachmentsController(
             hidePreview()
             toast("Image removed: selected model doesn't support images.")
         }
-        if (pending.audioBytes != null && !viewModel.isTranscriptionModel(model)) {
-            pending.audioBytes = null
-            pending.audioFormat = null
-            hidePreview()
-            toast("Audio removed: selected model doesn't support transcription.")
-        }
     }
 
     /**
@@ -194,17 +177,11 @@ class ChatAttachmentsController(
         hideKeyboard()
         val model = viewModel.activeChatModel.value
         val vision = model != null && viewModel.isVisionModel(model)
-        val transcription = model != null && viewModel.isTranscriptionModel(model)
 
         PopupMenu(context, binding.attachButton).apply {
             menu.add("Text files").setOnMenuItemClickListener {
                 // Broad MIME type; the picker result is filtered to text-like files.
                 launchers.textFiles.launch("*/*"); true
-            }
-            if (transcription) {
-                menu.add("Audio file").setOnMenuItemClickListener {
-                    launchers.audio.launch(arrayOf("audio/*")); true
-                }
             }
             if (vision) {
                 menu.add("Take a photo").setOnMenuItemClickListener {
@@ -401,62 +378,6 @@ class ChatAttachmentsController(
             } catch (e: SecurityException) {
                 // Without it the message still shows the image, from the bytes that were sent.
                 toast("Image access limited; tap won't open full file")
-            }
-        }
-    }
-
-    // ---- Audio file ----
-
-    fun onAudioPicked(uri: Uri?) {
-        uri?.let { processAudioUri(it) }
-    }
-
-    private fun processAudioUri(uri: Uri) {
-        scope.launch {
-            try {
-                val mimeType = context.contentResolver.getType(uri)
-                val extension = uri.lastPathSegment?.substringAfterLast('.')?.lowercase() ?: "wav"
-
-                val supportedFormats =
-                    setOf("wav", "mp3", "flac", "m4a", "ogg", "webm", "aac", "opus")
-                val formatFromMime = when (mimeType) {
-                    "audio/wav", "audio/x-wav" -> "wav"
-                    "audio/mpeg", "audio/mp3" -> "mp3"
-                    "audio/flac" -> "flac"
-                    "audio/mp4", "audio/x-m4a" -> "m4a"
-                    "audio/ogg" -> "ogg"
-                    "audio/webm" -> "webm"
-                    "audio/aac" -> "aac"
-                    "audio/opus", "application/ogg" -> "opus"
-                    else -> extension
-                }
-
-                if (formatFromMime !in supportedFormats && extension !in supportedFormats) {
-                    toast("Unsupported audio format")
-                    return@launch
-                }
-
-                val audioFormat =
-                    if (formatFromMime in supportedFormats) formatFromMime else extension
-
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                }
-
-                if (bytes == null || bytes.size > 25_000_000) {
-                    toast("Audio too large (max 25MB)")
-                    return@launch
-                }
-
-                pending.audioBytes = bytes
-                pending.audioFormat = audioFormat
-
-                binding.previewImageView.setImageResource(android.R.drawable.ic_media_play)
-                showPreview()
-                toast("Audio attached")
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                toast("Failed to read audio: ${e.message}")
             }
         }
     }

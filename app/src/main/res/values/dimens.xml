@@ -1,5 +1,4 @@
 <resources>
     <!-- Above and below each chat message; dropped inside a tool-using turn. -->
     <dimen name="message_vertical_padding">4dp</dimen>
-    <dimen name="touch_target_size">48dp</dimen>
 </resources>

@@ -113,7 +113,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_WG_AUTO_ENABLED = "wg_auto_enabled"
         private const val KEY_WG_TUNNEL_NAME = "wg_tunnel_name"
         private const val PREF_ALLOW_INSECURE_LAN_TLS = "allow_insecure_lan_tls"
-        private const val KEY_WATERMARK_STT_ENABLED = "watermark_stt_enabled"
         private const val KEY_WATERMARK_ICON_VISIBLE = "watermark_icon_visible"
         private const val PREF_LAN_TLS_NOTICE_SHOWN = "lan_tls_notice_shown"
         const val NOTI_ACTION_COPY = "copy"
@@ -121,9 +120,6 @@ class SharedPreferencesHelper(context: Context) {
         const val NOTI_ACTION_DISMISS = "dismiss"
         // In companion object:
 
-        private const val KEY_VOICE_INPUT_MODEL = "voice_input_model"   // before per-provider models
-        private const val KEY_VOICE_INPUT_MODEL_LAN = "voice_input_model_lan"
-        private const val KEY_VOICE_INPUT_PROVIDER = "voice_input_provider" // "lan" or "off"
         private const val KEY_THEME_MODE = "theme_mode"
         const val THEME_SYSTEM = 0
         const val THEME_LIGHT = 1
@@ -180,11 +176,8 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_LAN_ENDPOINT = "lan_endpoint"
         private const val KEY_PRESETS =
             "user_presets"   // removed feature; read once by migrateAssistantPresets
-        private const val KEY_ASSISTANT_MODE = "assistant_mode"
         private const val KEY_ASSISTANT_MODEL = "assistant_model"
         private const val KEY_ASSISTANT_SYSTEM_MESSAGE = "assistant_system_message"
-        const val ASSISTANT_CHAT = "chat"
-        const val ASSISTANT_TRANSCRIPTION = "transcription"
         private const val KEY_SELECTED_FONT = "selected_font"
         private const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
         private const val KEY_CONVERSATION_MODE_ENABLED = "conversation_mode_enabled"
@@ -209,13 +202,6 @@ class SharedPreferencesHelper(context: Context) {
     }
 
 
-
-    fun getPushToTalkEnabled(): Boolean =
-        mainPrefs.getBoolean("push_to_talk_enabled", false)
-
-    fun savePushToTalkEnabled(enabled: Boolean) {
-        mainPrefs.edit { putBoolean("push_to_talk_enabled", enabled) }
-    }
 
     fun getCustomPrompts(): List<Prompt> {
         return decodeStored<List<Prompt>>(KEY_CUSTOM_PROMPTS)?.map { it.copy() } ?: emptyList()
@@ -404,32 +390,6 @@ class SharedPreferencesHelper(context: Context) {
             effort
         )
     }
-
-    fun getVoiceInputModel(): String {
-        migrateVoiceInputModel()
-        return mainPrefs.getString(KEY_VOICE_INPUT_MODEL_LAN, "") ?: ""
-    }
-
-    fun setVoiceInputModel(model: String) {
-        migrateVoiceInputModel()
-        mainPrefs.edit { putString(KEY_VOICE_INPUT_MODEL_LAN, model) }
-    }
-
-    /** Older versions had one model setting, which belonged to whichever provider was chosen. */
-    private fun migrateVoiceInputModel() {
-        val old = mainPrefs.getString(KEY_VOICE_INPUT_MODEL, null) ?: return
-        val wasLan = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") != "cloud"
-        mainPrefs.edit {
-            if (old.isNotBlank() && wasLan) putString(KEY_VOICE_INPUT_MODEL_LAN, old)
-            remove(KEY_VOICE_INPUT_MODEL)
-        }
-    }
-
-    /** Stored as a provider name because OpenRouter used to be one; a stored "cloud" now counts as off. */
-    fun getVoiceInputEnabled(): Boolean = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") == "lan"
-
-    fun setVoiceInputEnabled(enabled: Boolean) =
-        mainPrefs.edit { putString(KEY_VOICE_INPUT_PROVIDER, if (enabled) "lan" else "off") }
 
     fun saveChatMemoryCount(count: Int) {
         mainPrefs.edit { putInt(KEY_CHAT_MEMORY_COUNT, count) }
@@ -764,12 +724,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(KEY_KEEP_SCREEN_ON, enabled) }
     }
 
-    fun getWatermarkSttEnabled(): Boolean = mainPrefs.getBoolean(KEY_WATERMARK_STT_ENABLED, false)
-
-    fun saveWatermarkSttEnabled(enabled: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_WATERMARK_STT_ENABLED, enabled) }
-    }
-
     /** Whether an empty chat shows the robot watermark. */
     fun isWatermarkIconVisible(): Boolean = mainPrefs.getBoolean(KEY_WATERMARK_ICON_VISIBLE, true)
 
@@ -993,15 +947,7 @@ class SharedPreferencesHelper(context: Context) {
         val jsonString = json.encodeToString(systemMessage)
         mainPrefs.edit { putString(KEY_DEFAULT_SYSTEM_MESSAGE, jsonString) }
     }
-    // ---- Digital assistant (Settings > Voice) ----
-
-    /** What the system assistant gesture opens: [ASSISTANT_CHAT] or [ASSISTANT_TRANSCRIPTION]. */
-    fun getAssistantMode(): String {
-        migrateAssistantPresets()
-        return mainPrefs.getString(KEY_ASSISTANT_MODE, ASSISTANT_CHAT) ?: ASSISTANT_CHAT
-    }
-
-    fun saveAssistantMode(mode: String) = mainPrefs.edit { putString(KEY_ASSISTANT_MODE, mode) }
+    // ---- Digital assistant ----
 
     /** The model the assistant uses, or null for the open chat's model. */
     fun getAssistantModel(): String? {
@@ -1029,9 +975,9 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     /**
-     * Presets were removed. The assistant used to be configured by presets titled "Digital
-     * Assistant" (its model and system prompt) and "Transcription" (open speech-to-text);
-     * those become the settings above, once, and the stored presets are dropped.
+     * Presets were removed. The assistant used to be configured by a preset titled "Digital
+     * Assistant" (its model and system prompt); that becomes the settings above, once, and the
+     * stored presets are dropped.
      */
     private fun migrateAssistantPresets() {
         val text = mainPrefs.getString(KEY_PRESETS, null) ?: return
@@ -1056,8 +1002,6 @@ class SharedPreferencesHelper(context: Context) {
                         it.toString()
                     )
                 }
-            } else if (titled("transcription") != null) {
-                putString(KEY_ASSISTANT_MODE, ASSISTANT_TRANSCRIPTION)
             }
             remove(KEY_PRESETS)
         }

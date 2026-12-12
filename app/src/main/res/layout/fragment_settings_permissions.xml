@@ -29,26 +29,6 @@
                 android:text="App permissions" />
 
             <LinearLayout
-                android:id="@+id/micGrantButton"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Microphone" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Needed for voice input, push-to-talk, watermark transcription and audio message recording." />
-
-                    <TextView
-                        android:id="@+id/micStatus"
-                        style="@style/Settings.Status" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/cameraGrantButton"
                 style="@style/Settings.Row">
 

@@ -1,5 +1,4 @@
 package io.github.stardomains3.oxproxion
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -23,14 +22,6 @@ class AssistantActivity : AppCompatActivity() {
         // Draw behind the system bars on every API level (forced from Android 15); the
         // fragments pad themselves with applyEdgeToEdgeInsets().
         enableEdgeToEdge()
-
-        val prefs = SharedPreferencesHelper(this)
-        if (prefs.getAssistantMode() == SharedPreferencesHelper.ASSISTANT_TRANSCRIPTION) {
-            // startActivity + finish so the user doesn't "go back" into the assistant
-            startActivity(Intent(this, Transactivity::class.java))
-            finish()
-            return
-        }
 
         setContentView(R.layout.activity_main)
         // The assistant's settings while it is open; onStop puts the app's chat's back.

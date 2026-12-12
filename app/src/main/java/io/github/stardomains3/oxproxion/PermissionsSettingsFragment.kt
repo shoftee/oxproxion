@@ -77,9 +77,6 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
 
         // ---- Runtime permission buttons ----
-        view.findViewById<View>(R.id.micGrantButton).setOnClickListener {
-            requestPermission(Manifest.permission.RECORD_AUDIO)
-        }
         view.findViewById<View>(R.id.cameraGrantButton).setOnClickListener {
             requestPermission(Manifest.permission.CAMERA)
         }
@@ -144,11 +141,6 @@ class PermissionsSettingsFragment : Fragment(R.layout.fragment_settings_permissi
         val context = requireContext()
 
         // 1-4: runtime permissions
-        updatePermissionRow(
-            view?.findViewById(R.id.micStatus),
-            view?.findViewById(R.id.micGrantButton),
-            isGranted(Manifest.permission.RECORD_AUDIO)
-        )
         updatePermissionRow(
             view?.findViewById(R.id.cameraStatus),
             view?.findViewById(R.id.cameraGrantButton),

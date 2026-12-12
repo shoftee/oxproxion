@@ -31,7 +31,7 @@ class BotModelPickerFragment : Fragment() {
     private var currentFilterType: FilterType = FilterType.ALL
     private var currentSortOrder: SortOrder = SortOrder.ALPHABETICAL
 
-    enum class FilterType { ALL, VISION, TRANSCRIPTION }
+    enum class FilterType { ALL, VISION }
     enum class SortOrder { ALPHABETICAL, BY_DATE }
 
     companion object {
@@ -92,7 +92,6 @@ class BotModelPickerFragment : Fragment() {
         // A group with nothing checked means "no restriction", so there is no "All" chip.
         val typeIds = mapOf(
             R.id.filterVisionButton to FilterType.VISION,
-            R.id.filterTranscriptionButton to FilterType.TRANSCRIPTION
         )
 
         typeIds.entries.firstOrNull { it.value == currentFilterType }?.let { typeChips.check(it.key) }
@@ -199,7 +198,6 @@ class BotModelPickerFragment : Fragment() {
         tempFiltered = when (currentFilterType) {
             FilterType.ALL -> tempFiltered
             FilterType.VISION -> tempFiltered.filter { it.isVisionCapable }.toMutableList()
-            FilterType.TRANSCRIPTION -> tempFiltered.filter { it.isTranscription }.toMutableList()
         }
 
         if (query.isNotEmpty()) {

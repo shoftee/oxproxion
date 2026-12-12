@@ -180,7 +180,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Reads replies aloud and sends automatically after each voice transcription" />
+                        android:text="Reads replies aloud and sends what you speak as soon as it is recognised" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch

@@ -21,7 +21,6 @@ class EditModelDialogFragment : DialogFragment() {
         val editApiId           = view.findViewById<EditText>(R.id.editApiIdentifier)
         val switchVision        = view.findViewById<MaterialSwitch>(R.id.switchVisionCapable)
         val switchReason        = view.findViewById<MaterialSwitch>(R.id.switchReasoningCapable)
-        val switchTranscription = view.findViewById<MaterialSwitch>(R.id.switchTranscription)
 
 
         existingModel = arguments?.getString(ARG_MODEL)?.let {
@@ -33,7 +32,6 @@ class EditModelDialogFragment : DialogFragment() {
             editApiId.setText(m.apiIdentifier)
             switchVision.isChecked        = m.isVisionCapable
             switchReason.isChecked        = m.isReasoningCapable
-            switchTranscription.isChecked = m.isTranscription
         }
         // "isNew": a prefilled model that is only added once the user saves.
         val isNew = existingModel == null || arguments?.getBoolean(ARG_IS_NEW) == true
@@ -49,7 +47,6 @@ class EditModelDialogFragment : DialogFragment() {
 
                 val vision          = switchVision.isChecked
                 val reasoning       = switchReason.isChecked
-                val isTranscription = switchTranscription.isChecked
 
                 val createdTimestamp = existingModel?.created?.takeIf { it != 0L }
                     ?: (System.currentTimeMillis() / 1000)
@@ -59,7 +56,6 @@ class EditModelDialogFragment : DialogFragment() {
                     apiIdentifier            = id,
                     isVisionCapable          = vision,
                     isReasoningCapable       = reasoning,
-                    isTranscription          = isTranscription,
                     created                  = createdTimestamp,
                 )
 

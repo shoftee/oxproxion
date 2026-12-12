@@ -33,8 +33,6 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.forms.formData
-import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -43,14 +41,11 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readLine
-import java.io.EOFException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Collections
@@ -173,10 +168,7 @@ class ChatViewModel(
     fun isReasoningModel(modelIdentifier: String?): Boolean =
         knownModel(modelIdentifier)?.isReasoningCapable ?: false
 
-    fun isTranscriptionModel(modelIdentifier: String?): Boolean =
-        knownModel(modelIdentifier)?.isTranscription ?: false
-
-    /** What all three clients share: lenient JSON bodies and the app's User-Agent. */
+    /** What both clients share: lenient JSON bodies and the app's User-Agent. */
     private fun HttpClientConfig<OkHttpConfig>.installJsonAndUserAgent() {
         install(ContentNegotiation) {
             json(Json {
@@ -217,31 +209,6 @@ class ChatViewModel(
                     callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                     writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                     connectTimeout(60_000L, TimeUnit.MILLISECONDS)
-                }
-            }
-        }
-    }
-
-    private fun createTransLanHttpClient(): HttpClient {
-        val timeoutMs = sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L
-        val allowInsecureTls = sharedPreferencesHelper.getAllowInsecureLanTls()
-        return HttpClient(OkHttp) {
-            installJsonAndUserAgent()
-            engine {
-                config {
-                    // Disable connection pooling specifically for STT to avoid stale socket errors
-                    connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.NANOSECONDS))
-                    retryOnConnectionFailure(true)
-                    // --- START SSL BYPASS (Strictly for LAN) ---
-                    if (allowInsecureTls) {
-                        applyInsecureLanTlsIfEnabled()
-                    }
-                    // --- END SSL BYPASS ---
-                    addInterceptor(CompressionInterceptor(Brotli, Gzip))
-                    readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                    callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                    writeTimeout(30_000L, TimeUnit.MILLISECONDS)
-                    connectTimeout(3_500L, TimeUnit.MILLISECONDS)
                 }
             }
         }
@@ -437,7 +404,6 @@ class ChatViewModel(
     private var httpClient: HttpClient
     private var lanHttpClient: HttpClient
     private var lanConnectionPool = okhttp3.ConnectionPool(3, 90, TimeUnit.SECONDS)
-    private var lanTranscriptionHttpClient: HttpClient
     private val sharedPreferencesHelper: SharedPreferencesHelper =
         SharedPreferencesHelper(application)
 
@@ -468,7 +434,6 @@ class ChatViewModel(
         })
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
-        lanTranscriptionHttpClient = createTransLanHttpClient()
 
         _activeChatModel.value = sharedPreferencesHelper.getPreferenceModelnew()
         _isStreamingEnabled.value = sharedPreferencesHelper.getStreamingPreference()
@@ -529,7 +494,6 @@ class ChatViewModel(
         _chatMessages.removeObserver(draftObserver)
         httpClient.close()
         lanHttpClient.close()
-        lanTranscriptionHttpClient.close()
     }
 
 
@@ -804,149 +768,6 @@ class ChatViewModel(
                 if (_userScrolledDuringStream.value != true) {
                     _scrollToBottomEvent.postValue(Event(Unit))
                 }
-                // Only if a newer request has not taken the slot in the meantime.
-                if (networkJob === coroutineContext[Job]) networkJob = null
-            }
-        }
-    }
-
-    suspend fun transcribeAudioForInput(
-        audioBytes: ByteArray,
-        audioFormat: String,
-        fileName: String
-    ): String? {
-        if (!sharedPreferencesHelper.getVoiceInputEnabled()) {
-            _toastUiEvent.postValue(Event("Voice input is disabled"))
-            return null
-        }
-        val modelId = sharedPreferencesHelper.getVoiceInputModel()
-        if (modelId.isBlank()) {
-            _toastUiEvent.postValue(Event("Voice input model not set"))
-            return null
-        }
-
-        return withContext(Dispatchers.IO) {
-            // Try up to 2 times to handle stale sockets cleanly
-            repeat(2) { attempt ->
-                try {
-                    val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-                    if (lanEndpoint.isNullOrBlank()) {
-                        _toastUiEvent.postValue(Event("LAN endpoint not configured"))
-                        return@withContext null
-                    }
-
-                    val response = executeWithLanFallback(null) { markConnected ->
-                        lanTranscriptionHttpClient.submitFormWithBinaryData(
-                            url = "$lanEndpoint/v1/audio/transcriptions",
-                            formData = formData {
-                                append("file", audioBytes, Headers.build {
-                                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
-                                    append(HttpHeaders.ContentType, "audio/$audioFormat")
-                                })
-                                append("model", modelId)
-                            }
-                        ) {
-                            header("Authorization", lanAuthorization())
-                            header(HttpHeaders.Connection, "close")
-                        }.also { markConnected() }
-                    }
-
-                    if (!response.status.isSuccess()) {
-                        val errorBody = try {
-                            response.bodyAsText()
-                        } catch (e: Exception) {
-                            e.rethrowIfCancelled()
-                            "No details"
-                        }
-                        _toastUiEvent.postValue(Event("LAN transcription failed: ${response.status} - $errorBody"))
-                        return@withContext null
-                    }
-                    val result = response.body<JsonObject>()
-                    return@withContext result["text"]?.jsonPrimitive?.content
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    val message = e.message ?: ""
-                    val isStaleSocket = e is EOFException ||
-                            message.contains("unexpected end of stream", ignoreCase = true) ||
-                            message.contains("Connection reset", ignoreCase = true) ||
-                            message.contains("Broken pipe", ignoreCase = true)
-
-                    if (!isStaleSocket || attempt == 1) {
-                        _toastUiEvent.postValue(Event("Transcription error: ${e.message}"))
-                        return@withContext null
-                    }
-
-                    delay(200L.milliseconds)
-                }
-            }
-            null
-        }
-    }
-
-    fun sendTranscriptionLan(audioBytes: ByteArray, audioFormat: String, fileName: String) {
-        val modelId = _activeChatModel.value ?: return
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint() ?: return
-
-        val thinkingMessage = THINKING_MESSAGE
-        val uiMessages = _chatMessages.value?.toMutableList() ?: mutableListOf()
-        uiMessages.add(thinkingMessage)
-        _chatMessages.value = uiMessages
-        _isAwaitingResponse.value = true
-
-        networkJob = viewModelScope.launch {
-            try {
-                val response = withContext(Dispatchers.IO) {
-                    executeWithLanFallback(thinkingMessage) { markConnected ->
-                        lanHttpClient.submitFormWithBinaryData(
-                            url = "$lanEndpoint/v1/audio/transcriptions",
-                            formData = formData {
-                                append("file", audioBytes, Headers.build {
-                                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
-                                    append(HttpHeaders.ContentType, "audio/$audioFormat")
-                                })
-                                append("model", modelId)
-                            }
-                        ) {
-                            header("Authorization", lanAuthorization())
-                        }.also { markConnected() }
-                    }
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        "No details"
-                    }
-                    throw Exception("LAN Transcription failed: ${response.status} - $errorBody")
-                }
-
-                val result = response.body<JsonObject>()
-                val transcribedText =
-                    result["text"]?.jsonPrimitive?.content ?: "No transcription received."
-
-                withContext(Dispatchers.Main) {
-                    updateMessages { list ->
-                        val index = indexOfMessage(list, thinkingMessage)
-                        if (index != -1) {
-                            list[index] = FlexibleMessage(
-                                role = "assistant",
-                                content = JsonPrimitive(transcribedText)
-                            )
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                withContext(Dispatchers.Main) {
-                    handleError(e, thinkingMessage)
-                }
-            } finally {
-                _isAwaitingResponse.postValue(false)
-                _scrollToBottomEvent.postValue(Event(Unit))
                 // Only if a newer request has not taken the slot in the meantime.
                 if (networkJob === coroutineContext[Job]) networkJob = null
             }
@@ -1378,10 +1199,8 @@ class ChatViewModel(
     fun refreshHttpClient() {
         httpClient.close()
         lanHttpClient.close()
-        lanTranscriptionHttpClient.close()
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
-        lanTranscriptionHttpClient = createTransLanHttpClient()
     }
 
     private fun handleError(e: Throwable, thinkingMessage: FlexibleMessage?) {

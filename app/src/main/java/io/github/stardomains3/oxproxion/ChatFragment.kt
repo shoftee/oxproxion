@@ -147,10 +147,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             voice.onSpeechResult(result)
         }
-    private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            voice.onMicPermissionResult(isGranted)
-        }
     private val cameraPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             attachments.onCameraPermissionResult(isGranted)
@@ -171,10 +167,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private val cameraLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             attachments.onCameraResult(result)
-        }
-    private val audioPicker =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            attachments.onAudioPicked(uri)
         }
     private val imagePicker =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -234,7 +226,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         if (sharedPreferencesHelper.getKeepScreenOnPreference()) {
             requireActivity().window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        voice.updatePttButtonVisibility()
         deleteObsoleteNotificationChannel()
         listenForFragmentResults()
         scroll.updateScrollProgressAfterLayout()
@@ -244,7 +235,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         // The saved Light/Dark/System choice is applied in MainApplication.onCreate (AppTheme).
         if (!viewModel.activeChatModel.value.isNullOrBlank()) checkLocalNetworkPermission()
         maybeShowLanTlsMigrationNotice()
-        voice.clearStaleVoiceFiles()
         clearStaleViewedImages()
         extendBarsBehindSystemBars()
     }
@@ -252,7 +242,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     override fun onDestroyView() {
         val binding = binding
         tts.display = null
-        voice.release()
         scroll.release()
         // Copied: an animator leaves the list as it ends, cancelled or not.
         viewAnimators.toList().forEach { it.cancel() }
@@ -290,7 +279,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         if (hidden) returnToPreviousApp.isEnabled = false
         if (!hidden && _binding != null) {
             updateSystemMessageButtonState()
-            voice.updatePttButtonVisibility()
             chatAdapter.refreshBubbleColors()
             viewModel.checkAdvancedReasoningStatus()
         }
@@ -355,7 +343,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             pending = pendingAttachments,
             launchers = AttachmentLaunchers(
                 textFiles = textFilePicker,
-                audio = audioPicker,
                 image = imagePicker,
                 pdf = pdfPicker,
                 camera = cameraLauncher,
@@ -365,20 +352,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             scope = viewLifecycleOwner.lifecycleScope,
             hideKeyboard = ::hideKeyboard,
         )
-        _voice = VoiceInputController(
-            binding = binding,
-            viewModel = viewModel,
-            prefs = sharedPreferencesHelper,
-            scope = viewLifecycleOwner.lifecycleScope,
-            speechLauncher = speechLauncher,
-            micPermissionLauncher = permissionLauncher,
-            onPttModeChanged = ::updateButtonVisibility,
-            collapseInput = {
-                if (viewModel.isExpandableInputEnabled.value == true) {
-                    setInputExpandedState(false)
-                }
-            },
-        )
+        _voice = VoiceInputController(binding, sharedPreferencesHelper, speechLauncher)
     }
 
     private fun setupInputField() {
@@ -494,7 +468,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
 
         binding.utilityButton.setOnClickListener {
-            voice.hideTempCopyButton()
             pasteClipboardText()
         }
         binding.utilityButton.setOnLongClickListener {
@@ -503,7 +476,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
 
         binding.clearButton.setOnClickListener {
-            voice.hideTempCopyButton()
             binding.chatEditText.text.clear()
         }
         binding.clearButton.setOnLongClickListener {
@@ -735,15 +707,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         showDockButtons(sharedPreferencesHelper.getExtPreference())
     }
 
-    /**
-     * The robot of an empty chat. It can be held to talk only while the chat is empty, the
-     * option is on and the robot is shown at all.
-     */
+    /** The robot of an empty chat. */
     private fun updateWatermark(hasMessages: Boolean, openingChat: Boolean) {
         val watermark = binding.centerWatermarkIcon
-        val isFeatureEnabled = sharedPreferencesHelper.getWatermarkSttEnabled()
-        watermark.isClickable =
-            !(hasMessages || !isFeatureEnabled || !sharedPreferencesHelper.isWatermarkIconVisible())
         if (hasMessages) {
             if (openingChat) {
                 // An existing chat being opened: the empty-chat watermark was never
@@ -892,7 +858,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     fun startSpeechRecognitionSafely() {
         hideKeyboard()
-        voice.requestSpeechRecognition()
+        voice.startSpeechRecognition()
     }
 
     /**
@@ -927,10 +893,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             watermark.animate().cancel()
             if (visible && isChatEmpty) {
                 watermark.visibility = View.VISIBLE
-                watermark.isClickable = sharedPreferencesHelper.getWatermarkSttEnabled()
                 watermark.animate().alpha(0.50f).setDuration(300).start()
             } else if (!visible) {
-                watermark.isClickable = false
                 watermark.alpha = 0f
                 watermark.visibility = View.GONE
             }
@@ -987,7 +951,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     // ---- Sending ----
 
     private fun onSendClicked() {
-        voice.hideTempCopyButton()
         if (viewModel.isAwaitingResponse.value == true) {
             scroll.resetFollowLock()
             viewModel.cancelCurrentRequest()
@@ -995,23 +958,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
         // Before the input is cleared, so that a message that cannot go out stays in the box.
         if (!viewModel.canSendChat()) return
-        if (viewModel.isTranscriptionModel(viewModel.activeChatModel.value) && pendingAttachments.audioBytes != null) {
-            sendAudioForTranscription()
-            return
-        }
         sendMessage()
-    }
-
-    private fun sendAudioForTranscription() {
-        hideKeyboard()
-        scroll.resetFollowLock()
-
-        val audioBytes = pendingAttachments.audioBytes ?: return
-        val audioFormat = pendingAttachments.audioFormat ?: "wav"
-
-        viewModel.sendTranscriptionLan(audioBytes, audioFormat, "audio.$audioFormat")
-
-        attachments.clearSentAudio()
     }
 
     private fun sendMessage() {
@@ -1171,21 +1118,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
         val hasText = !binding.chatEditText.text.isNullOrEmpty()
 
-        if (sharedPreferencesHelper.isPushToTalkMode()) {
-            // In Push to Talk mode the microphone button is the way back to typing, always shown.
-            speechButton.setIconResource(R.drawable.ic_keyboard)
-            speechButton.visibility = View.VISIBLE
-            clearButton.visibility = if (hasText) View.VISIBLE else View.GONE
-        } else {
-            speechButton.setIconResource(R.drawable.ic_mic)
-            if (hasText) {
-                clearButton.visibility = View.VISIBLE
-                speechButton.visibility = View.GONE
-            } else {
-                clearButton.visibility = View.GONE
-                speechButton.visibility = View.VISIBLE
-            }
-        }
+        clearButton.visibility = if (hasText) View.VISIBLE else View.GONE
+        speechButton.visibility = if (hasText) View.GONE else View.VISIBLE
     }
 
     /**
@@ -1212,10 +1146,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         val fillOrWrap =
             if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
         binding.chatEditText.layoutParams = binding.chatEditText.layoutParams.apply { height = fillOrWrap }
-        binding.pttButton.layoutParams = binding.pttButton.layoutParams.apply {
-            height = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT
-            else resources.getDimensionPixelSize(R.dimen.touch_target_size)
-        }
         binding.chatEditText.maxLines = if (expanded) Integer.MAX_VALUE else 5
         binding.chatFrameView.visibility = if (expanded) View.GONE else View.VISIBLE
         updateInputStacking()
