@@ -2,27 +2,16 @@ package io.github.stardomains3.oxproxion
 
 import android.Manifest
 import android.app.Application
-import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.Environment
-import android.os.Handler
-import android.os.Looper
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.MediaStore
@@ -30,14 +19,12 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.google.openlocationcode.OpenLocationCode
 import io.github.stardomains3.oxproxion.ChatViewModel.Companion.TITLE_CONTEXT_CHAR_LIMIT
 import io.github.stardomains3.oxproxion.ChatViewModel.Companion.TITLE_PER_MESSAGE_CHAR_LIMIT
 import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_LLAMA_CPP
@@ -57,7 +44,6 @@ import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.timeout
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
@@ -94,7 +80,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -105,7 +90,6 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -119,7 +103,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -129,12 +112,8 @@ import okhttp3.Gzip
 import okhttp3.OkHttpClient
 import okhttp3.android.AndroidDns
 import okhttp3.brotli.Brotli
-import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.parser.Parser
-import org.commonmark.renderer.html.HtmlRenderer
 import org.commonmark.renderer.text.TextContentRenderer
-import ru.noties.jlatexmath.JLatexMathDrawable
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.ConnectException
@@ -143,7 +122,6 @@ import java.net.NoRouteToHostException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URI
-import java.net.URLEncoder
 import java.net.UnknownHostException
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
@@ -158,7 +136,6 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.X509TrustManager
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
@@ -578,7 +555,6 @@ class ChatViewModel(
         // cached OpenRouter catalogue (e.g. isPureImageModel). Users with an older
         // cached list get one automatic refresh, then never again.
         private const val MODEL_LIST_SCHEMA_VERSION = 3
-        private const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val AUTOSAVE_DELAY_MS = 1000L
         private const val DRAFT_KEY_NEW = "new"
         private const val DRAFT_KEY_ASSISTANT = "assistant"
@@ -607,6 +583,14 @@ class ChatViewModel(
     private var llmService: LlmService
     private val sharedPreferencesHelper: SharedPreferencesHelper =
         SharedPreferencesHelper(application)
+
+    // The clients are vars that get replaced, so the helpers ask for the current one each time.
+    private val searchClients =
+        SearchClients(sharedPreferencesHelper, { httpClient }, { lanHttpClient })
+    private val workspaceFiles =
+        WorkspaceFiles(application.applicationContext, sharedPreferencesHelper)
+    private val lanModelsClient =
+        LanModelsClient(sharedPreferencesHelper, { lanHttpClient }, { it.isLanUnreachable() })
 
     init {
         val chatDao = AppDatabase.getDatabase(application).chatDao()
@@ -2528,7 +2512,7 @@ class ChatViewModel(
                         if (query.isNullOrBlank()) {
                             "Error: No search query provided."
                         } else {
-                            searchViaOmlxWebSearch(query)
+                            searchClients.searchViaOmlxWebSearch(query)
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -2780,7 +2764,7 @@ class ChatViewModel(
                             "Error: filepath and content are required."
                         } else {
                             // Pass null for mimeType if not provided; helper will detect or default
-                            editFileViaSaf(filepath, content, mimeType)
+                            workspaceFiles.editFile(filepath, content, mimeType)
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -2799,7 +2783,7 @@ class ChatViewModel(
                         if (sourcePath.isNullOrBlank() || destPath.isNullOrBlank()) {
                             "Error: Both source_filepath and destination_path are required."
                         } else {
-                            copyFileViaSaf(sourcePath, destPath)
+                            workspaceFiles.copyFile(sourcePath, destPath)
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -2818,7 +2802,7 @@ class ChatViewModel(
                         val plusCode = arguments["plus_code"]?.jsonPrimitive?.contentOrNull
 
                         // Pass to the helper logic
-                        performPlusCodeConversion(action, lat, lng, plusCode)
+                        LocationTools.performPlusCodeConversion(action, lat, lng, plusCode)
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
                         "Error parsing plus code arguments: ${e.message}"
@@ -2831,7 +2815,7 @@ class ChatViewModel(
                             json.decodeFromString<JsonObject>(toolCall.function.arguments)
                         val folderPath = arguments["folder_path"]?.jsonPrimitive?.content
                         if (folderPath != null) {
-                            createFolderInWorkspaceViaMediaStore(folderPath)
+                            workspaceFiles.createFolder(folderPath)
                             "Folder '$folderPath' created successfully."
                         } else {
                             "Error: No folder_path provided."
@@ -2961,7 +2945,7 @@ class ChatViewModel(
                             "Error: filename or content empty."
                         } else {
                             // Use the new function instead of saveFileToDownloads
-                            saveFileToOpenChatWorkspace(filename, content, mimeType, subfolder)
+                            workspaceFiles.saveFile(filename, content, mimeType, subfolder)
 
                             val displayPath =
                                 if (subfolder.isNotBlank()) "oxproxion/$subfolder/$filename" else "oxproxion/$filename"
@@ -2981,7 +2965,9 @@ class ChatViewModel(
                         val filepaths = parseFilepaths(arguments["filepaths"])
 
                         if (filepaths.isNotEmpty()) {
-                            deleteFilesViaSaf(filepaths)
+                            workspaceFiles.deleteFiles(filepaths) { summary ->
+                                _toastUiEvent.postValue(Event(summary))
+                            }
                         } else {
                             "Error: No filepaths provided."
                         }
@@ -3028,7 +3014,7 @@ class ChatViewModel(
                         if (location.isNullOrBlank() && (latitude == null || longitude == null)) {
                             "Error: Provide either a 'location' name or 'latitude'/'longitude' coordinates."
                         } else {
-                            searchNearbyPlaces(query, latitude, longitude, radius, location)
+                            searchClients.searchNearbyPlaces(query, latitude, longitude, radius, location)
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -3051,7 +3037,9 @@ class ChatViewModel(
                         if (!hasFine && !hasCoarse) {
                             "Permission denied: Location permission has not been granted to the app. Please ask the user to grant location permission in app settings."
                         } else {
-                            fetchCurrentLocation()
+                            LocationTools.fetchCurrentLocation(
+                                getApplication<Application>().applicationContext
+                            )
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -3074,7 +3062,7 @@ class ChatViewModel(
                         if (query.isNullOrBlank()) {
                             "Error: No search query provided."
                         } else {
-                            searchBraveLlmContext(
+                            searchClients.searchBraveLlmContext(
                                 query,
                                 freshness,
                                 count,
@@ -3103,7 +3091,7 @@ class ChatViewModel(
                         if (query.isNullOrBlank()) {
                             "Error: No search query provided."
                         } else {
-                            searchExa(
+                            searchClients.searchExa(
                                 query = query,
                                 numResults = arguments["num_results"]?.jsonPrimitive?.intOrNull ?: 5,
                                 searchType = string("search_type"),
@@ -3135,7 +3123,7 @@ class ChatViewModel(
                         if (query.isNullOrBlank()) {
                             "Error: No news query provided."
                         } else {
-                            searchBraveNews(query, freshness, count, safesearch)
+                            searchClients.searchBraveNews(query, freshness, count, safesearch)
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -3151,7 +3139,7 @@ class ChatViewModel(
                         val mimeType = arguments["mimetype"]?.jsonPrimitive?.content
 
                         if (filepath != null) {
-                            openFileViaSaf(filepath, mimeType)
+                            workspaceFiles.openFile(filepath, mimeType)
                         } else {
                             "Error: No filepath provided."
                         }
@@ -3167,7 +3155,7 @@ class ChatViewModel(
                         val arguments =
                             json.decodeFromString<JsonObject>(toolCall.function.arguments)
                         val path = arguments["path"]?.jsonPrimitive?.contentOrNull ?: ""
-                        listOpenChatFilesViaSaf(path)
+                        workspaceFiles.listFiles(path)
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
                         "Error listing files: ${e.message}"
@@ -3180,7 +3168,7 @@ class ChatViewModel(
                             json.decodeFromString<JsonObject>(toolCall.function.arguments)
                         val filepath = arguments["filepath"]?.jsonPrimitive?.content
                         if (filepath != null) {
-                            readOpenChatFileViaSaf(filepath)
+                            workspaceFiles.readFile(filepath)
                         } else {
                             "Error: No filepath provided."
                         }
@@ -3282,983 +3270,6 @@ class ChatViewModel(
             }
         }
         return sb.toString()
-    }
-
-    private suspend fun fetchCurrentLocation(): String {
-        return withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { continuation ->
-                val context = getApplication<Application>().applicationContext
-                val locationManager =
-                    context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-
-                val isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-                val isNetworkEnabled =
-                    locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-
-                if (!isGpsEnabled && !isNetworkEnabled) {
-                    continuation.resume("Location is disabled on the device. Please enable it in settings.")
-                    return@suspendCancellableCoroutine
-                }
-
-                val handler = Handler(Looper.getMainLooper())
-                val timeoutMillis = 30000L
-                val desiredAccuracyMeters = 10f
-
-                val locationListener = object : LocationListener {
-                    override fun onLocationChanged(location: Location) {
-                        if (location.hasAccuracy() && location.accuracy <= desiredAccuracyMeters) {
-                            cleanup()
-                            continuation.resume(buildLocationResult(location))
-                        }
-                        // If accuracy > 10m, we just keep listening (like old app)
-                    }
-
-                    override fun onProviderDisabled(provider: String) {
-                        if (provider == LocationManager.GPS_PROVIDER && locationManager.isProviderEnabled(
-                                LocationManager.NETWORK_PROVIDER
-                            )
-                        ) {
-                            // GPS turned off mid-search, fallback handled by timeout
-                        } else if (!locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                            cleanup()
-                            continuation.resume("Location provider was disabled during search.")
-                        }
-                    }
-
-                    @Deprecated("Deprecated in Java")
-                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-
-                    private fun cleanup() {
-                        handler.removeCallbacksAndMessages(null)
-                        try {
-                            locationManager.removeUpdates(this)
-                        } catch (e: Exception) {
-                            e.rethrowIfCancelled()
-                        }
-                    }
-                }
-
-                val timeoutRunnable = Runnable {
-                    try {
-                        locationManager.removeUpdates(locationListener)
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                    }
-
-                    // Fallback to Network Provider (equivalent to your doLocation2())
-                    if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                        try {
-                            val lastNetLocation =
-                                locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                            if (lastNetLocation != null) {
-                                continuation.resume(buildLocationResult(lastNetLocation))
-                            } else {
-                                continuation.resume("GPS timed out (accuracy not met) and no Network location was available.")
-                            }
-                        } catch (e: SecurityException) {
-                            continuation.resume("GPS timed out and Network location permission was denied.")
-                        }
-                    } else {
-                        continuation.resume("Location request timed out (accuracy not met within 40 seconds) and no fallback was available.")
-                    }
-                }
-
-                handler.postDelayed(timeoutRunnable, timeoutMillis)
-
-                try {
-                    if (isGpsEnabled) {
-                        locationManager.requestLocationUpdates(
-                            LocationManager.GPS_PROVIDER,
-                            1000L,
-                            0f,
-                            locationListener
-                        )
-                    } else if (isNetworkEnabled) {
-                        // If GPS is off entirely, just use Network immediately
-                        locationManager.requestLocationUpdates(
-                            LocationManager.NETWORK_PROVIDER,
-                            1000L,
-                            0f,
-                            locationListener
-                        )
-                    }
-                } catch (e: SecurityException) {
-                    handler.removeCallbacksAndMessages(null)
-                    continuation.resume("Location permission denied during request.")
-                }
-
-                continuation.invokeOnCancellation {
-                    handler.removeCallbacksAndMessages(null)
-                    try {
-                        locationManager.removeUpdates(locationListener)
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                    }
-                }
-            }
-        }
-    }
-
-
-    private fun buildLocationResult(location: Location): String {
-        val plusCode = OpenLocationCode.encode(location.latitude, location.longitude)
-        val lat = location.latitude.toString()
-        val lon = location.longitude.toString()
-        val lsds = location.provider.toString()
-        val acc = location.accuracy.toString()
-
-        val timeLong = try {
-            location.time
-        } catch (e: Exception) {
-            System.currentTimeMillis()
-        }
-        val date = Date(timeLong)
-        val dateFormat = SimpleDateFormat("EEE, d MMM yyyy HH:mm:ss Z", Locale.getDefault())
-        val formattedTime = dateFormat.format(date)
-
-        val osm = "http://www.openstreetmap.org/?lat=$lat&lon=$lon&zoom=17"
-        val apple1 = URLEncoder.encode("$lat,$lon", "UTF-8")
-        val apple = "https://maps.apple.com/?q=$apple1"
-        val google1 = URLEncoder.encode(plusCode, "UTF-8")
-        val google = "https://maps.google.com/?q=$google1"
-
-        return "My Location(via $lsds) @: $formattedTime:\n\nPlus Code: $plusCode\n\n$lat,$lon\n\n$apple\n\n$google\n\n$osm\n\naccuracy: $acc meters"
-    }
-
-    /**
-     * Performs the conversion between Plus Codes and Coordinates.
-     * Uses the explicit getter methods from the OpenLocationCode.CodeArea documentation.
-     */
-    private fun performPlusCodeConversion(
-        action: String?,
-        lat: Double?,
-        lng: Double?,
-        plusCode: String?
-    ): String {
-        return try {
-            when (action) {
-                "encode" -> {
-                    if (lat != null && lng != null) {
-                        // Static method: encode(double, double)
-                        val code = OpenLocationCode.encode(lat, lng)
-                        "Encoded Plus Code: $code"
-                    } else {
-                        "Error: 'encode' requires both 'latitude' and 'longitude' as numbers."
-                    }
-                }
-
-                "decode" -> {
-                    if (!plusCode.isNullOrBlank()) {
-                        // Static method: decode(String) -> returns CodeArea object
-                        val area = OpenLocationCode.decode(plusCode)
-
-                        // Using the exact method names from the CodeArea documentation provided
-                        val centerLat = area.centerLatitude
-                        val centerLng = area.centerLongitude
-
-                        "Decoded Coordinates: Latitude $centerLat, Longitude $centerLng"
-                    } else {
-                        "Error: 'decode' requires a 'plus_code' string."
-                    }
-                }
-
-                else -> "Error: Invalid action. Please use 'encode' or 'decode'."
-            }
-        } catch (e: IllegalArgumentException) {
-            // This happens if the Plus Code string is malformed
-            "Error: The provided Plus Code is invalid."
-        } catch (e: Exception) {
-            "Error during conversion: ${e.message}"
-        }
-    }
-
-    /**
-     * Web search via the oMLX server's configured search provider (Brave/SearXNG/DDGS —
-     * whatever is set in oMLX settings). The server holds the API key; the app needs none.
-     */
-    private suspend fun searchViaOmlxWebSearch(query: String): String =
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-                ?: return@withContext "Error: LAN endpoint not configured."
-            val lanProvider = sharedPreferencesHelper.getLanProvider()
-            if (lanProvider != LAN_PROVIDER_OMLX) {
-                return@withContext "Error: Web search is only available when the LAN provider is oMLX."
-            }
-
-            try {
-                val response = lanHttpClient.post("$lanEndpoint/v1/web/search") {
-                    header("Authorization", lanAuthHeaderValue())
-                    contentType(ContentType.Application.Json)
-                    setBody(buildJsonObject {
-                        put("query", JsonPrimitive(query))
-                        put("max_results", 5)
-                    })
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        "No details"
-                    }
-                    return@withContext "Web search failed: ${response.status} - $errorBody"
-                }
-
-                val body = response.body<JsonObject>()
-                if (body["ok"]?.jsonPrimitive?.booleanOrNull != true) {
-                    return@withContext "Web search failed: server returned ok=false or unexpected response."
-                }
-
-                val results = body["results"]?.jsonArray
-                if (results.isNullOrEmpty()) {
-                    return@withContext "No results found for: $query"
-                }
-
-                // Budget: 5 results, ~1200 chars of content each = ~6k chars worst case,
-                // comfortably under the model's context alongside a conversation.
-                val perResultContentLimit = 1200
-
-                val sb = StringBuilder()
-                sb.appendLine("## Web Search Results for: \"$query\" (provider: ${body["provider"]?.jsonPrimitive?.content ?: "unknown"})")
-                sb.appendLine()
-
-                results.forEachIndexed { index, element ->
-                    val r = element.jsonObject
-                    val title = r["title"]?.jsonPrimitive?.content ?: "Untitled"
-                    val url = r["url"]?.jsonPrimitive?.content ?: ""
-                    // Snippets come back with HTML tags (<strong> etc.) — strip so the
-                    // model doesn't echo markup into its answer
-                    val snippet = stripSimpleHtml(r["snippet"]?.jsonPrimitive?.contentOrNull ?: "")
-
-                    sb.appendLine("### ${index + 1}. $title")
-                    sb.appendLine("URL: $url")
-                    if (snippet.isNotBlank()) sb.appendLine("Summary: $snippet")
-
-                    val contentError = r["content_error"]?.jsonPrimitive?.contentOrNull
-                    if (!contentError.isNullOrBlank()) {
-                        sb.appendLine("Full content unavailable: $contentError")
-                    } else {
-                        val content =
-                            stripSimpleHtml(r["content"]?.jsonPrimitive?.contentOrNull ?: "")
-                        if (content.isNotBlank()) {
-                            val truncatedNote =
-                                if (r["content_truncated"]?.jsonPrimitive?.booleanOrNull == true) {
-                                    "\n[...content truncated by server]"
-                                } else if (content.length > perResultContentLimit) {
-                                    "\n[...content truncated: ${content.length} chars total. Ask again if you need more.]"
-                                } else ""
-                            sb.appendLine(content.take(perResultContentLimit) + truncatedNote)
-                        }
-                    }
-                    sb.appendLine()
-                }
-
-                sb.toString()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error: Web search failed – ${e.message}"
-            }
-        }
-
-    /** Minimal HTML tag stripper for search snippets/content (no Jsoup dependency needed). */
-    private fun stripSimpleHtml(s: String): String =
-        s.replace(Regex("<[^>]+>"), "")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace(Regex("\\s+"), " ")   // collapse whitespace — page dumps have tons of it
-            .trim()
-
-    private suspend fun editFileViaSaf(
-        filepath: String,
-        newContent: String,
-        mimeType: String?
-    ): String {
-        return withContext(Dispatchers.IO) {
-            // 1. Security Checks
-            if (filepath.contains("\\") || filepath.contains("..")) {
-                return@withContext "Error: Invalid filepath. Backslashes and parent directories (..) are not allowed."
-            }
-
-            val uriString = sharedPreferencesHelper.getSafFolderUri()
-                ?: return@withContext "Error: Folder permission not granted."
-
-            try {
-                val context = getApplication<Application>().applicationContext
-                val treeUri = uriString.toUri()
-                val rootDocumentFile =
-                    DocumentFile.fromTreeUri(context, treeUri)
-                        ?: return@withContext "Error: Could not access workspace."
-
-                // 2. Locate the Existing File
-                val pathParts = filepath.split("/")
-                val filename = pathParts.last()
-                var currentDir = rootDocumentFile
-
-                // Traverse directories
-                for (i in 0 until pathParts.size - 1) {
-                    val dirName = pathParts[i]
-                    if (dirName.isBlank()) continue
-                    val nextDir = currentDir.findFile(dirName)
-                    if (nextDir == null || !nextDir.isDirectory) {
-                        return@withContext "Error: Directory '$dirName' not found in path."
-                    }
-                    currentDir = nextDir
-                }
-
-                val targetFile = currentDir.findFile(filename)
-                if (targetFile == null || !targetFile.isFile) {
-                    return@withContext "Error: File '$filepath' does not exist. Use 'make_file' to create new files."
-                }
-
-                // 4. Overwrite Content
-                // "w" mode truncates the file before writing
-                context.contentResolver.openOutputStream(targetFile.uri, "w")?.use { outputStream ->
-                    outputStream.write(newContent.toByteArray(Charsets.UTF_8))
-                    outputStream.flush()
-                } ?: return@withContext "Error: Could not open file for writing."
-
-                "File '$filepath' successfully updated."
-
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                Log.e("EditFile", "Error editing file", e)
-                "Error editing file: ${e.message}"
-            }
-        }
-    }
-
-    private suspend fun copyFileViaSaf(sourcePath: String, destinationPath: String): String {
-        return withContext(Dispatchers.IO) {
-            // 1. Security Checks
-            if (sourcePath.contains("\\") || sourcePath.contains("..") ||
-                destinationPath.contains("\\") || destinationPath.contains("..")
-            ) {
-                return@withContext "Error: Invalid paths. Backslashes and parent directories (..) are not allowed."
-            }
-
-            val uriString = sharedPreferencesHelper.getSafFolderUri()
-                ?: return@withContext "Error: Folder permission not granted. Ask the user to grant folder access."
-
-            try {
-                val context = getApplication<Application>().applicationContext
-                val treeUri = uriString.toUri()
-                val rootDocumentFile =
-                    DocumentFile.fromTreeUri(context, treeUri)
-                        ?: return@withContext "Error: Could not access the workspace folder."
-
-                // 2. Locate Source File
-                val sourceParts = sourcePath.split("/")
-                val sourceFilename = sourceParts.last()
-                var currentSourceDir = rootDocumentFile
-
-                // Traverse source directories
-                for (i in 0 until sourceParts.size - 1) {
-                    val dirName = sourceParts[i]
-                    if (dirName.isBlank()) continue
-                    val nextDir = currentSourceDir.findFile(dirName)
-                    if (nextDir == null || !nextDir.isDirectory) {
-                        return@withContext "Error: Source directory '$dirName' not found in path '$sourcePath'."
-                    }
-                    currentSourceDir = nextDir
-                }
-
-                val sourceFile = currentSourceDir.findFile(sourceFilename)
-                if (sourceFile == null || !sourceFile.isFile) {
-                    return@withContext "Error: Source file '$sourcePath' not found."
-                }
-
-                // 3. Prepare Destination Directory
-                val destParts = destinationPath.split("/")
-                val desiredDestFilename = destParts.last()
-
-                var destParentDir = rootDocumentFile
-                // Traverse/Create destination folders
-                if (destParts.size > 1) {
-                    for (i in 0 until destParts.size - 1) {
-                        val dirName = destParts[i]
-                        if (dirName.isBlank()) continue
-
-                        var nextDir = destParentDir.findFile(dirName)
-                        if (nextDir == null) {
-                            nextDir = destParentDir.createDirectory(dirName)
-                            if (nextDir == null) {
-                                return@withContext "Error: Could not create destination directory '$dirName'."
-                            }
-                        } else if (!nextDir.isDirectory) {
-                            return@withContext "Error: Destination path component '$dirName' exists but is not a directory."
-                        }
-                        destParentDir = nextDir
-                    }
-                }
-
-                // 4. Handle Filename Conflicts (Non-Overwrite Logic)
-                var finalDestFilename = desiredDestFilename
-                val existingFile = destParentDir.findFile(desiredDestFilename)
-
-                if (existingFile != null && existingFile.isFile) {
-                    // File exists! Generate a unique name with timestamp
-                    finalDestFilename = generateUniqueFilename(destParentDir, desiredDestFilename)
-                }
-
-                // 5. Create the new file and Copy Content
-                // Determine MIME type from source if possible, otherwise generic
-                val mimeType = sourceFile.type ?: "application/octet-stream"
-
-                val newDestFile = destParentDir.createFile(mimeType, finalDestFilename)
-
-                if (newDestFile == null) {
-                    return@withContext "Error: Failed to create destination file '$finalDestFilename'."
-                }
-
-                // Perform the byte copy
-                context.contentResolver.openInputStream(sourceFile.uri)?.use { input ->
-                    context.contentResolver.openOutputStream(newDestFile.uri)?.use { output ->
-                        input.copyTo(output)
-                    }
-                } ?: throw Exception("Failed to open streams for copy operation.")
-
-                val actualPath = if (destParts.size > 1) {
-                    // Reconstruct path for display
-                    destParts.dropLast(1).joinToString("/") + "/" + finalDestFilename
-                } else {
-                    finalDestFilename
-                }
-
-                "Successfully copied '$sourcePath' to '$actualPath'."
-
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                Log.e("CopyFile", "Error copying file", e)
-                "Error copying file: ${e.message}"
-            }
-        }
-    }
-
-    /**
-     * Generates a unique filename by appending a timestamp if the desired name exists.
-     * Example: "notes.txt" -> "notes_20231027_143000.txt"
-     */
-    private fun generateUniqueFilename(
-        parentDir: DocumentFile,
-        desiredName: String
-    ): String {
-        val baseName = desiredName.substringBeforeLast(".")
-        val extension = desiredName.substringAfterLast(".", "")
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-
-        var candidateName = if (extension.isNotEmpty()) {
-            "${baseName}_$timestamp.$extension"
-        } else {
-            "${baseName}_$timestamp"
-        }
-
-        // Safety loop: In the extremely rare case of a collision within the same second
-        var counter = 1
-        while (parentDir.findFile(candidateName) != null) {
-            candidateName = if (extension.isNotEmpty()) {
-                "${baseName}_${timestamp}_$counter.$extension"
-            } else {
-                "${baseName}_${timestamp}_$counter"
-            }
-            counter++
-        }
-
-        return candidateName
-    }
-
-    private suspend fun searchNearbyPlaces(
-        query: String,
-        latitude: Double?,
-        longitude: Double?,
-        radius: Int,
-        location: String? // Add this parameter
-    ): String {
-        return withContext(Dispatchers.IO) {
-            try {
-                val apiKey = sharedPreferencesHelper.getApiKeyFromPrefs("brave_search_api_key")
-
-                val userCountry = Locale.getDefault().country
-                val units =
-                    if (userCountry == "US" || userCountry == "LR" || userCountry == "MM") "imperial" else "metric"
-
-                val urlBuilder =
-                    StringBuilder("https://api.search.brave.com/res/v1/local/place_search").apply {
-                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
-
-                        // Branch here: use location name OR coordinates
-                        if (!location.isNullOrBlank()) {
-                            append("&location=").append(
-                                URLEncoder.encode(
-                                    location,
-                                    "UTF-8"
-                                )
-                            )
-                        } else if (latitude != null && longitude != null) {
-                            append("&latitude=").append(latitude)
-                            append("&longitude=").append(longitude)
-                            append("&radius=").append(radius)
-                        }
-                        append("&count=10")
-                        append("&units=").append(units)
-                    }
-
-                val response = httpClient.get(urlBuilder.toString()) {
-                    header("Accept", "application/json")
-                    header("X-Subscription-Token", apiKey)
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (ex: Exception) {
-                        ex.rethrowIfCancelled()
-                        "No details"
-                    }
-                    return@withContext "Brave Place Search Error: ${response.status} – $errorBody"
-                }
-
-                val data = response.body<JsonObject>()
-                val resultsArray = data["results"]?.jsonArray
-
-                if (resultsArray == null || resultsArray.isEmpty()) {
-                    return@withContext "No nearby places found for: $query"
-                }
-
-                val sb = StringBuilder()
-                // Dynamic header based on search type
-                if (!location.isNullOrBlank()) {
-                    sb.appendLine("## Places for: \"$query\" near $location")
-                } else {
-                    sb.appendLine("## Nearby Places for: \"$query\" (within ${radius}m)")
-                }
-                sb.appendLine()
-
-                resultsArray.forEachIndexed { index, element ->
-                    val result = element.jsonObject
-                    val title = result["title"]?.jsonPrimitive?.content ?: "Untitled"
-                    val address =
-                        result["postal_address"]?.jsonObject?.get("displayAddress")?.jsonPrimitive?.contentOrNull
-                            ?: ""
-
-                    // Extract Coordinates
-                    val coordinatesArray = result["coordinates"]?.jsonArray
-                    val placeLat = coordinatesArray?.get(0)?.jsonPrimitive?.doubleOrNull
-                    val placeLng = coordinatesArray?.get(1)?.jsonPrimitive?.doubleOrNull
-
-                    // Generate Google Maps Link
-                    val mapsLink = if (placeLat != null && placeLng != null) {
-                        "https://www.google.com/maps/search/?api=1&query=$placeLat,$placeLng"
-                    } else {
-                        // Fallback to website if coordinates are missing
-                        result["url"]?.jsonPrimitive?.contentOrNull ?: ""
-                    }
-                    val appleMapsLink = if (placeLat != null && placeLng != null) {
-                        "https://maps.apple.com/?q=$placeLat,$placeLng"
-                    } else {
-                        ""
-                    }
-                    // ---------------------------------
-
-                    val distance = result["distance"]?.jsonObject?.let { distObj ->
-                        val value = distObj["value"]?.jsonPrimitive?.doubleOrNull
-                        val distUnits = distObj["units"]?.jsonPrimitive?.contentOrNull ?: ""
-                        if (value != null) "$value $distUnits" else ""
-                    } ?: ""
-
-                    val ratingObj = result["rating"]?.jsonObject
-                    val ratingValue = ratingObj?.get("ratingValue")?.jsonPrimitive?.doubleOrNull
-                    val reviewCount = ratingObj?.get("reviewCount")?.jsonPrimitive?.intOrNull
-                    val ratingStr = if (ratingValue != null) {
-                        if (reviewCount != null) "$ratingValue/5 ($reviewCount reviews)" else "$ratingValue/5"
-                    } else ""
-
-                    val priceRange = result["price_range"]?.jsonPrimitive?.contentOrNull ?: ""
-                    val phone =
-                        result["contact"]?.jsonObject?.get("telephone")?.jsonPrimitive?.contentOrNull
-                            ?: ""
-
-                    val website = result["url"]?.jsonPrimitive?.contentOrNull ?: ""
-
-                    // Parse today's hours simply
-                    val hoursStr =
-                        result["opening_hours"]?.jsonObject?.get("current_day")?.jsonArray?.firstOrNull()?.jsonObject?.let { dayObj ->
-                            val opens = dayObj["opens"]?.jsonPrimitive?.contentOrNull ?: ""
-                            val closes = dayObj["closes"]?.jsonPrimitive?.contentOrNull ?: ""
-                            if (opens.isNotBlank() && closes.isNotBlank()) "Today: $opens-$closes" else ""
-                        } ?: ""
-
-                    sb.appendLine("### ${index + 1}. $title")
-                    if (address.isNotBlank()) sb.appendLine("Address: $address")
-                    if (distance.isNotBlank()) sb.appendLine("Distance: $distance")
-                    if (phone.isNotBlank()) sb.appendLine("Phone: $phone")
-                    if (website.isNotBlank()) sb.appendLine("Website: $website")
-                    if (mapsLink.isNotBlank()) sb.appendLine("Google Maps: $mapsLink")
-                    if (appleMapsLink.isNotBlank()) sb.appendLine("Apple Maps: $appleMapsLink")
-                    if (placeLat != null && placeLng != null) {
-                        sb.appendLine("Coordinates: $placeLat, $placeLng")
-                    }
-                    if (ratingStr.isNotBlank()) sb.appendLine("Rating: $ratingStr")
-                    if (priceRange.isNotBlank()) sb.appendLine("Price: $priceRange")
-                    if (hoursStr.isNotBlank()) sb.appendLine("Hours: $hoursStr")
-                    sb.appendLine()
-
-                }
-
-                sb.toString()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error: Brave Place Search failed – ${e.message}"
-            }
-        }
-    }
-
-    private suspend fun searchBraveLlmContext(
-        query: String,
-        freshness: String?,
-        count: Int,
-        maxTokens: Int,
-        threshold: String?,
-        safesearch: String
-    ): String {
-        return withContext(Dispatchers.IO) {
-            try {
-                val apiKey = sharedPreferencesHelper.getApiKeyFromPrefs("brave_search_api_key")
-
-
-                val urlBuilder =
-                    StringBuilder("https://api.search.brave.com/res/v1/llm/context").apply {
-                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
-                        append("&count=").append(count.coerceIn(1, 50))
-                        append("&maximum_number_of_tokens=").append(maxTokens.coerceIn(1024, 32768))
-
-                        val safe = if (safesearch in listOf(
-                                "off",
-                                "moderate",
-                                "strict"
-                            )
-                        ) safesearch else "moderate"
-                        append("&safesearch=").append(safe)
-                        if (!freshness.isNullOrBlank()) {
-                            append("&freshness=").append(
-                                URLEncoder.encode(
-                                    freshness,
-                                    "UTF-8"
-                                )
-                            )
-                        }
-                        if (!threshold.isNullOrBlank() && threshold in listOf(
-                                "strict",
-                                "balanced",
-                                "lenient",
-                                "disabled"
-                            )
-                        ) {
-                            append("&context_threshold_mode=").append(threshold)
-                        }
-                        append("&enable_source_metadata=true")
-                    }
-
-                val response = httpClient.get(urlBuilder.toString()) {
-                    header("Accept", "application/json")
-                    header("X-Subscription-Token", apiKey)
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (ex: Exception) {
-                        ex.rethrowIfCancelled()
-                        "No details"
-                    }
-                    return@withContext "Brave LLM Context Error: ${response.status} – $errorBody"
-                }
-
-                val data = response.body<JsonObject>()
-                val generic = data["grounding"]?.jsonObject?.get("generic")?.jsonArray
-                val sources = data["sources"]?.jsonObject
-
-                if (generic == null || generic.isEmpty()) {
-                    return@withContext "No relevant content found for: $query"
-                }
-
-                val sb = StringBuilder()
-                sb.appendLine("## Web Context for: \"$query\"")
-                if (!freshness.isNullOrBlank()) {
-                    val freshnessLabel = when (freshness) {
-                        "pd" -> "Past Day"
-                        "pw" -> "Past Week"
-                        "pm" -> "Past Month"
-                        "py" -> "Past Year"
-                        else -> "Date Range: $freshness"
-                    }
-                    sb.appendLine("Freshness: $freshnessLabel")
-                }
-                sb.appendLine()
-
-                generic.forEachIndexed { index, element ->
-                    val item = element.jsonObject
-                    val url = item["url"]?.jsonPrimitive?.content ?: ""
-                    val title = item["title"]?.jsonPrimitive?.content ?: "Untitled"
-                    val snippets = item["snippets"]?.jsonArray
-                        ?.mapNotNull { it.jsonPrimitive.contentOrNull }
-                        ?.filter { it.isNotBlank() }
-                        ?: emptyList()
-
-                    // Look up source metadata (age, hostname)
-                    val sourceMeta = sources?.get(url)?.jsonObject
-                    val hostname = sourceMeta?.get("hostname")?.jsonPrimitive?.contentOrNull ?: ""
-                    val ageArray = sourceMeta?.get("age")?.jsonArray
-                    // age array: [full date, YYYY-MM-DD, relative age, ISO 8601]
-                    val age = ageArray?.getOrNull(2)?.jsonPrimitive?.contentOrNull
-                        ?: ageArray?.getOrNull(1)?.jsonPrimitive?.contentOrNull
-                        ?: ""
-
-                    sb.appendLine("### ${index + 1}. $title")
-                    if (hostname.isNotBlank()) sb.appendLine("Source: $hostname")
-                    if (age.isNotBlank()) sb.appendLine("Age: $age")
-                    sb.appendLine("URL: $url")
-                    sb.appendLine()
-                    snippets.forEach { snippet ->
-                        sb.appendLine(snippet)
-                        sb.appendLine()
-                    }
-                    sb.appendLine("---")
-                    sb.appendLine()
-                }
-
-                sb.toString()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error: Brave LLM Context failed – ${e.message}"
-            }
-        }
-    }
-
-    /** Exa /search with highlights or page text per result, using the user's Exa API key. */
-    private suspend fun searchExa(
-        query: String,
-        numResults: Int,
-        searchType: String?,
-        category: String?,
-        fullText: Boolean,
-        maxCharacters: Int?,
-        startPublished: String?,
-        endPublished: String?,
-        includeDomains: List<String>?,
-        excludeDomains: List<String>?
-    ): String = withContext(Dispatchers.IO) {
-        try {
-            val apiKey = sharedPreferencesHelper.getApiKeyFromPrefs(SharedPreferencesHelper.ALIAS_EXA)
-            if (apiKey.isBlank()) return@withContext "Error: No Exa API key is set. The user can add one in Settings > Network & API."
-
-            // Exa takes ISO 8601 date-times; the model is asked for plain dates.
-            fun isoDate(value: String?, endOfDay: Boolean): String? = when {
-                value.isNullOrBlank() -> null
-                value.contains('T') -> value
-                endOfDay -> "${value}T23:59:59.999Z"
-                else -> "${value}T00:00:00.000Z"
-            }
-            val dateless = category == "company" || category == "people"
-            val chars = (maxCharacters ?: if (fullText) 5000 else 2000).coerceIn(500, 10000)
-
-            val requestBody = buildJsonObject {
-                put("query", query)
-                put("numResults", numResults.coerceIn(1, 25))
-                put("type", searchType?.takeIf { it in listOf("auto", "fast", "deep") } ?: "auto")
-                category?.let { put("category", it) }
-                if (!dateless) {
-                    isoDate(startPublished, endOfDay = false)?.let { put("startPublishedDate", it) }
-                    isoDate(endPublished, endOfDay = true)?.let { put("endPublishedDate", it) }
-                    excludeDomains?.let { list -> putJsonArray("excludeDomains") { list.forEach { add(it) } } }
-                }
-                includeDomains?.let { list -> putJsonArray("includeDomains") { list.forEach { add(it) } } }
-                putJsonObject("contents") {
-                    if (fullText) {
-                        putJsonObject("text") { put("maxCharacters", chars) }
-                    } else {
-                        putJsonObject("highlights") {
-                            put("query", query)
-                            put("maxCharacters", chars)
-                        }
-                    }
-                }
-            }
-
-            val response = httpClient.post("https://api.exa.ai/search") {
-                header("x-api-key", apiKey)
-                contentType(ContentType.Application.Json)
-                setBody(requestBody)
-            }
-
-            if (!response.status.isSuccess()) {
-                val errorBody = try {
-                    response.bodyAsText()
-                } catch (ex: Exception) {
-                    ex.rethrowIfCancelled()
-                    "No details"
-                }
-                return@withContext "Exa Search Error: ${response.status} – $errorBody"
-            }
-
-            val results = response.body<JsonObject>()["results"]?.jsonArray
-            if (results == null || results.isEmpty()) {
-                return@withContext "No results found for: $query"
-            }
-
-            val sb = StringBuilder()
-            sb.appendLine("## Exa Search Results for: \"$query\"")
-            sb.appendLine()
-            results.forEachIndexed { index, element ->
-                val item = element.jsonObject
-                val title = item["title"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "Untitled"
-                val url = item["url"]?.jsonPrimitive?.contentOrNull ?: ""
-                val published = item["publishedDate"]?.jsonPrimitive?.contentOrNull?.take(10)
-                val author = item["author"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-
-                sb.appendLine("### ${index + 1}. $title")
-                sb.appendLine("URL: $url")
-                if (!published.isNullOrBlank()) sb.appendLine("Published: $published")
-                if (author != null) sb.appendLine("Author: $author")
-                sb.appendLine()
-                if (fullText) {
-                    item["text"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                        ?.let { sb.appendLine(it.trim()) }
-                } else {
-                    (item["highlights"] as? JsonArray)
-                        ?.mapNotNull { it.jsonPrimitive.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }
-                        ?.forEach { sb.appendLine(it); sb.appendLine() }
-                }
-                sb.appendLine()
-                sb.appendLine("---")
-                sb.appendLine()
-            }
-            sb.toString()
-        } catch (e: Exception) {
-            e.rethrowIfCancelled()
-            "Error: Exa Search failed – ${e.message}"
-        }
-    }
-
-    private suspend fun searchBraveNews(
-        query: String,
-        freshness: String?,
-        count: Int,
-        safesearch: String
-    ): String {
-        return withContext(Dispatchers.IO) {
-            try {
-                val apiKey = sharedPreferencesHelper.getApiKeyFromPrefs("brave_search_api_key")
-
-                val urlBuilder =
-                    StringBuilder("https://api.search.brave.com/res/v1/news/search").apply {
-                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
-                        append("&count=").append(count.coerceIn(1, 50))
-
-
-                        val safe = if (safesearch in listOf(
-                                "off",
-                                "moderate",
-                                "strict"
-                            )
-                        ) safesearch else "moderate"
-                        append("&safesearch=").append(safe)
-                        if (!freshness.isNullOrBlank()) {
-                            append("&freshness=").append(
-                                URLEncoder.encode(
-                                    freshness,
-                                    "UTF-8"
-                                )
-                            )
-                        }
-                        append("&extra_snippets=true")
-                    }
-
-                val response = httpClient.get(urlBuilder.toString()) {
-                    header("Accept", "application/json")
-                    header("X-Subscription-Token", apiKey)
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (ex: Exception) {
-                        ex.rethrowIfCancelled()
-                        "No details"
-                    }
-                    return@withContext "Brave News Error: ${response.status} – $errorBody"
-                }
-
-                val data = response.body<JsonObject>()
-
-                // News endpoint returns results at the TOP LEVEL (not nested under "news")
-                val resultsArray = data["results"]?.jsonArray ?: JsonArray(listOf())
-
-                if (resultsArray.isEmpty()) {
-                    return@withContext "No news articles found for: $query"
-                }
-
-                val sb = StringBuilder()
-                sb.appendLine("## Brave News Results for: \"$query\"")
-                if (!freshness.isNullOrBlank()) {
-                    val freshnessLabel = when (freshness) {
-                        "pd" -> "Past Day"
-                        "pw" -> "Past Week"
-                        "pm" -> "Past Month"
-                        "py" -> "Past Year"
-                        else -> "Date Range: $freshness"
-                    }
-                    sb.appendLine("Freshness filter: $freshnessLabel")
-                }
-                sb.appendLine()
-
-                resultsArray.forEachIndexed { index, element ->
-                    val result = element.jsonObject
-                    val title = result["title"]?.jsonPrimitive?.content ?: "Untitled"
-                    val url = result["url"]?.jsonPrimitive?.content ?: ""
-                    val description = result["description"]?.jsonPrimitive?.content
-                        ?: result["snippets"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.content
-                        ?: ""
-
-                    val extraSnippets = result["extra_snippets"]?.jsonArray
-                        ?.mapNotNull { it.jsonPrimitive.contentOrNull }
-                        ?.filter { it.isNotBlank() }
-                        ?: emptyList()
-
-                    val publisher =
-                        result["meta_url"]?.jsonObject?.get("hostname")?.jsonPrimitive?.content
-                            ?: result["profile"]?.jsonObject?.get("name")?.jsonPrimitive?.content
-                            ?: ""
-
-                    // News uses "age" (e.g. "2 hours ago"); fall back to "page_age" (ISO date)
-                    val pageAge = result["age"]?.jsonPrimitive?.content
-                        ?: result["page_age"]?.jsonPrimitive?.content
-                        ?: ""
-
-                    val breaking = result["breaking"]?.jsonPrimitive?.booleanOrNull == true
-
-                    sb.appendLine("### ${index + 1}. $title${if (breaking) " BREAKING" else ""}")
-                    if (publisher.isNotBlank()) sb.appendLine("Source: $publisher")
-                    if (pageAge.isNotBlank()) sb.appendLine("Published: $pageAge")
-                    sb.appendLine("URL: $url")
-                    if (description.isNotBlank()) sb.appendLine("Summary: $description")
-                    if (extraSnippets.isNotEmpty()) {
-                        extraSnippets.forEach { snippet ->
-                            sb.appendLine("  • $snippet")
-                        }
-                    }
-                    sb.appendLine()
-                }
-
-                sb.toString()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error: Brave News failed – ${e.message}"
-            }
-        }
     }
 
     private suspend fun handleStreamedResponseLAN(
@@ -6265,110 +5276,6 @@ class ChatViewModel(
         _sharedText.value = null
     }
 
-    private fun saveFileToOpenChatWorkspace(
-        filename: String,
-        content: String,
-        mimeType: String,
-        subfolder: String = ""
-    ) {
-        val context = getApplication<Application>().applicationContext
-
-        // Sanitize the subfolder path (remove leading slashes, prevent directory traversal)
-        val safeSubfolder = subfolder.trim().removePrefix("/").removeSuffix("/")
-        if (safeSubfolder.contains("..")) {
-            throw Exception("Invalid path: Directory traversal not allowed.")
-        }
-
-        // Construct the relative path (e.g., "Downloads/oxproxion" or "Downloads/oxproxion/Skills")
-        val relativePath = if (safeSubfolder.isNotBlank()) {
-            "${Environment.DIRECTORY_DOWNLOADS}/oxproxion/$safeSubfolder"
-        } else {
-            "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
-        }
-
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-        }
-
-        // Check if file already exists in that path to prevent MediaStore crash on duplicate names
-        // MediaStore throws an error if you insert a file with the exact same name in the same folder.
-        val baseName = filename.substringBeforeLast(".")
-        val extension = filename.substringAfterLast(".", "")
-        var finalFilename = filename
-
-        val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME)
-        val selection =
-            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-        val selectionArgs = arrayOf(filename, "%$relativePath%")
-
-        context.contentResolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            projection,
-            selection,
-            selectionArgs,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                // File exists, append timestamp to make it unique
-                val timestamp =
-                    SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                finalFilename = if (extension.isNotBlank()) {
-                    "${baseName}_$timestamp.$extension"
-                } else {
-                    "${baseName}_$timestamp"
-                }
-            }
-        }
-
-        // Update the values with the final filename (in case it was renamed)
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME, finalFilename)
-
-        val uri = context.contentResolver
-            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw Exception("MediaStore insert failed")
-
-        context.contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(content.toByteArray())
-        } ?: throw Exception("Cannot open output stream")
-    }
-
-    private fun createFolderInWorkspaceViaMediaStore(folderPath: String) {
-        val context = getApplication<Application>().applicationContext
-
-        // Security check
-        if (folderPath.contains("\\") || folderPath.contains("..")) {
-            throw Exception("Invalid path: Backslashes and parent directories (..) are not allowed.")
-        }
-
-        val safeFolderPath = folderPath.trim().removePrefix("/").removeSuffix("/")
-        if (safeFolderPath.isBlank()) {
-            throw Exception("Folder path cannot be empty.")
-        }
-
-        // Construct the relative path (e.g., "Downloads/oxproxion/Archives")
-        val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/oxproxion/$safeFolderPath"
-
-        // Quirk: MediaStore only creates folders when a file is created inside them.
-        // So, we create a temporary dummy file, then delete it. The folder remains!
-        val dummyFilename = ".folder_placeholder_temp"
-
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, dummyFilename)
-            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-        }
-
-        val uri = context.contentResolver
-            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw Exception("Failed to create folder (MediaStore insert failed)")
-
-        // Immediately delete the dummy file
-        context.contentResolver.delete(uri, null, null)
-    }
-
-
     private fun saveFileToDownloads(filename: String, content: String, mimeType: String) {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
@@ -6452,7 +5359,7 @@ class ChatViewModel(
                     )
                 }_$dateTime.html"  // Matches print: "x-ai-grok-4.1-fast_2024-10-05_14-30.html"
 
-                val fullHtml = buildFullPrintStyledHtml(innerHtml)
+                val fullHtml = ChatHtmlExport.buildFullPrintStyledHtml(innerHtml)
 
                 saveFileToDownloads(filename, fullHtml, "text/html")
                 _toolUiEvent.postValue(Event("HTML saved to Downloads!"))
@@ -7046,23 +5953,6 @@ class ChatViewModel(
 
     fun activeModelIsLan(): Boolean = getActiveLlmModel()?.isLANModel == true
 
-    // 3. Add this suspend aggregator (calls your existing fetch* funcs; assumes they are suspend)
-    private suspend fun fetchLanModels(provider: String): List<LlmModel> =
-        withContext(Dispatchers.IO) {
-            when (provider) {
-                "llama_cpp" -> fetchLlamaCppModels()  // Your existing func (make suspend + short timeout if not)
-                "lm_studio" -> fetchLmStudioModels()
-                "ollama" -> fetchOllamaModels()
-                "mlx_lm" -> fetchLmStudioModels()  // If you have it; else emptyList()
-                "omlx" -> fetchoMLXModels()
-                "nativ" -> fetchNativModels()
-                "hermes_agent" -> fetchHermesAgentModels()  // Hermes Agent uses OpenAI-compatible API
-                "splash" -> fetchSplashModels()
-                else -> emptyList()
-            }
-        }
-
-    // 2. Add this public trigger function (cancellable fetch)
     fun startLanModelsFetch() {
         val provider = getCurrentLanProvider()
         lanFetchJob?.cancel()  // Cancel prior fetch
@@ -7070,7 +5960,7 @@ class ChatViewModel(
         lanFetchJob = viewModelScope.launch {
             try {
                 _lanModels.value = executeWithLanFallback(thinkingMessage = null) { markConnected ->
-                    fetchLanModels(provider).also { markConnected() }
+                    lanModelsClient.fetchModels(provider).also { markConnected() }
                 }
                 _lanModelsLoading.value = false
             } catch (e: CancellationException) {
@@ -7089,318 +5979,17 @@ class ChatViewModel(
         }
     }
 
-    suspend fun fetchLmStudioModels(): List<LlmModel> =
-        withTimeout(10000.milliseconds) {  // 10s MAX total
-            withContext(Dispatchers.IO) {
-                val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-                if (lanEndpoint.isNullOrBlank()) {
-                    throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-                }
-
-                try {
-                    val response = lanHttpClient.get("$lanEndpoint/v1/models") {
-                        timeout { requestTimeoutMillis = 10000 }
-                        header("Authorization", lanAuthHeaderValue())
-                    }
-
-                    if (!response.status.isSuccess()) {
-                        throw Exception("Server returned ${response.status}: ${response.status.description}")
-                    }
-
-                    val responseBody = response.body<JsonObject>()
-                    val modelsArray =
-                        responseBody["data"]?.jsonArray ?: return@withContext emptyList()
-
-                    modelsArray.mapNotNull { modelJson ->
-                        try {
-                            val modelObj = modelJson.jsonObject
-                            val id =
-                                modelObj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
-
-                            // Try to determine capabilities from model name
-                            val isVisionCapable = false
-                            val isReasoningCapable = false
-
-                            LlmModel(
-                                displayName = id,
-                                apiIdentifier = id,
-                                isVisionCapable = isVisionCapable,
-                                isImageGenerationCapable = false, // LM Studio doesn't typically do image generation
-                                isReasoningCapable = isReasoningCapable,
-                                created = System.currentTimeMillis() / 1000,
-                                isFree = true, // Local models are always free
-                                isLANModel = true
-                            )
-                        } catch (e: Exception) {
-                            e.rethrowIfCancelled()
-                            null // Skip malformed entries
-                        }
-                    }.sortedBy { it.displayName.lowercase() }
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    throw e
-                }
-            }
-        }
-
-    private suspend fun fetchNativModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) {
-                throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-            }
-            try {
-                val response = lanHttpClient.get("$lanEndpoint/v1/models") {
-                    timeout { requestTimeoutMillis = 10000 }
-                    header("Authorization", lanAuthHeaderValue())
-                }
-
-                if (!response.status.isSuccess()) {
-                    throw Exception("Server returned ${response.status}: ${response.status.description}")
-                }
-
-                val responseBody = response.body<JsonObject>()
-                val modelsArray = responseBody["data"]?.jsonArray ?: return@withContext emptyList()
-
-                modelsArray.mapNotNull { modelJson ->
-                    try {
-                        val modelObj = modelJson.jsonObject
-                        val id = modelObj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                        val loaded = modelObj["loaded"]?.jsonPrimitive?.booleanOrNull ?: false
-
-                        LlmModel(
-                            // Full-path IDs (e.g. /Users/.../mlx-community/gemma-...) display
-                            // ugly — take the last path segment. Repo IDs just lose nothing.
-                            displayName = id.substringAfterLast("/"),
-                            apiIdentifier = id,
-                            isVisionCapable = false,
-                            isImageGenerationCapable = false,
-                            isReasoningCapable = false,
-                            created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true,
-                            isLoaded = loaded
-                        )
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        null
-                    }
-                }.sortedBy { it.displayName.lowercase() }
-            } catch (e: Exception) {
-                throw e
-            }
-        }
-    }
-
     /** Nativ: unload ALL slots (text + STT). Confirmed server behavior. */
-    suspend fun unloadAllNativModels(): Boolean = unloadNativModel()
+    suspend fun unloadAllNativModels(): Boolean = lanModelsClient.unloadAllNativModels()
 
-    /**
-     * Nativ: unload ALL resident slots (text generation + STT + anything else).
-     * POST /unload takes no model parameter — confirmed it clears every slot.
-     * Only call this for the toolbar "Unload All" action, never per-item.
-     */
-    suspend fun unloadNativModel(): Boolean = withContext(Dispatchers.IO) {
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            ?: throw IllegalStateException("LAN endpoint not configured.")
-        val response = lanHttpClient.post("$lanEndpoint/unload") {
-            header("Authorization", lanAuthHeaderValue())
-        }
-        if (!response.status.isSuccess()) {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Unknown error"
-            }
-            throw Exception("Failed to unload model: ${response.status} - $errorBody")
-        }
-        true
-    }
-
-    /** Nativ: hot-swap the text model. POST /v1/models/load {"model": id}. Confirmed working. */
-    suspend fun loadNativModel(model: LlmModel): Boolean = withContext(Dispatchers.IO) {
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            ?: throw IllegalStateException("LAN endpoint not configured.")
-        val response = lanHttpClient.post("$lanEndpoint/v1/models/load") {
-            contentType(ContentType.Application.Json)
-            header("Authorization", lanAuthHeaderValue())
-            setBody(mapOf("model" to model.apiIdentifier))
-        }
-        if (!response.status.isSuccess()) {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Unknown error"
-            }
-            throw Exception("Failed to load model: ${response.status} - $errorBody")
-        }
-        true
-    }
-
-
-    private suspend fun fetchoMLXModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) {
-                throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-            }
-
-            try {
-                val response = lanHttpClient.get("$lanEndpoint/v1/models/status") {
-                    timeout { requestTimeoutMillis = 10000 }
-                    header("Authorization", lanAuthHeaderValue())
-                }
-
-                if (!response.status.isSuccess()) {
-                    throw Exception("Server returned ${response.status}: ${response.status.description}")
-                }
-
-                val responseBody = response.body<JsonObject>()
-                val modelsArray = responseBody["models"] as? JsonArray
-                    ?: return@withContext fetchLmStudioModels()
-
-                val skipTypes = setOf("embedding", "embeddings", "reranker", "rerank", "tts")
-                val validEfforts = setOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
-
-                modelsArray.mapNotNull { element ->
-                    try {
-                        val obj = element as? JsonObject ?: return@mapNotNull null
-                        val id =
-                            (obj["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-
-                        // Skip hidden models, speculative draft helpers, and non-chat utility models
-                        val isHidden = (obj["is_hidden"] as? JsonPrimitive)?.booleanOrNull == true
-                        val isHelper = (obj["is_helper"] as? JsonPrimitive)?.booleanOrNull == true
-                        val modelType =
-                            (obj["model_type"] as? JsonPrimitive)?.contentOrNull?.lowercase()
-                                .orEmpty()
-                        val engineType =
-                            (obj["engine_type"] as? JsonPrimitive)?.contentOrNull?.lowercase()
-                                .orEmpty()
-                        if (isHidden || isHelper || modelType in skipTypes || engineType in skipTypes) {
-                            return@mapNotNull null
-                        }
-
-                        val isVisionCapable = modelType == "vlm" || engineType == "vlm"
-
-                        val realtimeStt =
-                            (obj["realtime_stt"] as? JsonPrimitive)?.booleanOrNull == true
-                        val isTranscription = realtimeStt ||
-                                modelType in setOf("stt", "asr", "whisper") ||
-                                engineType in setOf("stt", "asr", "whisper")
-
-                        val thinkingDefault =
-                            (obj["thinking_default"] as? JsonPrimitive)?.booleanOrNull
-
-                        // Primary: reasoning_levels; fallback: reasoning_efforts
-                        val rawLevels = ((obj["reasoning_levels"] as? JsonArray)
-                            ?.takeIf { it.isNotEmpty() }
-                            ?: (obj["reasoning_efforts"] as? JsonArray))
-                            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercase() }
-                            ?.filter { it.isNotBlank() }
-                            ?: emptyList()
-
-                        val isReasoningCapable = thinkingDefault == true ||
-                                rawLevels.any { it != "off" && it != "none" }
-
-                        // Map oMLX "off" -> app's canonical "none"; drop "on" (covered by "Default")
-                        val supportedEfforts = rawLevels
-                            .map { if (it == "off") "none" else it }
-                            .filter { it in validEfforts }
-                            .distinct()
-                        val isLoaded = (obj["loaded"] as? JsonPrimitive)?.booleanOrNull == true
-
-                        LlmModel(
-                            displayName = id.substringAfterLast("/"),
-                            apiIdentifier = id,
-                            isVisionCapable = isVisionCapable,
-                            isImageGenerationCapable = false,
-                            isReasoningCapable = isReasoningCapable,
-                            isTranscription = isTranscription,
-                            reasoningEfforts = supportedEfforts,
-                            reasoningDefaultEffort = null,
-                            created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true,
-                            isLoaded = isLoaded
-                        )
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        null
-                    }
-                }.sortedBy { it.displayName.lowercase() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                if (e.isLanUnreachable()) throw e // Let executeWithLanFallback trigger WireGuard immediately
-                fetchLmStudioModels()
-            }
-        }
-    }
-
-
-    // Model IDs can contain "/" (repo paths) — URL-encode the path segment
-    private fun encodeModelId(id: String): String =
-        URLEncoder.encode(id, "UTF-8")
-
-    suspend fun loadOmlxModel(model: LlmModel): Boolean = withContext(Dispatchers.IO) {
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            ?: throw IllegalStateException("LAN endpoint not configured.")
-        val response = lanHttpClient.post(
-            "$lanEndpoint/v1/models/${encodeModelId(model.apiIdentifier)}/load"
-        ) {
-            contentType(ContentType.Application.Json)
-            header("Authorization", lanAuthHeaderValue())   // main LAN key / placeholder fallback
-        }
-        if (!response.status.isSuccess()) {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Unknown error"
-            }
-            throw Exception("Failed to load model: ${response.status} - $errorBody")
-        }
-        true
-    }
-
-    suspend fun unloadOmlxModel(model: LlmModel): Boolean = withContext(Dispatchers.IO) {
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            ?: throw IllegalStateException("LAN endpoint not configured.")
-        val response = lanHttpClient.post(
-            "$lanEndpoint/v1/models/${encodeModelId(model.apiIdentifier)}/unload"
-        ) {
-            contentType(ContentType.Application.Json)
-            header("Authorization", lanAuthHeaderValue())
-        }
-        // 400 "Model not loaded" → already unloaded; treat as success
-        if (response.status.value == 400) return@withContext true
-        if (!response.status.isSuccess()) {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Unknown error"
-            }
-            throw Exception("Failed to unload model: ${response.status} - $errorBody")
-        }
-        true
-    }
+    suspend fun loadNativModel(model: LlmModel): Boolean = lanModelsClient.loadNativModel(model)
 
     /** Dispatcher so the Fragment doesn't care which provider supports what. */
-    suspend fun loadLanModel(model: LlmModel): Boolean = when (getCurrentLanProvider()) {
-        "llama_cpp" -> loadLlamaCppModel(model)
-        "omlx" -> loadOmlxModel(model)
-        else -> false
-    }
+    suspend fun loadLanModel(model: LlmModel): Boolean =
+        lanModelsClient.loadModel(getCurrentLanProvider(), model)
 
-    suspend fun unloadLanModel(model: LlmModel): Boolean = when (getCurrentLanProvider()) {
-        "llama_cpp" -> unloadLlamaCppModel(model)
-        "omlx" -> unloadOmlxModel(model)
-        else -> false
-    }
+    suspend fun unloadLanModel(model: LlmModel): Boolean =
+        lanModelsClient.unloadModel(getCurrentLanProvider(), model)
 
     private fun resolveLanReasoningEffort(modelId: String, mappedEffort: String?): String? {
         if (mappedEffort == null) return null
@@ -7418,316 +6007,6 @@ class ChatViewModel(
         if (config.enabled) {
             proxySelector(AppProxySelector(config))
         }
-    }
-
-    private suspend fun fetchSplashModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) {
-                throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-            }
-
-            val response = lanHttpClient.get("$lanEndpoint/v1/models") {
-                timeout { requestTimeoutMillis = 10000 }
-                header("Authorization", lanAuthHeaderValue())
-            }
-
-            if (!response.status.isSuccess()) {
-                throw Exception("Server returned ${response.status}: ${response.status.description}")
-            }
-
-            val responseBody = response.body<JsonObject>()
-            val modelsArray = responseBody["data"]?.jsonArray ?: return@withContext emptyList()
-
-            modelsArray.mapNotNull { modelJson ->
-                try {
-                    val modelObj = modelJson as? JsonObject ?: return@mapNotNull null
-                    val id =
-                        (modelObj["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-
-                    val reasoningObj = modelObj["reasoning"] as? JsonObject
-                    val thinksElement = reasoningObj?.get("thinks")
-                    val thinks = (thinksElement as? JsonPrimitive)?.booleanOrNull
-
-                    // Splash's `efforts` lists every supported effort EXCEPT "none"
-                    val rawEfforts = (reasoningObj?.get("efforts") as? JsonArray)
-                        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercase() }
-                        ?.filter { it.isNotBlank() }
-                        ?: emptyList()
-
-                    val defaultEffort = (reasoningObj?.get("default") as? JsonPrimitive)
-                        ?.contentOrNull?.lowercase()
-
-                    // Reasoning-capable if Splash says it thinks, advertises effort levels,
-                    // or explicitly reports thinks: null (self-deciding models like Flint)
-                    val isReasoningCapable = thinks == true ||
-                            rawEfforts.isNotEmpty() ||
-                            thinksElement is JsonNull
-
-                    // Prepend "none" when Splash lists discrete efforts so the UI offers an off level
-                    val supportedEfforts = if (rawEfforts.isNotEmpty()) {
-                        (listOf("none") + rawEfforts).distinct()
-                    } else {
-                        emptyList()
-                    }
-
-                    val isVisionCapable =
-                        (modelObj["vision"] as? JsonPrimitive)?.booleanOrNull == true ||
-                                (modelObj["input_modalities"] as? JsonArray)
-                                    ?.any {
-                                        (it as? JsonPrimitive)?.contentOrNull.equals(
-                                            "image",
-                                            ignoreCase = true
-                                        )
-                                    } == true
-
-                    LlmModel(
-                        displayName = id.substringAfterLast("/"),
-                        apiIdentifier = id,
-                        isVisionCapable = isVisionCapable,
-                        isImageGenerationCapable = false,
-                        isReasoningCapable = isReasoningCapable,
-                        reasoningEfforts = supportedEfforts,
-                        reasoningDefaultEffort = defaultEffort,
-                        created = (modelObj["created"] as? JsonPrimitive)?.longOrNull
-                            ?: (System.currentTimeMillis() / 1000),
-                        isFree = true,
-                        isLANModel = true
-                    )
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    null
-                }
-            }.sortedBy { it.displayName.lowercase() }
-        }
-    }
-
-    // Hermes Agent models fetch - uses OpenAI-compatible API
-    private suspend fun fetchHermesAgentModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) {
-                throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-            }
-
-            try {
-                val response = lanHttpClient.get("$lanEndpoint/v1/models") {
-                    timeout { requestTimeoutMillis = 10000 }
-                    header("Authorization", lanAuthHeaderValue())
-                }
-
-                if (!response.status.isSuccess()) {
-                    throw Exception("Server returned ${response.status}: ${response.status.description}")
-                }
-
-                val responseBody = response.body<JsonObject>()
-                val modelsArray = responseBody["data"]?.jsonArray ?: return@withContext emptyList()
-
-                modelsArray.mapNotNull { modelJson ->
-                    try {
-                        val modelObj = modelJson.jsonObject
-                        val id = modelObj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
-
-                        LlmModel(
-                            displayName = id,
-                            apiIdentifier = id,
-                            isVisionCapable = false,
-                            isImageGenerationCapable = false,
-                            isReasoningCapable = false,
-                            created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true
-                        )
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        null // Skip malformed entries
-                    }
-                }.sortedBy { it.displayName.lowercase() }
-            } catch (e: Exception) {
-                throw e
-            }
-        }
-    }
-
-    suspend fun fetchOllamaModels(): List<LlmModel> =
-        withTimeout(10000.milliseconds) {  // 10s MAX total
-            withContext(Dispatchers.IO) {
-                val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-                if (lanEndpoint == null) {
-                    throw IllegalStateException("LAN endpoint not configured")
-                }
-
-                try {
-                    val response = lanHttpClient.get("$lanEndpoint/api/tags") {
-                        timeout { requestTimeoutMillis = 10000 }  // Per-call short timeout (Ktor)
-                    }
-                    if (!response.status.isSuccess()) {
-                        throw Exception("Failed to fetch LAN models: ${response.status}")
-                    }
-
-                    val responseBody = response.body<JsonObject>()
-                    val modelsArray =
-                        responseBody["models"]?.jsonArray ?: return@withContext emptyList()
-
-                    modelsArray.mapNotNull { modelJson ->
-                        try {
-                            val modelObj = modelJson.jsonObject
-                            val name =
-                                modelObj["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                            val size = modelObj["size"]?.jsonPrimitive?.longOrNull ?: 0L
-                            val details = modelObj["details"]?.jsonObject
-
-                            // Try to determine capabilities from model name and details
-                            val isVisionCapable = false
-                            val isImageGenerationCapable =
-                                false // Ollama doesn't typically do image generation
-                            val isReasoningCapable = false
-
-                            LlmModel(
-                                displayName = name,
-                                apiIdentifier = name,
-                                isVisionCapable = isVisionCapable,
-                                isImageGenerationCapable = isImageGenerationCapable,
-                                isReasoningCapable = isReasoningCapable,
-                                created = System.currentTimeMillis() / 1000,
-                                isFree = true, // Local models are always free
-                                isLANModel = true // All models from LAN endpoint are LAN models
-                            )
-                        } catch (e: Exception) {
-                            e.rethrowIfCancelled()
-                            null // Skip malformed entries
-                        }
-                    }.sortedBy { it.displayName.lowercase() }
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    throw e
-                }
-            }
-        }
-
-    private suspend fun fetchLlamaCppModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) {
-                throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-            }
-            try {
-                val response = lanHttpClient.get("$lanEndpoint/v1/models") {
-                    timeout { requestTimeoutMillis = 10000 }
-                    header("Authorization", lanAuthHeaderValue())
-                }
-                if (!response.status.isSuccess()) {
-                    throw Exception("Server returned ${response.status}: ${response.status.description}")
-                }
-
-                val responseBody = response.body<JsonObject>()
-
-                // Use "data" instead of "models"
-                val modelsArray = responseBody["data"]?.jsonArray ?: return@withContext emptyList()
-
-                modelsArray.mapNotNull { modelJson ->
-                    try {
-                        val modelObj = modelJson.jsonObject
-                        // Use "id" instead of "name"
-                        val name = modelObj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
-
-                        // Handle missing description/capabilities gracefully
-                        val description =
-                            modelObj["status"]?.jsonObject?.get("value")?.jsonPrimitive?.content
-                                ?: ""
-                        val capabilities =
-                            emptyList<String>() // llama.cpp doesn't provide this in the new format
-
-                        // Check if the model is loaded based on the description
-                        val isLoaded = description.equals("loaded", ignoreCase = true) ||
-                                (description.contains("loaded", ignoreCase = true) &&
-                                        !description.contains("unloaded", ignoreCase = true))
-
-                        LlmModel(
-                            displayName = if (description.isNotEmpty()) "$name - $description" else name,
-                            apiIdentifier = name,
-                            isVisionCapable = false,
-                            isImageGenerationCapable = false,
-                            isReasoningCapable = false,
-                            created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true,
-                            isLoaded = isLoaded
-                        )
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        null // Skip malformed entries
-                    }
-                }.sortedBy { it.displayName.lowercase() }
-            } catch (e: Exception) {
-                throw e
-            }
-        }
-    }
-
-    suspend fun loadLlamaCppModel(model: LlmModel): Boolean = withContext(Dispatchers.IO) {
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-        if (lanEndpoint.isNullOrBlank()) {
-            throw IllegalStateException("LAN endpoint not configured.")
-        }
-
-        val response = lanHttpClient.post("$lanEndpoint/models/load") {
-            contentType(ContentType.Application.Json)
-            header("Authorization", lanAuthHeaderValue())
-            setBody(mapOf("model" to model.apiIdentifier))
-        }
-
-        if (!response.status.isSuccess()) {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Unknown error"
-            }
-            throw Exception("Failed to load model: ${response.status} - $errorBody")
-        }
-
-        // Parse response to check for success field
-        val responseBody = try {
-            response.body<JsonObject>()
-        } catch (e: Exception) {
-            e.rethrowIfCancelled()
-            null
-        }
-        responseBody?.get("success")?.jsonPrimitive?.booleanOrNull == true
-    }
-
-    suspend fun unloadLlamaCppModel(model: LlmModel): Boolean = withContext(Dispatchers.IO) {
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-        if (lanEndpoint.isNullOrBlank()) {
-            throw IllegalStateException("LAN endpoint not configured.")
-        }
-
-        val response = lanHttpClient.post("$lanEndpoint/models/unload") {
-            contentType(ContentType.Application.Json)
-            header("Authorization", lanAuthHeaderValue())
-            setBody(mapOf("model" to model.apiIdentifier))
-        }
-
-
-        if (!response.status.isSuccess()) {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Unknown error"
-            }
-            throw Exception("Failed to unload model: ${response.status} - $errorBody")
-        }
-
-        // Parse response to check for success field
-        val responseBody = try {
-            response.body<JsonObject>()
-        } catch (e: Exception) {
-            e.rethrowIfCancelled()
-            null
-        }
-        responseBody?.get("success")?.jsonPrimitive?.booleanOrNull == true
     }
 
     fun getLanEndpoint(): String? = sharedPreferencesHelper.getLanEndpoint()
@@ -7858,599 +6137,11 @@ class ChatViewModel(
         }
     }
 
-    private fun markdownToHtmlFragment(markdown: String): String {
-        // Core + TABLES EXTENSION (renders | Col | perfectly)
-        val parser = Parser.builder()
-            .extensions(listOf(TablesExtension.create()))  // Tables magic
-            .build()
-
-        val renderer = HtmlRenderer.builder()
-            .extensions(listOf(TablesExtension.create()))  // Renderer too
-            .build()
-
-        val document = parser.parse(markdown)
-        var html = renderer.render(document)
-
-        // AUTO-LINK BARE URLs: "https://example.com" → <a>https://...</a>
-        // Handles "[26] https://...", inline URLs, citations perfectly.
-        // Skips already-linked <a>, code blocks, etc.
-        html =
-            html.replace(Regex("""(?<!["'=/])(?<!href=["'])https?://[^\s<>"'()]+(?<!["'=/])""")) { match ->
-                "<a href=\"${match.value}\" target=\"_blank\">${match.value}</a>"
-            }
-
-        return html
-    }
-
-// Fragment printButton.setOnClickListener() & getFormattedChatHistoryHtmlWithImages() UNCHANGED.
-// Now image chats get: Full MD parsing (tables/lists/bold) + regex citations `[26] https://...` → clickable + embedded imgs!
-
-
-    private fun extractAndEmbedUserImages(content: JsonElement, resolver: ContentResolver): String {
-        if (content !is JsonArray) return ""
-        val imagesHtml = content.mapNotNull { item ->
-            val imgObj = item as? JsonObject ?: return@mapNotNull null
-            val type = imgObj["type"]?.jsonPrimitive?.content
-            if (type != "image_url") return@mapNotNull null
-            val urlObj = imgObj["image_url"]?.jsonObject ?: return@mapNotNull null
-            val dataUrl = urlObj["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
-            if (!dataUrl.startsWith("data:image/")) return@mapNotNull null
-            "<br><img src='$dataUrl' style='max-width: 100%; height: auto; border-radius: 6px; margin-top: 1em;'>"
-        }.joinToString("")
-        return imagesHtml
-    }
-
-    private fun embedGeneratedImage(imageUriStr: String, resolver: ContentResolver): String? {
-        return try {
-            val uri = Uri.parse(imageUriStr)
-            resolver.openInputStream(uri)?.use { input ->
-                val bitmap = BitmapFactory.decodeStream(input)
-                bitmap?.let {
-                    val baos = ByteArrayOutputStream()
-                    it.compress(Bitmap.CompressFormat.PNG, 90, baos)
-                    val base64 = android.util.Base64.encodeToString(
-                        baos.toByteArray(),
-                        android.util.Base64.NO_WRAP
-                    )
-                    "<br><img src='data:image/png;base64,$base64' style='max-width: 100%; height: auto; border-radius: 6px; margin-top: 1em;'>"
-                }
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Markdown → HTML, with LaTeX rendered as inline <img> data URLs.
-     * Tokens are replaced AFTER the markdown→HTML conversion, so the parser
-     * never touches the huge base64 tags.
-     */
-    private fun markdownToHtmlFragmentWithLatex(markdown: String): String {
-        val prepared = LatexPreprocessor.prepare(markdown)
-        var html = markdownToHtmlFragment(prepared.markdown)
-        if (prepared.items.isEmpty()) return html
-
-        for (item in prepared.items) {
-            val imgHtml = renderLatexItemToHtml(item)
-            // Fallback: escaped raw text ($x^2$), so a bad expression
-            // never breaks the whole print job
-            html = html.replace(item.token, imgHtml ?: escapeHtmlText(item.raw))
-        }
-        return html
-    }
-
-    private fun escapeHtmlText(s: String): String =
-        s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-    private fun renderLatexItemToHtml(item: LatexPreprocessor.Item): String? {
-        return try {
-            // Render at 2x, display at 1x -> crisp in print (raster supersampling)
-            val displayTextPx = if (item.block) 18f else 16f
-            val ss = 2f
-
-            val drawable = JLatexMathDrawable.builder(
-                LatexPreprocessor.normalizeLatex(item.latex.trim())
-            )
-                .textSize(displayTextPx * ss)
-                .color(0xFF24292f.toInt())     // PRINT body color — NOT white!
-                .background(Color.TRANSPARENT)
-                .build()
-
-            val w = drawable.intrinsicWidth.coerceAtLeast(1)
-            val h = drawable.intrinsicHeight.coerceAtLeast(1)
-
-            // Cap display width at ~700 CSS px (fits A4 print content width)
-            val scale = if (w > 700f * ss) (700f * ss) / w else 1f
-            val bmpW = (w * scale).toInt().coerceAtLeast(1)
-            val bmpH = (h * scale).toInt().coerceAtLeast(1)
-
-            val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            canvas.scale(scale, scale)
-            drawable.setBounds(0, 0, w, h)
-            drawable.draw(canvas)
-
-            val baos = ByteArrayOutputStream()
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, baos)
-            bmp.recycle()
-            val b64 =
-                android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
-
-            val displayW = (bmpW / ss).toInt()
-            if (item.block) {
-                """<img src="data:image/png;base64,$b64" width="$displayW" style="display:block; margin:0.6em auto; height:auto;" alt="math" />"""
-            } else {
-                """<img src="data:image/png;base64,$b64" width="$displayW" style="vertical-align:middle; height:auto;" alt="math" />"""
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     suspend fun getFormattedChatHistoryStyledHtml(): String = withContext(Dispatchers.IO) {
-        val messages = _chatMessages.value?.filter { message ->
-            val contentText = getMessageText(message.content).trim()
-            val hasText = contentText.isNotEmpty() && contentText != "working..."
-            val hasImage = when (message.role) {
-                "user" -> (message.content as? JsonArray)?.any {
-                    it.jsonObject["type"]?.jsonPrimitive?.content == "image_url"
-                } == true
-
-                "assistant" -> !message.imageUri.isNullOrEmpty()
-                else -> false
-            }
-            hasText || hasImage  // Text OR image messages
-        } ?: return@withContext ""
-
+        val messages = _chatMessages.value ?: return@withContext ""
         val currentModel = _activeChatModel.value ?: "Unknown"
-        val appContext = getApplication<Application>().applicationContext
-        val resolver: ContentResolver = appContext.contentResolver
-
-        buildString {
-            append(
-                """
-            <h1 style="color: #24292f; font-size: 2em; font-weight: 600; border-bottom: 1px solid #eaecef; padding-bottom: .3em; margin: 0 0 1em 0;">Chat with $currentModel</h1>
-            <div style="margin-top: 2em;"></div>
-        """.trimIndent()
-            )
-
-            messages.forEachIndexed { index, message ->
-                val rawText = getMessageText(message.content).trim()
-
-                // 1. Apply the fix to the raw Markdown first
-                // old val fixedText = ensureTableSpacing(rawText)
-                val fixedText = rawText
-
-                val contentHtml = markdownToHtmlFragmentWithLatex(fixedText)
-
-                when (message.role) {
-                    "user" -> {
-                        append(
-                            """
-                        <div style="margin-bottom: 2em;">
-                            <h3 style="color: #0366d6; margin-bottom: 0.5em;">User</h3>
-                            <div style="background: #f6f8fa; padding: 0.05em 0.5em; border-radius: 6px; border-left: 4px solid #0366d6;">
-                                $contentHtml
-                            </div>
-                            ${extractAndEmbedUserImages(message.content, resolver)}
-                        </div>
-                    """.trimIndent()
-                        )
-                    }
-
-                    "assistant" -> {
-                        val textDiv = if (rawText.isNotBlank()) {
-                            """
-                            <div style="background: #f6f8fa; padding: 1em; border-radius: 6px; border-left: 4px solid #28a745;">
-                                $contentHtml
-                            </div>
-                        """.trimIndent()
-                        } else ""
-                        append(
-                            """
-                        <div style="margin-bottom: 2em;">
-                            <h3 style="color: #28a745; margin-bottom: 0.5em;">Assistant</h3>
-                            $textDiv
-                            ${message.imageUri?.let { embedGeneratedImage(it, resolver) } ?: ""}
-                        </div>
-                    """.trimIndent())
-                    }
-                }
-
-                if (index < messages.size - 1) {
-                    append("<hr style='border: none; border-top: 1px solid #eaecef; margin: 2em 0;'>")
-                }
-            }
-        }.replace(
-            Regex("""<pre[^>]*>.*?</pre>""", RegexOption.DOT_MATCHES_ALL),
-            "<div class=\"code-wrapper\">\$0</div>"
-        )
-    }
-
-    // ViewModel: Update ONLY `buildFullPrintStyledHtml()` (add link wrapping – rest unchanged)
-    private fun buildFullPrintStyledHtml(innerHtml: String): String {
-        val copyJs = """
-<script>
-(function() {
-    'use strict';
-    const wrappers = document.querySelectorAll('.code-wrapper');
-    wrappers.forEach(wrapper => {
-        const btn = document.createElement('button');
-        btn.className = 'copy-btn';
-        btn.textContent = 'Copy';
-        btn.title = 'Copy code to clipboard';
-        btn.addEventListener('click', e => {
-            e.stopPropagation();
-            const pre = wrapper.querySelector('pre');
-            const text = pre.textContent || pre.innerText || '';
-            if (!text) return;
-            
-            const copyFn = (text) => {
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(text).then(success).catch(() => fallback(text));
-                } else {
-                    fallback(text);
-                }
-            };
-            
-            const fallback = (text) => {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '-9999px';
-                document.body.appendChild(ta);
-                ta.focus(); ta.select();
-                const ok = document.execCommand('copy');
-                document.body.removeChild(ta);
-                ok ? success() : fail();
-            };
-            
-            const success = () => {
-                const orig = btn.textContent;
-                btn.textContent = 'Copied!'; btn.style.background = '#28a745';
-                setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2000);
-            };
-            const fail = () => {
-                btn.textContent = 'Failed';
-                setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
-            };
-            
-            copyFn(text);
-        });
-        wrapper.appendChild(btn);
-    });
-})();
-</script>
-""".trimIndent()
-        return """
-<!DOCTYPE html>
-<html><head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Chat History</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { 
-            margin: 40px 20px;  
-            padding: 0;         
-            max-width: 100%;    
-            font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji";
-            font-size: 16px; line-height: 1.5; color: #24292f; background: white;
-        }
-        .markdown-body { font-size: 16px; line-height: 1.5; }
-        
-        /* TITLE: Underline only, no border (always) */
-        h1 { 
-            color: #24292f !important; font-size: 2em !important; font-weight: 600 !important; 
-            text-decoration: underline !important;
-            border-bottom: none !important;
-            padding-bottom: .3em !important; margin: 0 0 1em 0 !important; 
-        }
-        
-        /* LINKS: Blue. WRAP LONG URLs (break-all for citations/URLs on mobile/narrow screens) */
-        a { 
-            color: #0366d6; 
-            text-decoration: none; 
-            word-break: break-all !important;     /* Breaks long URLs at chars */
-            overflow-wrap: break-word !important; /* Fallback for older browsers */
-            hyphens: none !important;             /* Optional: hyphenate if possible */
-        }
-        a:hover, a:focus { text-decoration: underline; }
-        
-        strong { font-weight: 600; }
-        pre, code { font-family: 'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace; font-size: 14px; }
-        code { background: #f6f8fa; border-radius: 6px; padding: .2em .4em; }
-        pre { background: #f6f8fa; border-radius: 6px; padding: 16px; overflow: auto; margin: 1em 0; }
-        .code-wrapper {
-            position: relative !important;
-            margin: 1em 0 !important;
-        }
-        .code-wrapper pre {
-            margin: 0 !important;
-            position: relative;
-            z-index: 1;
-        }
-        .copy-btn {
-    position: absolute !important;
-    top: 8px !important;
-    right: 8px !important;
-    background: #333 !important;
-    color: #fff !important;
-    border: 1px solid #555 !important;
-    padding: 6px 12px !important;
-    border-radius: 4px !important;
-    font-size: 12px !important;
-    font-weight: bold !important;
-    cursor: pointer !important;
-    z-index: 10 !important;
-    line-height: 1.2;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-    transition: background 0.2s;
-}
-.copy-btn:hover {
-    background: #444 !important;
-}
-.copy-btn:active {
-    transform: scale(0.98);
-}
-        blockquote { border-left: 4px solid #dfe2e5; color: #6a737d; padding-left: 1em; margin: 1em 0; }
-        table { border-collapse: collapse; width: 100%; margin: 1em 0; }
-        th, td { border: 1px solid #d0d7de; padding: .75em; text-align: left; }
-        th { background: #f6f8fa; font-weight: 600; }
-        ul, ol { padding-left: 2em; margin: 1em 0; }
-        img { max-width: 100%; height: auto; }
-        del { color: #bd2c00; }
-        input[type="checkbox"] { margin: 0 .25em 0 0; vertical-align: middle; }
-        
-        /* CHAT: Print look BAKED IN (always: no HR, spacers only after assistant, assistant plain text) */
-        hr { display: none !important; }  /* No lines ever */
-        
-        /* Spacers: Tiny after user, 2em only after assistant */
-        div[style*="margin-bottom: 2em"]:has(h3[style*="0366d6"]) {
-            margin-bottom: 0.25em !important;  /* User → assistant: tight */
-        }
-        div[style*="margin-bottom: 2em"]:has(h3[style*="28a745"]) {
-            margin-bottom: 2em !important;  /* Assistant → next: spacer only */
-        }
-        
-        /* Assistant: Plain text (no bg/border/padding minimal) */
-        h3[style*="28a745"] + div[style*="background: #f6f8fa"],
-        h3[style*="28a745"] + div {
-            background: none !important;
-            background-color: transparent !important;
-            border: none !important;
-            border-left: none !important;
-            border-left-color: transparent !important;
-            padding: 0.25em 0.5em !important;
-            border-radius: 0 !important;
-            margin: 0 !important;
-        }
-        
-        /* User: Unchanged (keeps bg/border) – no overrides */
-        h3[style*="0366d6"] + div[style*="background: #f6f8fa"] { /* Keeps inline */ }
-        
-        /* PRINT: Just page tweaks (look is already print-perfect). Links wrap too */
-        @media print {
-            body { 
-                margin: 0.5in 0.25in !important;  
-                padding: 0 !important;
-                max-width: none !important;
-                font-size: 12pt !important; line-height: 1.5 !important;
-            }
-            h1 { page-break-after: avoid; }
-            a { 
-                text-decoration: underline !important; 
-                color: #0366d6 !important; 
-                word-break: break-all !important; 
-                overflow-wrap: break-word !important; 
-            }
-            pre {
-    white-space: pre-wrap !important;
-    word-break: break-word !important;
-    overflow-wrap: break-word !important;
-    padding: 12px !important;
-    font-size: 10pt !important;
-    page-break-inside: avoid !important;
-    margin-bottom: 1em !important;
-}
-.code-wrapper {
-    position: static !important;
-    overflow: visible !important;
-    page-break-inside: avoid !important;
-    margin: 1em 0 !important;
-    width: 100% !important;
-}
-            .copy-btn {
-                display: none !important;
-            }
-            @page { margin: 0.5in; }
-        }
-    </style>
-</head><body>
-    <div class="markdown-body">$innerHtml</div>
-    $copyJs
-</body></html>
-    """.trimIndent()
-    }
-
-    private suspend fun listOpenChatFilesViaSaf(path: String = ""): String {
-        return withContext(Dispatchers.IO) {
-            val uriString = sharedPreferencesHelper.getSafFolderUri()
-                ?: return@withContext "Error: App does not have permission to read the folder yet. Tell the user to tap the 'Select Folder' button in the app settings to grant access."
-
-            try {
-                val context = getApplication<Application>().applicationContext
-                val treeUri = uriString.toUri()
-                var currentDir =
-                    DocumentFile.fromTreeUri(context, treeUri)
-                        ?: return@withContext "Error: Could not access the workspace folder."
-
-                // Navigate to subfolder if a path was provided
-                if (path.isNotBlank()) {
-                    if (path.contains("\\") || path.contains("..")) {
-                        return@withContext "Error: Invalid path characters."
-                    }
-                    val parts = path.trim('/').split("/")
-                    for (dirName in parts) {
-                        if (dirName.isBlank()) continue
-                        val nextDir = currentDir.findFile(dirName)
-                        if (nextDir == null || !nextDir.isDirectory) {
-                            return@withContext "Error: Subfolder '$dirName' not found."
-                        }
-                        currentDir = nextDir
-                    }
-                }
-
-                if (!currentDir.canRead()) {
-                    return@withContext "Error: Lost access to the folder. Ask the user to re-select it."
-                }
-
-                val fileList = mutableListOf<String>()
-                val basePath = if (path.isNotBlank()) path.trimEnd('/') + "/" else ""
-
-                for (doc in currentDir.listFiles()) {
-                    val name = doc.name ?: continue
-                    if (doc.isDirectory) {
-                        // Mark directories so the AI knows it can navigate into them
-                        fileList.add("[Folder] $basePath$name/")
-                    } else if (doc.isFile) {
-                        fileList.add("$basePath$name")
-                    }
-                }
-
-                if (fileList.isEmpty()) {
-                    "No files or folders found in '${if (path.isBlank()) "root" else path}'."
-                } else {
-                    "Available items:\n${fileList.joinToString("\n")}"
-                }
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error accessing folder: ${e.message}"
-            }
-        }
-    }
-
-    private suspend fun readOpenChatFileViaSaf(filepath: String): String {
-        return withContext(Dispatchers.IO) {
-            // Block backward slashes and parent directory traversal, but allow forward slashes
-            if (filepath.contains("\\") || filepath.contains("..")) {
-                return@withContext "Error: Invalid filepath. Backslashes and parent directories (..) are not allowed."
-            }
-
-            val uriString = sharedPreferencesHelper.getSafFolderUri()
-                ?: return@withContext "Error: Folder permission not granted. Ask the user to grant folder access."
-
-            try {
-                val context = getApplication<Application>().applicationContext
-                val treeUri = uriString.toUri()
-                var currentDir =
-                    DocumentFile.fromTreeUri(context, treeUri)
-                        ?: return@withContext "Error: Could not access the workspace folder."
-
-                val pathParts = filepath.split("/")
-                val actualFilename = pathParts.last()
-
-                // Traverse directories if it's a nested path
-                for (i in 0 until pathParts.size - 1) {
-                    val dirName = pathParts[i]
-                    if (dirName.isBlank()) continue
-
-                    val nextDir = currentDir.findFile(dirName)
-                    if (nextDir == null || !nextDir.isDirectory) {
-                        return@withContext "Error: Directory '$dirName' not found in path."
-                    }
-                    currentDir = nextDir
-                }
-
-                // Find the file in the final directory
-                val targetFile = currentDir.findFile(actualFilename)
-                    ?: return@withContext "Error: File '$filepath' not found."
-
-                if (!targetFile.isFile) return@withContext "Error: '$filepath' is not a file."
-
-                // Limit size to ~10MB
-                if (targetFile.length() > 10 * 1024 * 1024) {
-                    return@withContext "Error: File is too large (max 10MB)."
-                }
-
-                context.contentResolver.openInputStream(targetFile.uri)?.use { inputStream ->
-                    val content = inputStream.bufferedReader().readText()
-
-                    // Check for binary by looking for null bytes
-                    if (content.contains('\u0000')) {
-                        return@withContext "Error: Binary files cannot be read. Only text files are supported."
-                    }
-
-                    return@withContext "File: $filepath\n\n$content"
-                } ?: return@withContext "Error: Could not open input stream."
-
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                return@withContext "Error reading file: ${e.message}"
-            }
-        }
-    }
-
-    private suspend fun openFileViaSaf(filepath: String, mimeType: String?): String {
-        return withContext(Dispatchers.IO) {
-            // Security check
-            if (filepath.contains("\\") || filepath.contains("..")) {
-                return@withContext "Error: Invalid filepath. Backslashes and parent directories (..) are not allowed."
-            }
-
-            val uriString = sharedPreferencesHelper.getSafFolderUri()
-                ?: return@withContext "Error: Folder permission not granted. Ask the user to grant folder access."
-
-            try {
-                val context = getApplication<Application>().applicationContext
-                val treeUri = uriString.toUri()
-                var currentDir =
-                    DocumentFile.fromTreeUri(context, treeUri)
-                        ?: return@withContext "Error: Could not access the workspace folder."
-
-                val pathParts = filepath.split("/")
-                val actualFilename = pathParts.last()
-
-                // Traverse directories if it's a nested path
-                for (i in 0 until pathParts.size - 1) {
-                    val dirName = pathParts[i]
-                    if (dirName.isBlank()) continue
-
-                    val nextDir = currentDir.findFile(dirName)
-                    if (nextDir == null || !nextDir.isDirectory) {
-                        return@withContext "Error: Directory '$dirName' not found in path."
-                    }
-                    currentDir = nextDir
-                }
-
-                // Find the file in the final directory
-                val targetFile = currentDir.findFile(actualFilename)
-                    ?: return@withContext "Error: File '$filepath' not found."
-
-                if (!targetFile.isFile) return@withContext "Error: '$filepath' is not a file."
-
-                // Use the DocumentFile's URI directly - SAF grants us persistent access
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(
-                        targetFile.uri,
-                        mimeType ?: targetFile.type ?: "*/*"
-                    )
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-
-                // Check if any app can handle this
-                if (intent.resolveActivity(context.packageManager) != null) {
-                    context.startActivity(intent)
-                    "Opening '$filepath'..."
-                } else {
-                    "Error: No app found to open this file type."
-                }
-
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error opening file: ${e.message}"
-            }
-        }
+        val resolver = getApplication<Application>().applicationContext.contentResolver
+        ChatHtmlExport.buildChatHtml(messages, currentModel, resolver, ::getMessageText)
     }
 
     private fun parseFilepaths(element: JsonElement?): List<String> {
@@ -8503,80 +6194,6 @@ class ChatViewModel(
             ?: ""
     }
 
-    private suspend fun deleteFilesViaSaf(filepaths: List<String>): String {
-        return withContext(Dispatchers.IO) {
-            val uriString = sharedPreferencesHelper.getSafFolderUri()
-                ?: return@withContext "Error: Folder permission not granted. Please grant workspace access first."
-
-            val context = getApplication<Application>().applicationContext
-            val rootDocumentFile = DocumentFile.fromTreeUri(context, uriString.toUri())
-                ?: return@withContext "Error: Could not access the workspace folder."
-
-            if (filepaths.size > 9) {
-                return@withContext "Error: Too many files (maximum 15 per request)."
-            }
-
-            val results = mutableListOf<String>()
-            var successCount = 0
-
-            for (filepath in filepaths) {
-                // Security checks
-                if (filepath.contains("\\") || filepath.contains("..") || filepath.isBlank()) {
-                    results.add("'$filepath': Invalid or dangerous path")
-                    continue
-                }
-
-                val pathParts = filepath.split("/").filter { it.isNotBlank() }
-                if (pathParts.isEmpty()) {
-                    results.add("'$filepath': Invalid path")
-                    continue
-                }
-
-                val filename = pathParts.last()
-                var currentDir: DocumentFile = rootDocumentFile
-                var pathError = false
-
-                // Traverse directories
-                for (i in 0 until pathParts.size - 1) {
-                    val dirName = pathParts[i]
-                    val nextDir = currentDir.findFile(dirName)
-
-                    if (nextDir == null || !nextDir.isDirectory) {
-                        results.add("'$filepath': Directory '$dirName' not found")
-                        pathError = true
-                        break
-                    }
-                    currentDir = nextDir
-                }
-
-                if (pathError) continue
-
-                // Attempt deletion
-                val targetFile = currentDir.findFile(filename)
-                if (targetFile == null || !targetFile.isFile) {
-                    results.add("'$filepath': File not found")
-                } else {
-                    val deleted = targetFile.delete()
-                    if (deleted) {
-                        results.add("'$filepath': Successfully deleted")
-                        successCount++
-                    } else {
-                        results.add("'$filepath': Delete operation failed")
-                    }
-                }
-            }
-
-            val summary = if (filepaths.size == 1) {
-                results.first()
-            } else {
-                "Deleted $successCount of ${filepaths.size} files."
-            }
-
-            _toastUiEvent.postValue(Event(summary))
-            results.joinToString("\n")
-        }
-    }
-
     /** Gate: suspends until the user answers the dialog. Returns false if denied. */
     private suspend fun awaitToolApproval(uniqueToolCalls: List<ToolCall>): Boolean {
         if (!sharedPreferencesHelper.getToolApprovalEnabled()) return true
@@ -8594,18 +6211,6 @@ class ChatViewModel(
             // Identity check: never clobber a NEWER pending approval
             if (approvalDeferred === deferred) approvalDeferred = null
         }
-    }
-
-    /**
-     * Bearer value for LAN requests. Real key if the user set one (trimmed);
-     * the historical placeholder otherwise. Never null — some LAN servers
-     * reject a missing Authorization header outright.
-     */
-    private fun lanAuthHeaderValue(): String {
-        val key = sharedPreferencesHelper.getLanApiKey().trim()
-        val effective =
-            if (key.isBlank() || key == LAN_KEY_PLACEHOLDER) LAN_KEY_PLACEHOLDER else key
-        return "Bearer $effective"
     }
 
     // =====================================================================
