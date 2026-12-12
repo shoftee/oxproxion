@@ -131,7 +131,8 @@ class PromptLibraryFragment : Fragment() {
 
         view.findViewById<FloatingActionButton>(R.id.fab_add_prompt).setOnClickListener {
             parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, AddEditPromptFragment())
+                .hide(this)
+                .add(R.id.fragment_container, AddEditPromptFragment())
                 .addToBackStack(null)
                 .commit()
         }
@@ -307,7 +308,8 @@ class PromptLibraryFragment : Fragment() {
             }
         }
         parentFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, fragment)
+            .hide(this)
+            .add(R.id.fragment_container, fragment)
             .addToBackStack(null)
             .commit()
     }
@@ -369,5 +371,11 @@ class PromptLibraryFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         loadPrompts()
+    }
+
+    /** Coming back from the editor, which is stacked on top with hide/add. */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden) loadPrompts()
     }
 }
