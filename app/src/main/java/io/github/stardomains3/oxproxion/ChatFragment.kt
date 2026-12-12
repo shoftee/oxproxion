@@ -259,6 +259,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var progressBar: View
     private lateinit var topBarLayout: ConstraintLayout
     private var ttsAvailable = true
+
+    /** Runs [block] on the main thread if the fragment still has a view by then. */
+    private fun postToUi(block: () -> Unit) {
+        view?.post { if (isAdded && view != null) block() }
+    }
     private lateinit var dateFmt: SimpleDateFormat
     private lateinit var timeFmt: SimpleDateFormat
     private lateinit var datetimeFmt: SimpleDateFormat
@@ -636,7 +641,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                             if (parts.size == 4 && parts[0] == "TTS" && parts[1] == "SAVE") {
                                 val timestamp = parts[2].toLongOrNull() ?: return
                                 val position = parts[3].toIntOrNull() ?: return
-                                val context = requireContext()
+                                // Called on a TTS thread, possibly after the fragment is gone.
+                                val context = context?.applicationContext ?: return
                                 val tempFile = File(context.cacheDir, "temp_tts_${timestamp}.wav")
                                 val fileName = "TTS_${timestamp}_msg${position}.wav"
 
@@ -692,30 +698,28 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                                     // 🎯 MAIN THREAD TOAST (Auto-switched!)
                                     withContext(Dispatchers.Main) {
                                         val message = if (success) {
-                                            "✅ Saved to Downloads: $fileName"
+                                            "Saved to Downloads: $fileName"
                                         } else {
-                                            "❌ Save failed"
+                                            "Save failed"
                                         }
                                         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                                     }
                                 }
                             }
                         } else {
-                            requireActivity().runOnUiThread { onSpeechFinished() }  // Run on main thread
+                            postToUi { onSpeechFinished() }
                         }
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
+                        // Called on a TTS thread; anything touching the UI has to be posted.
                         if (utteranceId?.startsWith("TTS_SAVE_") == true) {
-                            Toast.makeText(
-                                requireContext(),
-                                "❌ TTS synthesis error",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            //Log.e("TTS", "TTS error for: $utteranceId")
+                            postToUi {
+                                Toast.makeText(requireContext(), "TTS synthesis error", Toast.LENGTH_SHORT).show()
+                            }
                         } else {
-                            requireActivity().runOnUiThread {
+                            postToUi {
                                 Toast.makeText(
                                     requireContext(),
                                     "TTS error: Check TTS settings or engine",
@@ -728,8 +732,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 })
                 ttsAvailable = true
             } else {
-                Toast.makeText(requireContext(), "TTS failed", Toast.LENGTH_SHORT).show()
+                context?.let { Toast.makeText(it, "TTS failed", Toast.LENGTH_SHORT).show() }
                 ttsAvailable = false
+                // The adapter may already have drawn speak buttons; redraw without them.
+                if (::chatAdapter.isInitialized) chatAdapter.notifyDataSetChanged()
             }
         }
         markwon = buildMarkwon()
@@ -1806,7 +1812,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             // viewModel,
             { text, position -> speakText(text, position) },
             { text, position -> synthesizeToWavFile(text, position) },
-            ttsAvailable,
+            { ttsAvailable },
             onEditMessage = { position, text ->
                 // Existing edit confirmation dialog (unchanged from previous)
                 MaterialAlertDialogBuilder(requireContext())

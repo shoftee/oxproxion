@@ -59,7 +59,7 @@ class ChatAdapter(
     private val markwon: Markwon,
     private val onSpeakText: (String, Int) -> Unit,
     private val onSynthesizeToWavFile: (String, Int) -> Unit,
-    private val ttsAvailable: Boolean,
+    private val ttsAvailable: () -> Boolean,
     private val onEditMessage: (Int, String) -> Unit,
     private val onRedoMessage: (Int, JsonElement) -> Unit,
     private val onDeleteMessage: (Int) -> Unit,
@@ -778,7 +778,7 @@ class ChatAdapter(
 
 
             // 3. UI STATE LOGIC
-            ttsButton.visibility = if (ttsAvailable) View.VISIBLE else View.GONE
+            ttsButton.visibility = if (ttsAvailable()) View.VISIBLE else View.GONE
 
             val isThinking = text == "working..."
             // The placeholder text doubles as a marker elsewhere; only its display is capitalised.
