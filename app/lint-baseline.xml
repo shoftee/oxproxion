@@ -443,7 +443,7 @@
         errorLine1="    android:background=&quot;?attr/colorSurface&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/fragment_saved_chats.xml"
+            file="src/main/res/layout/fragment_chat_list.xml"
             line="8"
             column="5"/>
     </issue>
@@ -4011,7 +4011,7 @@
         errorLine1="        android:contentDescription=&quot;Pinned&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/item_saved_chat.xml"
+            file="src/main/res/layout/item_chat.xml"
             line="27"
             column="9"/>
     </issue>
@@ -4022,7 +4022,7 @@
         errorLine1="        android:contentDescription=&quot;Chat options&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/item_saved_chat.xml"
+            file="src/main/res/layout/item_chat.xml"
             line="37"
             column="9"/>
     </issue>
@@ -4264,7 +4264,7 @@
         errorLine1="        android:title=&quot;Search&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="8"
             column="9"/>
     </issue>
@@ -4275,7 +4275,7 @@
         errorLine1="        android:title=&quot;Archived chats&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="15"
             column="9"/>
     </issue>
@@ -4286,7 +4286,7 @@
         errorLine1="        android:title=&quot;Assistant chats&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="20"
             column="9"/>
     </issue>
@@ -4297,7 +4297,7 @@
         errorLine1="        android:title=&quot;Select chats&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="25"
             column="9"/>
     </issue>
@@ -4308,7 +4308,7 @@
         errorLine1="        android:title=&quot;Import chats&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="30"
             column="9"/>
     </issue>
@@ -4319,7 +4319,7 @@
         errorLine1="        android:title=&quot;Export chats&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="35"
             column="9"/>
     </issue>
@@ -4330,7 +4330,7 @@
         errorLine1="        android:title=&quot;Settings&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_menu.xml"
+            file="src/main/res/menu/chat_list_menu.xml"
             line="40"
             column="9"/>
     </issue>
@@ -4341,7 +4341,7 @@
         errorLine1="        android:title=&quot;Delete&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_selection_menu.xml"
+            file="src/main/res/menu/chat_list_selection_menu.xml"
             line="9"
             column="9"/>
     </issue>
@@ -4352,7 +4352,7 @@
         errorLine1="        android:title=&quot;Select all&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/saved_chats_selection_menu.xml"
+            file="src/main/res/menu/chat_list_selection_menu.xml"
             line="15"
             column="9"/>
     </issue>
@@ -4517,7 +4517,7 @@
         errorLine1="    android:paddingEnd=&quot;4dp&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/item_saved_chat.xml"
+            file="src/main/res/layout/item_chat.xml"
             line="7"
             column="5"/>
     </issue>

@@ -9,13 +9,13 @@
     <LinearLayout style="@style/Settings.Texts">
 
         <TextView
-            android:id="@+id/savedChatTitle"
+            android:id="@+id/chatTitle"
             style="@style/Settings.Title"
             android:ellipsize="end"
             android:maxLines="1" />
 
         <TextView
-            android:id="@+id/savedChatTimestamp"
+            android:id="@+id/chatTimestamp"
             style="@style/Settings.Summary" />
     </LinearLayout>
 

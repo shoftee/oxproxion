@@ -12,12 +12,12 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 
-class SavedChatsAdapter(
+class ChatListAdapter(
     private val onClick: (ChatSession) -> Unit,
     private val onLongClick: (ChatSession) -> Unit,
     /** A tap on the row's overflow button; the view anchors the menu. */
     private val onOptions: (ChatSession, View) -> Unit
-) : ListAdapter<ChatSession, SavedChatsAdapter.ChatSessionViewHolder>(ChatSessionDiffCallback()) {
+) : ListAdapter<ChatSession, ChatListAdapter.ChatSessionViewHolder>(ChatSessionDiffCallback()) {
 
     /** The chats marked for a bulk action; null while the list is not in selection mode. */
     var selection: Set<Long>? = null
@@ -29,7 +29,7 @@ class SavedChatsAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChatSessionViewHolder {
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_saved_chat, parent, false)
+            .inflate(R.layout.item_chat, parent, false)
         return ChatSessionViewHolder(view, onClick, onLongClick, onOptions)
     }
 
@@ -43,8 +43,8 @@ class SavedChatsAdapter(
         val onLongClick: (ChatSession) -> Unit,
         val onOptions: (ChatSession, View) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
-        private val titleTextView: TextView = itemView.findViewById(R.id.savedChatTitle)
-        private val timestampTextView: TextView = itemView.findViewById(R.id.savedChatTimestamp)
+        private val titleTextView: TextView = itemView.findViewById(R.id.chatTitle)
+        private val timestampTextView: TextView = itemView.findViewById(R.id.chatTimestamp)
         private val pinIcon: ImageView = itemView.findViewById(R.id.pinIcon)
         private val optionsButton: ImageView = itemView.findViewById(R.id.iconEditt)
         private val unselectedBackground = itemView.background

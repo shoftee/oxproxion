@@ -22,7 +22,7 @@ fun FragmentManager.installSharedAxisTransitions() {
             f.reenterTransition = MaterialSharedAxis(MaterialSharedAxis.X, false)
             // The chat list is the root, and the chat reopened at launch is simply there:
             // neither arrives from another screen.
-            val appearsWithApp = f is SavedChatsFragment ||
+            val appearsWithApp = f is ChatListFragment ||
                 f.arguments?.getBoolean(ChatNavigation.ARG_COLD_START) == true
             if (!appearsWithApp) {
                 f.enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true)

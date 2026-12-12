@@ -28,11 +28,11 @@ import kotlinx.coroutines.launch
  * Home screen: every chat, most recently active first with pinned chats on top.
  * Chats are saved automatically, so this is simply where they live.
  */
-class SavedChatsFragment : Fragment() {
+class ChatListFragment : Fragment() {
 
     private val viewModel: ChatViewModel by activityViewModels()
-    private val savedChatsViewModel: SavedChatsViewModel by viewModels()
-    private lateinit var savedChatsAdapter: SavedChatsAdapter
+    private val chatListViewModel: ChatListViewModel by viewModels()
+    private lateinit var chatListAdapter: ChatListAdapter
     private lateinit var searchView: SearchView
     private lateinit var toolbar: MaterialToolbar
     private lateinit var emptyText: TextView
@@ -65,7 +65,7 @@ class SavedChatsFragment : Fragment() {
             result.data?.data?.let { uri ->
                 viewLifecycleOwner.lifecycleScope.launch {
                     try {
-                        val json = savedChatsViewModel.getChatsAsJson()
+                        val json = chatListViewModel.getChatsAsJson()
                         requireContext().contentResolver.openOutputStream(uri)?.use { outputStream ->
                             outputStream.write(json.toByteArray())
                         }
@@ -87,7 +87,7 @@ class SavedChatsFragment : Fragment() {
                             it.bufferedReader().readText()
                         }
                         if (json != null) {
-                            savedChatsViewModel.importChatsFromJson(json)
+                            chatListViewModel.importChatsFromJson(json)
                             Toast.makeText(requireContext(), "Chats imported successfully", Toast.LENGTH_SHORT).show()
                         } else {
                             throw Exception("Failed to read file content.")
@@ -104,7 +104,7 @@ class SavedChatsFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        return inflater.inflate(R.layout.fragment_saved_chats, container, false)
+        return inflater.inflate(R.layout.fragment_chat_list, container, false)
     }
 
     /** Back leaves the archive (or the assistant chats) for the main list before it leaves the app. */
@@ -121,7 +121,7 @@ class SavedChatsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
 
-        val recyclerView = view.findViewById<RecyclerView>(R.id.savedChatsRecyclerView)
+        val recyclerView = view.findViewById<RecyclerView>(R.id.chatListRecyclerView)
         toolbar = view.findViewById(R.id.toolbar)
         emptyText = view.findViewById(R.id.emptyText)
         selectionToolbar = view.findViewById(R.id.selectionToolbar)
@@ -173,19 +173,19 @@ class SavedChatsFragment : Fragment() {
             }
         })
 
-        savedChatsAdapter = SavedChatsAdapter(
+        chatListAdapter = ChatListAdapter(
             onClick = { session -> if (selection == null) openSession(session) else toggleSelected(session) },
             onLongClick = { session -> toggleSelected(session) },
             onOptions = { session, anchor -> showOptionsMenu(session, anchor) }
         )
-        recyclerView.adapter = savedChatsAdapter
+        recyclerView.adapter = chatListAdapter
 
         view.findViewById<View>(R.id.newChatFab).setOnClickListener {
             viewModel.startNewChat(useDefaults = true)
             parentFragmentManager.openChat()
         }
 
-        savedChatsViewModel.allSessions.observe(viewLifecycleOwner) { sessions ->
+        chatListViewModel.allSessions.observe(viewLifecycleOwner) { sessions ->
             allSessions = sessions ?: emptyList()
             refreshList()
         }
@@ -208,7 +208,7 @@ class SavedChatsFragment : Fragment() {
         leaveArchiveOnBack.isEnabled = !hidden && section != Section.CHATS
         stopSelectingOnBack.isEnabled = !hidden && selection != null
         // Relative times ("5 min. ago") go stale while a chat is open.
-        if (!hidden) savedChatsAdapter.notifyItemRangeChanged(0, savedChatsAdapter.itemCount)
+        if (!hidden) chatListAdapter.notifyItemRangeChanged(0, chatListAdapter.itemCount)
     }
 
     private fun openSession(session: ChatSession) {
@@ -242,7 +242,7 @@ class SavedChatsFragment : Fragment() {
         stopSelectingOnBack.isEnabled = selected != null && !isHidden
         view?.findViewById<View>(R.id.newChatFab)?.visibility =
             if (main && selected == null) View.VISIBLE else View.GONE
-        savedChatsAdapter.selection = selected
+        chatListAdapter.selection = selected
     }
 
     /** Marks [chats] for deletion; null stops selecting. */
@@ -267,7 +267,7 @@ class SavedChatsFragment : Fragment() {
             .setPositiveButton("Delete") { _, _ ->
                 // If the open chat is one of them, stop auto-save from writing it back.
                 chats.forEach(viewModel::onSessionDeleted)
-                savedChatsViewModel.deleteSessions(chats)
+                chatListViewModel.deleteSessions(chats)
                 select(null)
             }
             .setNegativeButton("Cancel", null)
@@ -280,7 +280,7 @@ class SavedChatsFragment : Fragment() {
                 allSessions
             } else {
                 // Title and message text; keep the list's own ordering.
-                val ids = savedChatsViewModel.searchSessions(query).map { it.id }.toSet()
+                val ids = chatListViewModel.searchSessions(query).map { it.id }.toSet()
                 allSessions.filter { it.id in ids }
             }
             val visible = matches.filter { section.shows(it) }
@@ -291,7 +291,7 @@ class SavedChatsFragment : Fragment() {
                 val stillShown = selected intersect visible.map { it.id }.toSet()
                 if (stillShown != selected) select(stillShown)
             }
-            savedChatsAdapter.submitList(visible)
+            chatListAdapter.submitList(visible)
             emptyText.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
             emptyText.text = when {
                 query.isNotBlank() -> "No chats match \"$query\""
@@ -324,13 +324,13 @@ class SavedChatsFragment : Fragment() {
     private fun showOptionsMenu(session: ChatSession, anchor: View) {
         PopupMenu(requireContext(), anchor).apply {
             menu.add(if (session.pinned) "Unpin" else "Pin").setOnMenuItemClickListener {
-                savedChatsViewModel.setPinned(session.id, !session.pinned); true
+                chatListViewModel.setPinned(session.id, !session.pinned); true
             }
             menu.add("Rename").setOnMenuItemClickListener { showRenameDialog(session); true }
             // Assistant chats have their own list; archiving would not move them.
             if (!session.assistant) {
                 menu.add(if (session.archived) "Unarchive" else "Archive").setOnMenuItemClickListener {
-                    savedChatsViewModel.setArchived(session.id, !session.archived); true
+                    chatListViewModel.setArchived(session.id, !session.archived); true
                 }
             }
             menu.add("Delete").setOnMenuItemClickListener { showDeleteConfirmationDialog(session); true }
@@ -347,7 +347,7 @@ class SavedChatsFragment : Fragment() {
             .setView(content)
             .setPositiveButton("Rename") { _, _ ->
                 val newTitle = edit.text?.toString()?.trim().orEmpty()
-                if (newTitle.isNotBlank()) savedChatsViewModel.updateSessionTitle(session.id, newTitle)
+                if (newTitle.isNotBlank()) chatListViewModel.updateSessionTitle(session.id, newTitle)
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -361,7 +361,7 @@ class SavedChatsFragment : Fragment() {
             .setPositiveButton("Delete") { _, _ ->
                 // If it is the open chat, stop auto-save from writing it back.
                 viewModel.onSessionDeleted(session.id)
-                savedChatsViewModel.deleteSession(session.id)
+                chatListViewModel.deleteSession(session.id)
             }
             .setNegativeButton("Cancel", null)
             .show()

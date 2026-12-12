@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-class SavedChatsViewModel(application: Application) : AndroidViewModel(application) {
+class ChatListViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         // One Json instance shared by all ViewModel instances
         private val json = Json { prettyPrint = true }
