@@ -8,10 +8,12 @@ import android.graphics.Canvas
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.Spannable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.TextUtils
+import android.text.style.LineHeightSpan
 import android.util.Base64
 import android.util.LruCache
 import android.view.LayoutInflater
@@ -184,12 +186,35 @@ class ChatAdapter(
         }
     }
 
+    /**
+     * A table row is one line of text, and every row but the last is followed by a line
+     * break. The break is ordinary text, so its descent is added to the row's line. A table
+     * that ends the message has no break after its last row, which is then shorter than the
+     * others by that descent. This gives the last row the same extra.
+     */
+    private fun evenOutLastTableRow(content: Spanned, textView: TextView) {
+        if (content !is Spannable) return
+        val lastRow = content.getSpans(0, content.length, TableRowSpan::class.java)
+            .maxByOrNull { content.getSpanEnd(it) } ?: return
+        val end = content.getSpanEnd(lastRow)
+        if (end != content.length) return
+        val descent = textView.paint.fontMetricsInt.descent
+        val addDescent = LineHeightSpan { _, _, _, _, _, fm ->
+            fm.descent += descent
+            fm.bottom += descent
+        }
+        content.setSpan(addDescent, content.getSpanStart(lastRow), end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
     private fun renderMarkdown(
         rawText: String,
         textView: TextView
     ): Spanned {
         return try {
-            LatexPreprocessor.render(markwon, rawText, textView).also { sizeTableRows(it, textView) }
+            LatexPreprocessor.render(markwon, rawText, textView).also {
+                sizeTableRows(it, textView)
+                evenOutLastTableRow(it, textView)
+            }
         } catch (e: RuntimeException) {
             if (e.message?.contains("Prism4j") == true ||
                 e.message?.contains("entry nodes") == true
