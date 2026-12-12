@@ -7482,6 +7482,7 @@ class ChatViewModel(
                             .map { if (it == "off") "none" else it }
                             .filter { it in validEfforts }
                             .distinct()
+                        val isLoaded = (obj["loaded"] as? JsonPrimitive)?.booleanOrNull == true
 
                         LlmModel(
                             displayName = id.substringAfterLast("/"),
@@ -7494,7 +7495,8 @@ class ChatViewModel(
                             reasoningDefaultEffort = null,
                             created = System.currentTimeMillis() / 1000,
                             isFree = true,
-                            isLANModel = true
+                            isLANModel = true,
+                            isLoaded = isLoaded
                         )
                     } catch (e: Exception) {
                         null
