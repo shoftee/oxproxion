@@ -4648,7 +4648,6 @@ class ChatViewModel(
                                     finish_reason = choice?.finish_reason ?: finish_reason
                                     lastChoice = choice
                                     val delta = choice?.delta
-                                    delta?.annotations?.forEach { accumulatedAnnotations.add(it) }
 
                                     var contentChanged = false
                                     var reasoningChanged = false
@@ -4676,7 +4675,6 @@ class ChatViewModel(
                                                     }
                                                 }
                                             }
-                                            continue
                                         }
                                     }
 
@@ -5046,7 +5044,6 @@ class ChatViewModel(
                                                 }
                                             }
                                         }
-                                        continue
                                     }
                                 }
 
