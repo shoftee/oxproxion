@@ -3249,7 +3249,8 @@ $cleanContent
             currentCameraUri = imageUri  // NEW: Store for reliable retrieval
             val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra(MediaStore.EXTRA_OUTPUT, imageUri)
-                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)  // Allow camera to write
+                // The camera app writes the photo, and some also read the file back.
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }
             if (cameraIntent.resolveActivity(requireContext().packageManager) != null) {
                 cameraLauncher.launch(cameraIntent)
