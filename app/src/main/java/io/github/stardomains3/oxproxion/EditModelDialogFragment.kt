@@ -60,8 +60,6 @@ class EditModelDialogFragment : DialogFragment() {
                     isVisionCapable          = vision,
                     isReasoningCapable       = reasoning,
                     isTranscription          = isTranscription,
-                    reasoningEfforts         = existingModel?.reasoningEfforts ?: emptyList(),
-                    reasoningDefaultEffort   = existingModel?.reasoningDefaultEffort,
                     created                  = createdTimestamp,
                 )
 

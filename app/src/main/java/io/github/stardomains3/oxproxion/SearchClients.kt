@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -32,111 +31,15 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * The web search back ends the model can call as tools: Brave (LLM context, news, places),
- * Exa, and the search endpoint of an oMLX server on the LAN.
+ * The web search back ends the model can call as tools: Brave (LLM context, news, places) and Exa.
  *
- * The clients are asked for on every request because the view model replaces them when
- * network settings change.
+ * The client is asked for on every request because the view model replaces it when network
+ * settings change.
  */
 internal class SearchClients(
     private val prefs: SharedPreferencesHelper,
     private val publicClient: () -> HttpClient,
-    private val lanClient: () -> HttpClient,
 ) {
-    /**
-     * Web search via the oMLX server's configured search provider (Brave/SearXNG/DDGS —
-     * whatever is set in oMLX settings). The server holds the API key; the app needs none.
-     */
-    suspend fun searchViaOmlxWebSearch(query: String): String =
-        withContext(Dispatchers.IO) {
-            val lanEndpoint = prefs.getLanEndpoint()
-                ?: return@withContext "Error: LAN endpoint not configured."
-            if (!prefs.getLanServer().hasWebSearch) {
-                return@withContext "Error: Web search is only available when the LAN provider is oMLX."
-            }
-
-            try {
-                val response = lanClient().post("$lanEndpoint/v1/web/search") {
-                    header("Authorization", prefs.lanAuthHeaderValue())
-                    contentType(ContentType.Application.Json)
-                    setBody(buildJsonObject {
-                        put("query", JsonPrimitive(query))
-                        put("max_results", 5)
-                    })
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = response.errorDetails()
-                    return@withContext "Web search failed: ${response.status} - $errorBody"
-                }
-
-                val body = response.body<JsonObject>()
-                if (body["ok"]?.jsonPrimitive?.booleanOrNull != true) {
-                    return@withContext "Web search failed: server returned ok=false or unexpected response."
-                }
-
-                val results = body["results"]?.jsonArray
-                if (results.isNullOrEmpty()) {
-                    return@withContext "No results found for: $query"
-                }
-
-                // Budget: 5 results, ~1200 chars of content each = ~6k chars worst case,
-                // comfortably under the model's context alongside a conversation.
-                val perResultContentLimit = 1200
-
-                val sb = StringBuilder()
-                sb.appendLine("## Web Search Results for: \"$query\" (provider: ${body["provider"]?.jsonPrimitive?.content ?: "unknown"})")
-                sb.appendLine()
-
-                results.forEachIndexed { index, element ->
-                    val r = element.jsonObject
-                    val title = r["title"]?.jsonPrimitive?.content ?: "Untitled"
-                    val url = r["url"]?.jsonPrimitive?.content ?: ""
-                    // Snippets come back with HTML tags (<strong> etc.) — strip so the
-                    // model doesn't echo markup into its answer
-                    val snippet = stripSimpleHtml(r["snippet"]?.jsonPrimitive?.contentOrNull ?: "")
-
-                    sb.appendLine("### ${index + 1}. $title")
-                    sb.appendLine("URL: $url")
-                    if (snippet.isNotBlank()) sb.appendLine("Summary: $snippet")
-
-                    val contentError = r["content_error"]?.jsonPrimitive?.contentOrNull
-                    if (!contentError.isNullOrBlank()) {
-                        sb.appendLine("Full content unavailable: $contentError")
-                    } else {
-                        val content =
-                            stripSimpleHtml(r["content"]?.jsonPrimitive?.contentOrNull ?: "")
-                        if (content.isNotBlank()) {
-                            val truncatedNote =
-                                if (r["content_truncated"]?.jsonPrimitive?.booleanOrNull == true) {
-                                    "\n[...content truncated by server]"
-                                } else if (content.length > perResultContentLimit) {
-                                    "\n[...content truncated: ${content.length} chars total. Ask again if you need more.]"
-                                } else ""
-                            sb.appendLine(content.take(perResultContentLimit) + truncatedNote)
-                        }
-                    }
-                    sb.appendLine()
-                }
-
-                sb.toString()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error: Web search failed – ${e.message}"
-            }
-        }
-
-    /** Minimal HTML tag stripper for search snippets/content (no Jsoup dependency needed). */
-    private fun stripSimpleHtml(s: String): String =
-        s.replace(Regex("<[^>]+>"), "")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace(Regex("\\s+"), " ")   // collapse whitespace — page dumps have tons of it
-            .trim()
-
     suspend fun searchNearbyPlaces(
         query: String,
         latitude: Double?,

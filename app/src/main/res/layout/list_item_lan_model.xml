@@ -39,14 +39,6 @@
         android:visibility="gone"
         app:tint="?attr/colorControlActivated" />
 
-    <ImageView
-        android:id="@+id/iconLoadStatus"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:contentDescription="Load status"
-        android:padding="12dp"
-        android:visibility="gone" />
-
     <ImageButton
         android:id="@+id/btnEject"
         android:layout_width="48dp"

@@ -96,7 +96,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2309"
+            line="2289"
             column="26"/>
     </issue>
 
@@ -107,7 +107,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2315"
+            line="2295"
             column="26"/>
     </issue>
 
@@ -118,7 +118,7 @@
         errorLine2="                            ~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2308"
+            line="2288"
             column="29"/>
     </issue>
 
@@ -217,7 +217,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/LanModelsAdapter.kt"
-            line="29"
+            line="26"
             column="9"/>
     </issue>
 
@@ -228,7 +228,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/LanModelsAdapter.kt"
-            line="39"
+            line="36"
             column="9"/>
     </issue>
 
@@ -758,17 +758,6 @@
         errorLine1="        app:showAsAction=&quot;always&quot; />"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/lan_models_menu.xml"
-            line="9"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="AlwaysShowAction"
-        message="Prefer &quot;`ifRoom`&quot; instead of &quot;`always`&quot;"
-        errorLine1="        app:showAsAction=&quot;always&quot; />"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/menu/proxy_settings_menu.xml"
             line="9"
             column="9"/>
@@ -1247,6 +1236,39 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        emptyText.text = &quot;No models found.\nMake sure the server is running and has models loaded.&quot;"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/stardomains3/oxproxion/LanModelsFragment.kt"
+            line="105"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="        emptyText.text = &quot;No models found.\nMake sure the server is running and has models loaded.&quot;"
+        errorLine2="                          ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/stardomains3/oxproxion/LanModelsFragment.kt"
+            line="105"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="        emptyText.text = &quot;No models found.\nMake sure the server is running and has models loaded.&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/stardomains3/oxproxion/LanModelsFragment.kt"
+            line="105"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="        timeoutValue.text = &quot;${prefs.getTimeoutMinutes()} min&quot;"
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -1405,7 +1427,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
-            line="165"
+            line="162"
             column="47"/>
     </issue>
 
@@ -1416,7 +1438,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
-            line="167"
+            line="164"
             column="47"/>
     </issue>
 
@@ -3391,23 +3413,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Server type&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Server type&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="87"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Authentication&quot;, should use `@string` resource"
         errorLine1="                android:text=&quot;Authentication&quot; />"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_lan.xml"
-            line="97"
+            line="81"
             column="17"/>
     </issue>
 
@@ -3418,40 +3429,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_lan.xml"
-            line="105"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;oMLX admin key&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;oMLX admin key&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="121"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Admin key&quot;, should use `@string` resource"
-        errorLine1="                android:hint=&quot;Admin key&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="131"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Used to show if model is loaded. Usually the same as your main oMLX API key.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Used to show if model is loaded. Usually the same as your main oMLX API key.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="150"
+            line="89"
             column="17"/>
     </issue>
 
@@ -3462,7 +3440,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_lan.xml"
-            line="159"
+            line="108"
             column="17"/>
     </issue>
 
@@ -3490,9 +3468,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Local endpoint and provider&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Local endpoint and provider&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Endpoint and API key&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Endpoint and API key&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
             line="43"
@@ -3886,9 +3864,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Required on Android 16+ to talk to LAN models (Ollama, LM Studio, llama.cpp, MLX LM, Hermes Agent).&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Required on Android 16+ to talk to LAN models (Ollama, LM Studio, llama.cpp, MLX LM, Hermes Agent).&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Required on Android 16+ to talk to the LAN server.&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Required on Android 16+ to talk to the LAN server.&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
             line="103"
@@ -4436,17 +4414,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Unload all models&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Unload all models&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/lan_models_menu.xml"
-            line="12"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;In your models&quot;, should use `@string` resource"
         errorLine1="        android:contentDescription=&quot;In your models&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -4458,23 +4425,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Load status&quot;, should use `@string` resource"
-        errorLine1="        android:contentDescription=&quot;Load status&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_lan_model.xml"
-            line="46"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Unload model&quot;, should use `@string` resource"
         errorLine1="        android:contentDescription=&quot;Unload model&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/list_item_lan_model.xml"
-            line="55"
+            line="47"
             column="9"/>
     </issue>
 
@@ -4485,7 +4441,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/list_item_lan_model.xml"
-            line="67"
+            line="59"
             column="9"/>
     </issue>
 

@@ -12,13 +12,10 @@ import androidx.recyclerview.widget.RecyclerView
 
 class LanModelsAdapter(
     private var models: List<LlmModel>,
-    private val supportsLoadUnload: Boolean,   // was isLlamaCppProvider
-    private val showStatusIcons: Boolean,
     private val isAdded: (LlmModel) -> Boolean,
     private val onItemClicked: (LlmModel) -> Unit,
-    private val onEjectClicked: ((LlmModel) -> Unit)? = null,
-    private val onLoadClicked: ((LlmModel) -> Unit)? = null,
-    private val onStatusLoadClicked: ((LlmModel) -> Unit)? = null
+    private val onEjectClicked: (LlmModel) -> Unit,
+    private val onLoadClicked: (LlmModel) -> Unit,
 ) : RecyclerView.Adapter<LanModelsAdapter.ModelViewHolder>() {
 
     // Track models that are currently loading or unloading
@@ -43,7 +40,6 @@ class LanModelsAdapter(
         val modelId: TextView = view.findViewById(R.id.textModelName)
         val modelName: TextView = view.findViewById(R.id.textModelDisplayName)
         val modelIcon: ImageView = view.findViewById(R.id.iconModelType)
-        val statusIcon: ImageView = view.findViewById(R.id.iconLoadStatus)
         val addedIcon: ImageView = view.findViewById(R.id.iconAdded)
 
         val ejectButton: ImageButton = view.findViewById(R.id.btnEject)
@@ -59,7 +55,7 @@ class LanModelsAdapter(
 
     override fun onBindViewHolder(holder: ModelViewHolder, position: Int) {
         val model = models[position]
-        // Some servers report "<name> - loaded"; show the state on the second line instead.
+        // The name may end in " - loaded"; the state goes on the second line instead.
         val state = Regex(" - (loaded|unloaded|loading)$").find(model.displayName)
         holder.modelName.text = model.displayName.removeSuffix(state?.value ?: "")
         holder.modelId.text = listOfNotNull(
@@ -81,30 +77,17 @@ class LanModelsAdapter(
 
         // Show progress bar if loading; otherwise, hide it
         holder.progressBar.isVisible = isActivelyLoading
-        holder.statusIcon.isVisible = showStatusIcons
-        if (showStatusIcons) {
-            holder.statusIcon.setImageResource(
-                if (model.isLoaded) R.drawable.ic_loadedmodel else R.drawable.ic_unloadedmodel
-            )
-            holder.statusIcon.isClickable = true   // always consume
-            holder.statusIcon.setOnClickListener {
-                if (!model.isLoaded && !isActivelyLoading) {
-                    onStatusLoadClicked?.invoke(model)
-                }
-                // loaded or loading → consume the tap, do nothing
-            }
-        }
 
         // Hide both action buttons if it is actively loading
-        holder.ejectButton.isVisible = supportsLoadUnload && model.isLoaded && !isActivelyLoading && onEjectClicked != null
-        holder.loadButton.isVisible = supportsLoadUnload && !model.isLoaded && !isActivelyLoading && onLoadClicked != null
+        holder.ejectButton.isVisible = model.isLoaded && !isActivelyLoading
+        holder.loadButton.isVisible = !model.isLoaded && !isActivelyLoading
 
         holder.ejectButton.setOnClickListener {
-            onEjectClicked?.invoke(model)
+            onEjectClicked(model)
         }
 
         holder.loadButton.setOnClickListener {
-            onLoadClicked?.invoke(model)
+            onLoadClicked(model)
         }
 
         holder.itemView.setOnClickListener {

@@ -47,7 +47,6 @@ internal class ChatTool(
 internal val toolRegistry: List<ChatTool> = listOf(
     makeFileTool,
     setSoundModeTool,
-    webSearchTool,
     openAppTool,
     searchListAppsTool,
     processPlusCodeTool,

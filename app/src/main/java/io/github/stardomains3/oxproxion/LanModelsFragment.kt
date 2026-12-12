@@ -16,7 +16,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -70,12 +69,6 @@ class LanModelsFragment : Fragment() {
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        val server = viewModel.lanServer()
-        val swapsModels = server.modelLoading == ModelLoading.SWAP
-        val loadsEachModel = server.modelLoading == ModelLoading.PER_MODEL
-        toolbar.menu.findItem(R.id.action_unload_all)?.isVisible = swapsModels
-        toolbar.title = server.modelsTitle
-
         // CANCEL BEFORE BACK
         toolbar.setNavigationOnClickListener {
             viewModel.cancelLanModelsFetch()
@@ -90,44 +83,6 @@ class LanModelsFragment : Fragment() {
                     true
                 }
 
-                R.id.action_unload_all -> {
-                    if (swapsModels) {
-                        MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("Unload all models?")
-                            .setMessage("This unloads every resident model on the ${server.name} server.")
-                            .setNegativeButton("Cancel", null)
-                            .setPositiveButton("Unload") { _, _ ->
-                                viewLifecycleOwner.lifecycleScope.launch {
-                                    try {
-                                        if (viewModel.unloadAllLanModels()) {
-                                            Toast.makeText(
-                                                context,
-                                                "All ${server.name} models unloaded",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            Toast.makeText(
-                                                context,
-                                                "Server returned unsuccessful unload",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    } catch (e: Exception) {
-                                        Toast.makeText(
-                                            context,
-                                            "Failed to unload: ${e.message}",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    } finally {
-                                        viewModel.startLanModelsFetch()
-                                    }
-                                }
-                            }
-                            .show()
-                    }
-                    true
-                }
-
                 else -> false
             }
         }
@@ -137,21 +92,18 @@ class LanModelsFragment : Fragment() {
 
         adapter = LanModelsAdapter(
             models = emptyList(),
-            supportsLoadUnload = loadsEachModel,
-            showStatusIcons = swapsModels,
             isAdded = { viewModel.modelExists(it.apiIdentifier) },
             onItemClicked = { model -> addModel(model) },
-            onEjectClicked = if (loadsEachModel) { model -> unloadModel(model) } else null,
-            onLoadClicked = if (loadsEachModel) { model -> loadModel(model) } else null,
-            onStatusLoadClicked = if (swapsModels) { model -> loadFromStatusIcon(model) } else null
+            onEjectClicked = { model -> unloadModel(model) },
+            onLoadClicked = { model -> loadModel(model) },
         )
 
 
         recyclerView.adapter = adapter
 
         emptyText = view.findViewById(R.id.emptyText)
+        emptyText.text = "No models found.\nMake sure the server is running and has models loaded."
         val loadingIndicator = view.findViewById<View>(R.id.loadingIndicator)
-        emptyText.text = server.noModelsMessage
         fun updateEmptyState() {
             val loading = viewModel.lanModelsLoading.value == true
             loadingIndicator.visibility = if (loading) View.VISIBLE else View.GONE
@@ -219,27 +171,6 @@ class LanModelsFragment : Fragment() {
             displayName = modelToEdit.displayName.replace(Regex(" - (loaded|unloaded|loading)$"), "")
         )
         EditModelDialogFragment.add(ADD_MODEL_REQUEST, prefill).show(parentFragmentManager, "add_model_dialog")
-    }
-
-    private fun loadFromStatusIcon(model: LlmModel) {
-        adapter.setLoadingState(model.apiIdentifier, true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                if (viewModel.loadLanModel(model)) {
-                    Toast.makeText(context, "Loaded: ${model.displayName}", Toast.LENGTH_SHORT)
-                        .show()
-                } else {
-                    Toast.makeText(context, "Server returned unsuccessful load", Toast.LENGTH_SHORT)
-                        .show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, "Failed to load: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                kotlinx.coroutines.delay(1600.milliseconds)
-                adapter.setLoadingState(model.apiIdentifier, false)
-                viewModel.startLanModelsFetch()
-            }
-        }
     }
 
     private fun loadModel(model: LlmModel) {

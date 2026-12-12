@@ -7,8 +7,4 @@
         android:title="Refresh"
         app:iconTint="?attr/colorOnSurfaceVariant"
         app:showAsAction="always" />
-    <item
-        android:id="@+id/action_unload_all"
-        android:title="Unload all models"
-        app:showAsAction="never" />
 </menu>

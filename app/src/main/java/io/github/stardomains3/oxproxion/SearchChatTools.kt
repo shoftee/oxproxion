@@ -13,30 +13,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-// Tools that search the web: Brave, Exa, and the search endpoint of an oMLX server.
-
-internal val webSearchTool = ChatTool(
-    name = "web_search",
-    description = "Search the web using the oMLX server's configured web search provider. Returns titles, URLs, snippets, and page excerpts. Use for current events, facts, or anything requiring up-to-date information.",
-    parameters = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {
-            putJsonObject("query") {
-                put("type", "string")
-                put("description", "The search query. Be specific and concise.")
-            }
-        }
-        putJsonArray("required") { add(JsonPrimitive("query")) }
-    },
-    failure = { "Error: Failed to search – ${it.message}" },
-) { arguments ->
-    val query = arguments["query"]?.jsonPrimitive?.content
-    if (query.isNullOrBlank()) {
-        "Error: No search query provided."
-    } else {
-        searchClients.searchViaOmlxWebSearch(query)
-    }
-}
+// Tools that search the web: Brave and Exa.
 
 internal val braveSearchTool = ChatTool(
     name = "brave_search",

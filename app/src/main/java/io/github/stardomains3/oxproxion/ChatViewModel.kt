@@ -443,7 +443,7 @@ class ChatViewModel(
 
     // The clients are vars that get replaced, so the helpers ask for the current one each time.
     private val searchClients =
-        SearchClients(sharedPreferencesHelper, { httpClient }, { lanHttpClient })
+        SearchClients(sharedPreferencesHelper) { httpClient }
     private val workspaceFiles =
         WorkspaceFiles(application.applicationContext, sharedPreferencesHelper)
     private val toolDispatcher = ToolDispatcher(object : ToolEnvironment {
@@ -1039,8 +1039,6 @@ class ChatViewModel(
 
         // ---- ONE place decides which tools don't apply right now ----
         val excluded = buildSet {
-            // web_search runs on the server, and not every kind of server has it
-            if (!lanServer().hasWebSearch) add("web_search")
             // Brave and Exa run on the user's own keys; without one their tools can only fail
             if (!sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)) {
                 addAll(listOf("brave_search", "brave_news", "find_nearby_places"))
@@ -1215,7 +1213,7 @@ class ChatViewModel(
     ): ChatReply = withContext(Dispatchers.IO) {
         val url = chatCompletionsUrl() ?: throw IllegalStateException("LAN endpoint not configured")
         val chatRequest = buildChatRequest(
-            model, messages, stream, chatRequestSettings(model), lanServer()
+            model, messages, stream, chatRequestSettings(model)
         )
         // A call that cannot connect may bring the WireGuard tunnel up and run once more.
         val reply = if (stream) {
@@ -1244,13 +1242,11 @@ class ChatViewModel(
 
     private fun lanAuthorization(): String = sharedPreferencesHelper.lanAuthHeaderValue()
 
-    internal fun lanServer(): LanServer = sharedPreferencesHelper.getLanServer()
-
     /** The configured server, for a request to it. Throws when no endpoint is set. */
     private fun lanConnection(): LanConnection {
         val endpoint = sharedPreferencesHelper.getLanEndpoint()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-        return LanConnection(endpoint, lanAuthorization(), lanHttpClient) { it.isLanUnreachable() }
+        return LanConnection(endpoint, lanAuthorization(), lanHttpClient)
     }
 
     /** Whether a message can go out: there is a model and a server to send it to. Says so if not. */
@@ -1301,7 +1297,6 @@ class ChatViewModel(
                 modelCanReason = isReasoningModel(model),
                 advanced = prefs.getAdvancedReasoningEnabled(),
                 effort = prefs.getReasoningEffort(),
-                modelEfforts = knownModel(model)?.reasoningEfforts.orEmpty(),
             ),
         )
     }
@@ -1797,15 +1792,8 @@ class ChatViewModel(
     ): UtilityAnswer? {
         val model = resolveUtilityModel() ?: return null
         val url = chatCompletionsUrl() ?: return null
-        val known = knownModel(model)
-        val thinkingOff = lanServer().reasoningFields(
-            ReasoningSettings(
-                enabled = false,
-                modelCanReason = known?.isReasoningCapable == true,
-                advanced = false,
-                effort = "default",
-                modelEfforts = known?.reasoningEfforts.orEmpty(),
-            )
+        val thinkingOff = LlamaCppServer.reasoningFields(
+            ReasoningSettings(enabled = false, modelCanReason = isReasoningModel(model), advanced = false, effort = "default")
         )
         val request = ChatRequest(
             model = model,
@@ -1813,7 +1801,6 @@ class ChatViewModel(
             max_tokens = maxTokens,
             temperature = temperature,
             reasoningEffort = thinkingOff.reasoningEffort,
-            enableThinking = thinkingOff.enableThinking,
             chatTemplateKwargs = thinkingOff.chatTemplateKwargs,
         )
         return try {
@@ -1973,9 +1960,6 @@ class ChatViewModel(
         return utilityCompletion("Correction", messages, timeoutMs = 15_000L, maxTokens = 10_000)?.content
     }
 
-    fun getSupportedReasoningEfforts(modelId: String?): List<String> =
-        knownModel(modelId)?.reasoningEfforts.orEmpty()
-
 
     fun modelExists(apiIdentifier: String): Boolean {
         return sharedPreferencesHelper.getCustomModels().any { it.apiIdentifier.equals(apiIdentifier, ignoreCase = true) }
@@ -2001,13 +1985,12 @@ class ChatViewModel(
     }
 
     fun startLanModelsFetch() {
-        val server = lanServer()
         lanFetchJob?.cancel()  // Cancel prior fetch
         _lanModelsLoading.value = true
         lanFetchJob = viewModelScope.launch {
             try {
                 _lanModels.value = executeWithLanFallback(thinkingMessage = null) { markConnected ->
-                    server.fetchModels(lanConnection()).also { markConnected() }
+                    LlamaCppServer.fetchModels(lanConnection()).also { markConnected() }
                 }
                 _lanModelsLoading.value = false
             } catch (e: CancellationException) {
@@ -2015,23 +1998,20 @@ class ChatViewModel(
                     _lanModels.value = emptyList()
                     _lanModelsLoading.value = false
                     _toastUiEvent.value =
-                        Event("LAN models timeout (10s, ${server.name}). Check server/endpoint.")
+                        Event("The server did not list its models within 10 seconds. Check the server and the endpoint.")
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 _lanModels.value = emptyList()
                 _lanModelsLoading.value = false
-                _toastUiEvent.value = Event("LAN fetch failed (${server.name}): ${e.message}")
+                _toastUiEvent.value = Event("Could not list the server's models: ${e.message}")
             }
         }
     }
 
-    // What these do, and whether they do anything, is up to the kind of server: see LanServer.modelLoading.
-    suspend fun loadLanModel(model: LlmModel): Boolean = lanServer().loadModel(lanConnection(), model)
+    suspend fun loadLanModel(model: LlmModel): Boolean = LlamaCppServer.loadModel(lanConnection(), model)
 
-    suspend fun unloadLanModel(model: LlmModel): Boolean = lanServer().unloadModel(lanConnection(), model)
-
-    suspend fun unloadAllLanModels(): Boolean = lanServer().unloadAllModels(lanConnection())
+    suspend fun unloadLanModel(model: LlmModel): Boolean = LlamaCppServer.unloadModel(lanConnection(), model)
 
     /** Applies the user's proxy to a PUBLIC OkHttp client. Never call this on LAN clients. */
     private fun okhttp3.OkHttpClient.Builder.applyPublicProxy() {

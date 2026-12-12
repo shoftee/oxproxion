@@ -14,8 +14,6 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
     private val viewModel: ChatViewModel by activityViewModels()
 
-    // Shown when the model publishes no efforts (canonical values; request code maps per provider)
-    private val defaultEfforts = setOf("none", "low", "medium", "high")
 
     private lateinit var effortGroup: RadioGroup
     private lateinit var includeSwitch: MaterialSwitch
@@ -28,12 +26,9 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
     private val allEfforts = listOf(
         "default" to "Default",
         "none" to "None",
-        "minimal" to "Minimal",
         "low" to "Low",
         "medium" to "Medium",
         "high" to "High",
-        "xhigh" to "X-High",
-        "max" to "Max"
     )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -89,12 +84,7 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
         effortGroup.removeAllViews()
         effortButtonMap.clear()
 
-        val activeModelId = viewModel.activeChatModel.value
-        val modelSupported = viewModel.getSupportedReasoningEfforts(activeModelId)
-            .map { it.lowercase() }
-        val allowedEfforts = modelSupported.toSet().ifEmpty { defaultEfforts }
-        val entries =
-            allEfforts.filter { [value, _] -> value == "default" || value in allowedEfforts }
+        val entries = allEfforts
 
         entries.forEach { [value, label] ->
             val density = resources.displayMetrics.density

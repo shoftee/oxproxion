@@ -30,6 +30,18 @@ class SharedPreferencesHelper(context: Context) {
 
     init {
         removeOpenRouterLeftovers()
+        removeServerKindLeftovers()
+    }
+
+    /** Removes, once, what the choice between kinds of server left behind: the choice and oMLX's admin key. */
+    private fun removeServerKindLeftovers() {
+        if (mainPrefs.getBoolean(KEY_SERVER_KINDS_REMOVED, false)) return
+        clearApiKey("lan_admin_key")
+        mainPrefs.edit {
+            remove("lan_admin_key")   // where the admin key was before it was encrypted
+            remove("lan_provider")
+            putBoolean(KEY_SERVER_KINDS_REMOVED, true)
+        }
     }
 
     /**
@@ -89,6 +101,7 @@ class SharedPreferencesHelper(context: Context) {
         private var timeoutListener: OnTimeoutChangedListener? = null
 
         private const val KEY_OPENROUTER_REMOVED = "openrouter_removed"
+        private const val KEY_SERVER_KINDS_REMOVED = "server_kinds_removed"
         const val ALIAS_BRAVE = "brave_search_api_key"
         const val ALIAS_EXA = "exa_api_key"
         private const val KEY_PROXY_ENABLED = "proxy_enabled"
@@ -97,7 +110,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_PROXY_PORT = "proxy_port"
         private const val KEY_PROXY_BYPASS = "proxy_bypass"
         private const val KEY_TOOL_APPROVAL = "tool_approval_enabled"
-        private const val PREF_LAN_ADMIN_KEY = "lan_admin_key"
         private const val KEY_WG_AUTO_ENABLED = "wg_auto_enabled"
         private const val KEY_WG_TUNNEL_NAME = "wg_tunnel_name"
         private const val PREF_ALLOW_INSECURE_LAN_TLS = "allow_insecure_lan_tls"
@@ -146,7 +158,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_EXPANDABLE_INPUT = "expandable_input_enabled"
         const val LAN_API_KEY = "lan_api_key"
         private const val ALIAS_LAN_API_KEY = "lan_api_key"
-        private const val ALIAS_LAN_ADMIN_KEY = "lan_admin_key"
         const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val KEY_TIMEOUT_MINUTES = "timeout_minutes"
         const val BUBBLE_COLOR_UNSET = Int.MIN_VALUE   // -1 is a valid color (white), so use this
@@ -160,7 +171,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val MAX_TOKENS_ENABLED = "max_tokens_enabled"
         private const val KEY_CUSTOM_PROMPTS = "custom_prompts"
         private const val KEY_SCROLL_PROGRESS_ENABLED = "scroll_progress_enabled"
-        const val LAN_PROVIDER_KEY = "lan_provider"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         // Removed settings; read once by migrateNotiActionsIfNeeded.
         private const val KEY_USE_COPY_BUTTON = "use_copy_button"
@@ -245,12 +255,8 @@ class SharedPreferencesHelper(context: Context) {
     fun saveInferenceTopPValue(value: String) =
         mainPrefs.edit { putString(KEY_INFERENCE_TOP_P_VALUE, value) }
 
-    fun getLanAdminKey(): String = readLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY)
-
-    fun setLanAdminKey(key: String) = writeLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY, key)
-
     /**
-     * The LAN keys live in the Keystore-encrypted store like the cloud keys. Older
+     * The LAN key lives in the Keystore-encrypted store like the search keys. Older
      * versions kept them as plain text in the main preferences; the first read moves
      * them over, and only drops the plain copy once the encrypted one reads back.
      */
@@ -1074,12 +1080,6 @@ class SharedPreferencesHelper(context: Context) {
     fun getLanEndpoint(): String? {
         // May be null if the user never set a value
         return mainPrefs.getString(KEY_LAN_ENDPOINT, null)
-    }
-
-    internal fun getLanServer(): LanServer = LanServer.byId(mainPrefs.getString(LAN_PROVIDER_KEY, null))
-
-    internal fun setLanServer(server: LanServer) {
-        mainPrefs.edit { putString(LAN_PROVIDER_KEY, server.id) }
     }
 
     fun getProxyConfig(): AppProxyConfig {

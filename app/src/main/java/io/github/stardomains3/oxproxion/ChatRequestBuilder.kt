@@ -13,8 +13,6 @@ data class ReasoningSettings(
     val advanced: Boolean,
     /** The stored effort: "default", "none", "minimal", "low", "medium", "high", "xhigh" or "max". */
     val effort: String,
-    /** The efforts the model advertises; empty when that is not known. */
-    val modelEfforts: List<String>,
 )
 
 /** Sampling parameters as the user typed them; null for one that is switched off. */
@@ -46,7 +44,6 @@ internal fun buildChatRequest(
     messages: List<FlexibleMessage>,
     stream: Boolean,
     settings: ChatRequestSettings,
-    server: LanServer,
 ): ChatRequest {
     val common = ChatRequest(
         model = model,
@@ -62,22 +59,20 @@ internal fun buildChatRequest(
         repetitionPenalty = settings.inference.repetitionPenalty?.toDoubleOrNull(),
         presencePenalty = settings.inference.presencePenalty?.toDoubleOrNull(),
     )
-    val fields = server.reasoningFields(settings.reasoning)
+    val fields = LlamaCppServer.reasoningFields(settings.reasoning)
     return common.copy(
         reasoningEffort = fields.reasoningEffort,
-        enableThinking = fields.enableThinking,
         chatTemplateKwargs = fields.chatTemplateKwargs,
     )
 }
 
-/** The three places a LAN server may read the reasoning setting from. Null fields are not sent. */
+/** The places the server reads the reasoning setting from. Null fields are not sent. */
 data class LanReasoningFields(
     val reasoningEffort: String? = null,
-    val enableThinking: Boolean? = null,
     val chatTemplateKwargs: Map<String, JsonElement>? = null,
 )
 
-/** Most servers know only low, medium and high. */
+/** The server knows only low, medium and high. */
 fun mapLanEffort(effort: String): String = when (effort) {
     "minimal" -> "low"
     "max", "xhigh" -> "high"

@@ -10,13 +10,11 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -36,51 +34,18 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         val urlLayout = view.findViewById<TextInputLayout>(R.id.lanUrlInputLayout)
         val editTextUrl = view.findViewById<TextInputEditText>(R.id.edit_text_lan_url)
         val editTextApiKey = view.findViewById<TextInputEditText>(R.id.edit_text_lan_api_key)
-        val serverTypeValue = view.findViewById<TextView>(R.id.serverTypeValue)
         val tlsSection = view.findViewById<View>(R.id.tlsSection)
         val tlsSwitch = view.findViewById<MaterialSwitch>(R.id.insecureLanTlsSwitch)
         val btnSave = view.findViewById<MaterialButton>(R.id.button_save_lan)
-        val editTextAdminKey = view.findViewById<TextInputEditText>(R.id.edit_text_omlx_admin_key)
-        val adminKeyLabel = view.findViewById<View>(R.id.omlxAdminKeyLabel)
-        val adminKeyHint = view.findViewById<View>(R.id.omlxAdminKeyHint)
-        val adminKeyLayout = view.findViewById<View>(R.id.omlxAdminKeyInputLayout)
 
         // ---- Load current values ----
         val initialUrl = prefs.getLanEndpoint().orEmpty().trim()
         val initialApiKey = prefs.getLanApiKey().trim()
         val initialTls = prefs.getAllowInsecureLanTls()
-        val initialServer = prefs.getLanServer()
-        var server = initialServer
-        val initialAdminKey = prefs.getLanAdminKey().trim()
 
         editTextUrl.setText(initialUrl)
         editTextApiKey.setText(initialApiKey)
         tlsSwitch.isChecked = initialTls
-        editTextAdminKey.setText(initialAdminKey)
-
-        fun bindServer() {
-            serverTypeValue.text = server.name
-            val show = if (server.hasAdminKey) View.VISIBLE else View.GONE
-            adminKeyLabel.visibility = show
-            adminKeyHint.visibility = show
-            adminKeyLayout.visibility = show
-        }
-        bindServer()
-
-        view.findViewById<View>(R.id.serverTypeRow).setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Server Type")
-                .setSingleChoiceItems(
-                    LanServer.all.map { it.name }.toTypedArray(),
-                    LanServer.all.indexOf(server)
-                ) { dialog, which ->
-                    server = LanServer.all[which]
-                    bindServer()
-                    dialog.dismiss()
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
 
         // ---- https detection: reveal + theme-aware pulse + scroll ----
         fun applyHttpsVisibility(isHttps: Boolean) {
@@ -134,7 +99,6 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         btnSave.setOnClickListener {
             val raw = editTextUrl.text?.toString()?.trim().orEmpty()
             val apiKey = editTextApiKey.text?.toString()?.trim()
-            val adminKey = editTextAdminKey.text?.toString()?.trim().orEmpty()
 
             when {
                 raw.isBlank() -> {
@@ -160,8 +124,6 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             prefs.setLanEndpoint(normalizedUrl)
             prefs.setLanApiKey(apiKey)
             prefs.saveAllowInsecureLanTls(tlsSwitch.isChecked)
-            prefs.setLanServer(server)
-            prefs.setLanAdminKey(adminKey)
 
             viewModel.refreshHttpClient()
 
@@ -171,14 +133,11 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
 
         // ---- Unsaved changes check ----
         fun hasUnsavedChanges(): Boolean {
-            val currentAdminKey = editTextAdminKey.text?.toString()?.trim().orEmpty()
             val currentUrl = editTextUrl.text?.toString()?.trim().orEmpty()
             val currentApiKey = editTextApiKey.text?.toString()?.trim().orEmpty()
-            return currentAdminKey != initialAdminKey ||
-                    currentUrl != initialUrl ||
+            return currentUrl != initialUrl ||
                     currentApiKey != initialApiKey ||
-                    tlsSwitch.isChecked != initialTls ||
-                    server != initialServer
+                    tlsSwitch.isChecked != initialTls
         }
 
         guardUnsavedChanges(

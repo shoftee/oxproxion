@@ -76,22 +76,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/serverTypeRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Server type" />
-
-                    <TextView
-                        android:id="@+id/serverTypeValue"
-                        style="@style/Settings.Summary" />
-                </LinearLayout>
-            </LinearLayout>
-
             <TextView
                 style="@style/Settings.Header"
                 android:text="Authentication" />
@@ -113,41 +97,6 @@
                     android:inputType="textPassword"
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                android:id="@+id/omlxAdminKeyLabel"
-                style="@style/Settings.Header"
-                android:visibility="gone"
-                android:text="oMLX admin key" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/omlxAdminKeyInputLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="0dp"
-                android:visibility="gone"
-                android:hint="Admin key"
-                app:endIconMode="password_toggle">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/edit_text_omlx_admin_key"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:imeOptions="actionDone"
-                    android:inputType="textPassword"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-
-            <TextView
-                android:id="@+id/omlxAdminKeyHint"
-                style="@style/Settings.Summary"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="4dp"
-                android:visibility="gone"
-                android:text="Used to show if model is loaded. Usually the same as your main oMLX API key." />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_save_lan"

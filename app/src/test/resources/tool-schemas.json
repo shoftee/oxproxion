@@ -57,25 +57,6 @@
     {
         "type": "function",
         "function": {
-            "name": "web_search",
-            "description": "Search the web using the oMLX server's configured web search provider. Returns titles, URLs, snippets, and page excerpts. Use for current events, facts, or anything requiring up-to-date information.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {
-                        "type": "string",
-                        "description": "The search query. Be specific and concise."
-                    }
-                },
-                "required": [
-                    "query"
-                ]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "open_app",
             "description": "Launches an installed application or a specific Android Settings page. 1. For apps: Provide 'app_name' (e.g., 'Spotify') or 'package_name'. 2. For Settings: Provide 'settings_action' (e.g., 'android.provider.Settings.ACTION_WIFI_SETTINGS'). If opening a settings page, do not provide app_name.",
             "parameters": {

@@ -40,7 +40,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Local endpoint and provider" />
+                        android:text="Endpoint and API key" />
                 </LinearLayout>
 
                 <ImageView

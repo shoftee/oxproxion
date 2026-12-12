@@ -100,7 +100,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Required on Android 16+ to talk to LAN models (Ollama, LM Studio, llama.cpp, MLX LM, Hermes Agent)." />
+                        android:text="Required on Android 16+ to talk to the LAN server." />
 
                     <TextView
                         android:id="@+id/localNetworkStatus"
