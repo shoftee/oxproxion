@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
@@ -13,6 +14,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextUtils
 import android.util.Base64
+import android.util.LruCache
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -27,7 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
-import coil.ImageLoader
+import coil.imageLoader
 import coil.request.ImageRequest
 import io.noties.markwon.Markwon
 import io.noties.markwon.utils.NoCopySpannableFactory
@@ -78,6 +80,11 @@ class ChatAdapter(
     )
 
     private val renderCache = HashMap<FlexibleMessage, CachedRender>()
+
+    // User bubbles are rebound whenever the list is redrawn; without these, each rebind
+    // parsed the markdown again and decoded an attached image on the main thread.
+    private val userTextCache = LruCache<String, CachedRender>(64)
+    private val inlineImageCache = LruCache<FlexibleMessage, Bitmap>(6)
 
     private val noCopyFactory = NoCopySpannableFactory.getInstance()
     var isSpeaking = false
@@ -169,10 +176,16 @@ class ChatAdapter(
         textView: TextView,
         rawText: String
     ) {
-        markwon.setParsedMarkdown(
-            textView,
-            renderMarkdown(rawText, textView)
-        )
+        val style = LatexPreprocessor.styleFor(textView)
+        val cached = userTextCache.get(rawText)?.takeIf {
+            it.textSizePx == style.textSizePx &&
+                    it.textColor == style.textColor &&
+                    it.maxWidthPx == style.maxWidthPx
+        }
+        val content = cached?.content ?: renderMarkdown(rawText, textView).also {
+            userTextCache.put(rawText, CachedRender(style.textSizePx, style.textColor, style.maxWidthPx, it))
+        }
+        markwon.setParsedMarkdown(textView, content)
     }
 
     private fun getPreRenderedContent(
@@ -208,6 +221,8 @@ class ChatAdapter(
 
     fun clearCache() {
         renderCache.clear()
+        userTextCache.evictAll()
+        inlineImageCache.evictAll()
         collapsedStates.clear()
     }
     fun getLatestPlainText(): String? {
@@ -510,7 +525,7 @@ class ChatAdapter(
                         .data(userImageUri)
                         .target(imageView)
                         .build()
-                    ImageLoader(itemView.context).enqueue(request)
+                    itemView.context.imageLoader.enqueue(request)
                     imageView.visibility = View.VISIBLE
                 } catch (e: Exception) {
                     showImageFromBase64(message)
@@ -592,11 +607,17 @@ class ChatAdapter(
 
 
         private fun showImageFromBase64(message: FlexibleMessage) {
+            inlineImageCache.get(message)?.let { cached ->
+                imageView.setImageBitmap(cached)
+                imageView.visibility = View.VISIBLE
+                return
+            }
             val base64 = getImageBase64(message.content)
             if (base64 != null) {
                 try {
                     val bytes = Base64.decode(base64, Base64.DEFAULT)
                     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap != null) inlineImageCache.put(message, bitmap)
                     imageView.setImageBitmap(bitmap)
                     imageView.visibility = View.VISIBLE
                 } catch (e: Exception) {
@@ -739,7 +760,7 @@ class ChatAdapter(
                         .data(generatedUri)
                         .target(generatedImageView)
                         .build()
-                    ImageLoader(itemView.context).enqueue(request)
+                    itemView.context.imageLoader.enqueue(request)
                     generatedImageView.visibility = View.VISIBLE
 
                     generatedImageView.setOnClickListener {
@@ -892,7 +913,10 @@ class ChatAdapter(
         customUserTextColor = prefs.getUserTextColor(context)
     }
 
-    /** Call from ChatFragment.onResume() so returning from settings updates without recreate. */
+    /**
+     * Redraws with the current settings; called every time the chat is shown again. Cheap
+     * because rendered text and decoded images are cached.
+     */
     fun refreshBubbleColors() {
         bubbleColorsLoaded = false
         notifyDataSetChanged()
