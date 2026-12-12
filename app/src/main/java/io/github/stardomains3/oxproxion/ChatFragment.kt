@@ -2485,15 +2485,15 @@ $cleanContent
                 // Validate audio format
                 val supportedFormats =
                     setOf("wav", "mp3", "flac", "m4a", "ogg", "webm", "aac", "opus")
-                val formatFromMime = when {
-                    mimeType == "audio/wav" || mimeType == "audio/x-wav" -> "wav"
-                    mimeType == "audio/mpeg" || mimeType == "audio/mp3" -> "mp3"
-                    mimeType == "audio/flac" -> "flac"
-                    mimeType == "audio/mp4" || mimeType == "audio/x-m4a" -> "m4a"
-                    mimeType == "audio/ogg" -> "ogg"
-                    mimeType == "audio/webm" -> "webm"
-                    mimeType == "audio/aac" -> "aac"
-                    mimeType == "audio/opus" || mimeType == "application/ogg" -> "opus"
+                val formatFromMime = when (mimeType) {
+                    "audio/wav", "audio/x-wav" -> "wav"
+                    "audio/mpeg", "audio/mp3" -> "mp3"
+                    "audio/flac" -> "flac"
+                    "audio/mp4", "audio/x-m4a" -> "m4a"
+                    "audio/ogg" -> "ogg"
+                    "audio/webm" -> "webm"
+                    "audio/aac" -> "aac"
+                    "audio/opus", "application/ogg" -> "opus"
                     else -> extension
                 }
 
