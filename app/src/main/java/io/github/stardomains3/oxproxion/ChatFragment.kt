@@ -1432,6 +1432,36 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
+        // The model picked in BotModelPickerFragment for this chat.
+        parentFragmentManager.setFragmentResultListener(
+            BotModelPickerFragment.CHAT_MODEL_REQUEST,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            val modelString = bundle.getString(BotModelPickerFragment.RESULT_MODEL)
+                ?: return@setFragmentResultListener
+            val newModelSupportsWebp = viewModel.supportsWebp(modelString)
+            val isStagedImageWebp = selectedImageMime == "image/webp"
+            val historyHasWebp = viewModel.hasWebpInHistory()
+            val hasImagesInCurrentChat = viewModel.hasImagesInChat()
+            if (!newModelSupportsWebp && (isStagedImageWebp || historyHasWebp)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Cannot switch: Model does not support WebP image in chat.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else if (hasImagesInCurrentChat && !viewModel.isVisionModel(modelString)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Cannot switch: Model does not support images and current chat has images.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                viewModel.setModel(modelString)
+                if (viewModel.activeModelIsLan()) {
+                    checkLocalNetworkPermission()
+                }
+            }
+        }
         parentFragmentManager.setFragmentResultListener(PROMPT_REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
             val prompt = bundle.getString(PROMPT_TEXT)
             prompt?.let {
@@ -1929,32 +1959,7 @@ $cleanContent
 
         modelNameTextView.setOnClickListener {
             hideKeyboard()
-            val picker = BotModelPickerFragment().apply {
-                onModelSelected = { modelString ->
-                    val newModelSupportsWebp = viewModel.supportsWebp(modelString)
-                    val isStagedImageWebp = selectedImageMime == "image/webp"
-                    val historyHasWebp = viewModel.hasWebpInHistory()
-                    val hasImagesInCurrentChat = viewModel.hasImagesInChat()
-                    if (!newModelSupportsWebp && (isStagedImageWebp || historyHasWebp)) {
-                        Toast.makeText(
-                            requireContext(),
-                            "Cannot switch: Model does not support WebP image in chat.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } else if (hasImagesInCurrentChat && !viewModel.isVisionModel(modelString)) {
-                        Toast.makeText(
-                            requireContext(),
-                            "Cannot switch: Model does not support images and current chat has images.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } else {
-                        viewModel.setModel(modelString)
-                        if (viewModel.activeModelIsLan()) {
-                            checkLocalNetworkPermission()
-                        }
-                    }
-                }
-            }
+            val picker = BotModelPickerFragment()
             parentFragmentManager.beginTransaction()
                 .hide(this)
                 .add(R.id.fragment_container, picker)
