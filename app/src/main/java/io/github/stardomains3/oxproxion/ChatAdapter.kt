@@ -4,11 +4,13 @@ import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextPaint
 import android.text.TextUtils
 import android.util.Base64
 import android.util.LruCache
@@ -22,11 +24,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
 import coil.imageLoader
 import coil.request.ImageRequest
 import io.noties.markwon.Markwon
+import io.noties.markwon.ext.tables.TableRowSpan
 import io.noties.markwon.utils.NoCopySpannableFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -154,12 +158,32 @@ class ChatAdapter(
         }
         return null
     }
+    /**
+     * Markwon's table rows do not know their height until they are first drawn: they are laid
+     * out as one line each, drawn, and then ask the TextView for a second layout at their real
+     * height. In a list that means every message with a table grows a frame after it appears,
+     * after any scroll to it has been computed. Drawing the rows once into a canvas of the
+     * TextView's width gives them their height before the first layout instead.
+     */
+    private fun sizeTableRows(content: Spanned, textView: TextView) {
+        val rows = content.getSpans(0, content.length, TableRowSpan::class.java)
+        if (rows.isEmpty()) return
+        val width = LatexPreprocessor.styleFor(textView).maxWidthPx
+        val canvas = Canvas(createBitmap(width, 1, Bitmap.Config.ALPHA_8))
+        // A copy: a row changes the paint it draws with, as it may with the scratch paint
+        // the text layout normally hands it.
+        val paint = TextPaint(textView.paint).apply { color = textView.currentTextColor }
+        for (row in rows) {
+            row.draw(canvas, content, content.getSpanStart(row), content.getSpanEnd(row), 0f, 0, 0, 0, paint)
+        }
+    }
+
     private fun renderMarkdown(
         rawText: String,
         textView: TextView
     ): Spanned {
         return try {
-            LatexPreprocessor.render(markwon, rawText, textView)
+            LatexPreprocessor.render(markwon, rawText, textView).also { sizeTableRows(it, textView) }
         } catch (e: RuntimeException) {
             if (e.message?.contains("Prism4j") == true ||
                 e.message?.contains("entry nodes") == true
@@ -357,6 +381,12 @@ class ChatAdapter(
             }
             else -> {
                 val view = inflater.inflate(R.layout.item_message_ai, parent, false)
+                // Gives the text its real width before the first bind, which sizes tables and
+                // formulas to it (see LatexPreprocessor.styleFor).
+                view.measure(
+                    View.MeasureSpec.makeMeasureSpec(parent.width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
                 view.findViewById<TextView>(R.id.messageTextView)
                     .setSpannableFactory(noCopyFactory)
                 AssistantViewHolder(view, markwon, onSpeakText, onSynthesizeToWavFile)

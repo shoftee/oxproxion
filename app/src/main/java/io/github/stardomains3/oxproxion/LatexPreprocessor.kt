@@ -66,10 +66,11 @@ object LatexPreprocessor {
         val resources = textView.resources
         val density = resources.displayMetrics.density
 
-        val currentAvailable =
-            textView.width - textView.paddingLeft - textView.paddingRight
+        // A new item has been measured at the list's width but not laid out yet.
+        val viewWidth = if (textView.width > 0) textView.width else textView.measuredWidth
+        val currentAvailable = viewWidth - textView.paddingLeft - textView.paddingRight
 
-        // During the first bind, TextView.width is commonly still zero.
+        // Not even measured yet: estimate.
         val fallbackWidth =
             resources.displayMetrics.widthPixels - (48f * density).toInt()
 
