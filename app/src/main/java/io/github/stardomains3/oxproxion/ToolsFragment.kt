@@ -114,7 +114,7 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
                 true
             }
         }
-        if (sharedPreferencesHelper.getLanProvider() != SharedPreferencesHelper.LAN_PROVIDER_OMLX) {
+        if (!sharedPreferencesHelper.getLanServer().hasWebSearch) {
             allItems = allItems.filter { it.name != "web_search" }
         }
 

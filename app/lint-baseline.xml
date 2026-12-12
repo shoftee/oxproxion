@@ -8,19 +8,8 @@
         errorLine2="              ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="539"
+            line="527"
             column="15"/>
-    </issue>
-
-    <issue
-        id="UseGetLayoutInflater"
-        message="Use of LayoutInflater.from(Context) detected. Consider using layoutInflater instead"
-        errorLine1="        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_save_lan, null)"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/SaveLANDialogFragment.kt"
-            line="23"
-            column="20"/>
     </issue>
 
     <issue
@@ -107,7 +96,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2457"
+            line="2309"
             column="26"/>
     </issue>
 
@@ -118,7 +107,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2463"
+            line="2315"
             column="26"/>
     </issue>
 
@@ -129,7 +118,7 @@
         errorLine2="                            ~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2456"
+            line="2308"
             column="29"/>
     </issue>
 
@@ -1869,171 +1858,6 @@
             file="src/main/res/layout/dialog_save_file.xml"
             line="36"
             column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Set LAN Endpoint&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Set LAN Endpoint&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="27"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Example: http://10.0.0.23:11434&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Example: http://10.0.0.23:11434&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="35"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Enter LAN endpoint URL&quot;, should use `@string` resource"
-        errorLine1="                android:hint=&quot;Enter LAN endpoint URL&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="44"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Select Provider:&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Select Provider:&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="61"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Ollama&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Ollama&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="79"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;LM Studio&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;LM Studio&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="86"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;llama.cpp&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;llama.cpp&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="93"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;MLX LM&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;MLX LM&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="100"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Hermes Agent&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Hermes Agent&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="107"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;oMLX&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;oMLX&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="114"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Nativ&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Nativ&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="121"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;LAN API Key (optional)&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;LAN API Key (optional)&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="128"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Enter if Required&quot;, should use `@string` resource"
-        errorLine1="                android:hint=&quot;Enter if Required&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="137"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Cancel&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Cancel&quot; />"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="167"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Save&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Save&quot; />"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_lan.xml"
-            line="175"
-            column="13"/>
     </issue>
 
     <issue
