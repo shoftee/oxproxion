@@ -44,32 +44,6 @@
                 app:layout_constraintTop_toTopOf="parent" />
 
 
-            <!-- genButton -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/genButton"
-                android:contentDescription="@string/cd_image_aspect_ratio"
-                android:tooltipText="@string/cd_image_aspect_ratio"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="2dp"
-                android:visibility="gone"
-                app:backgroundTint="@color/button_background_col"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_palette"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconSize="24dp"
-                app:iconTint="@color/icon_secondary"
-                android:insetLeft="0dp"
-                android:insetTop="0dp"
-                android:insetRight="0dp"
-                android:insetBottom="0dp"
-                android:padding="0dp"
-                android:layout_gravity="top"
-                app:layout_constraintStart_toEndOf="@id/openSavedChatsButton"
-                app:layout_constraintTop_toTopOf="parent" />
-
             <!-- Model Name -->
             <TextView
                 android:id="@+id/modelNameTextView"
@@ -86,14 +60,11 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:visibility="visible"
-                android:drawablePadding="8dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="0dp"
                 android:paddingTop="0dp"
-                app:drawableEndCompat="@drawable/ic_lan2"
-                app:drawableTint="?attr/colorOnSurfaceVariant"
                 tools:text="model-8ai-mini-maximum-length-model-name"
-                app:layout_constraintStart_toEndOf="@id/genButton"
+                app:layout_constraintStart_toEndOf="@id/openSavedChatsButton"
                 app:layout_constraintEnd_toStartOf="@id/chatSettingsButton"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="@id/openSavedChatsButton" />

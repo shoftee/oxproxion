@@ -13,44 +13,24 @@ import kotlinx.serialization.json.JsonPrimitive
 data class ChatRequest(
     val model: String,
     val messages: List<FlexibleMessage>,
-    val usage: UsageRequest? = null,
-    val models: List<String>? = null,
-    val reasoning: Reasoning? = null,
     val stream: Boolean = false,
     val max_tokens: Int? = null,
-    val transforms: List<String>? = null,
-    val user: String? = null,
     val tools: List<Tool>? = null,
     @SerialName("tool_choice")
     val toolChoice: String? = null,
-    @SerialName("search_parameters")
-    val searchParameters: SearchParameters? = null,
     val temperature: Double? = null,
     @SerialName("top_p") val topP: Double? = null,
     @SerialName("top_k") val topK: Int? = null,
     @SerialName("min_p") val minP: Double? = null,
     @SerialName("repetition_penalty") val repetitionPenalty: Double? = null,
     @SerialName("presence_penalty") val presencePenalty: Double? = null,
-    val modalities: List<String>? = null,
     @SerialName("chat_template_kwargs")
     val chatTemplateKwargs: Map<String, JsonElement>? = null,
     @SerialName("reasoning_effort") val reasoningEffort: String? = null,
-    val logprobs: Boolean? = null,
-    val think: Boolean? = null,
-    @SerialName("image_config")  // Optional for Gemini
-    val imageConfig: ImageConfig? = null,
-    val plugins: List<Plugin>? = null,
     @SerialName("enable_thinking")
     val enableThinking: Boolean? = null,
-    @SerialName("web_search_options")
-    val webSearchOptions: WebSearchOptions? = null
 )
 
-@Serializable
-data class ImageConfig(
-    @SerialName("aspect_ratio")
-    val aspectRatio: String  // e.g., "16:9"
-)
 
 
 
@@ -68,44 +48,9 @@ data class FlexibleMessage(
     val imageUri: String? = null  // For user/generated images (original Uri.toString())
 )
 
-@Serializable
-data class Plugin(
-    val id: String,
-    val engine: String? = null,
-    @SerialName("max_results")
-    val maxResults: Int? = null
-    // Add other plugin fields as needed based on OpenRouter docs
-)
-@Serializable
-data class WebSearchOptions(
-    @SerialName("search_context_size")
-    val searchContextSize: String
-)
 
-@Serializable
-data class UsageRequest(
-    val include: Boolean
-)
 
-@Serializable
-data class Reasoning(
-    val effort: String? = null,  // e.g., "high", "medium", "low"
-    val max_tokens: Int? = null,
-    val exclude: Boolean? = null,  // Defaults to false
-    val enabled: Boolean? = null
-)
-@Serializable
-data class CreditsResponse(
-    val data: CreditsData
-)
 
-@Serializable
-data class CreditsData(
-    @SerialName("total_credits")
-    val totalCredits: Double,
-    @SerialName("total_usage")
-    val totalUsage: Double
-)
 
 
 // Response data classes
@@ -118,7 +63,6 @@ data class ChatResponse(
     val created: Long? = null,
     val choices: List<Choice>,
     val usage: UsageResponse? = null,
-    val citations: List<String>? = null
 )
 
 @Serializable
@@ -148,8 +92,6 @@ data class MessageResponse(
     val role: String,
     @SerialName("tool_calls")
     val toolCalls: List<ToolCall>? = null,
-    val annotations: List<Annotation>? = null,
-    val images: List<ImageResponse>? = null,
     val reasoning: String? = null,
     @SerialName("reasoning_content")
     val reasoningContent: String? = null,
@@ -166,16 +108,6 @@ data class ReasoningDetail(
     val format: String? = null,
     val index: Int? = null,
     val signature: String? = null
-)
-@Serializable
-data class ImageResponse(
-    val type: String,  // e.g., "image_url"
-    @SerialName("image_url")
-    val image_url: ImageUrlResponse
-)
-@Serializable
-data class ImageUrlResponse(
-    val url: String  // The base64 data URL, e.g., "data:image/png;base64,..."
 )
 @Serializable
 data class UsageResponse(
@@ -206,15 +138,9 @@ data class CompletionTokensDetails(
     val reasoning_tokens: Int = 0
 )
 @Serializable
-data class ImageData(
-    val url: String
-    // APIs can also return b64_json or revised_prompt, but we only need the URL
-)
-@Serializable
 data class Tool(
     val type: String,
     val function: FunctionTool? = null,
-    val parameters: JsonObject? = null  // server tool config
 )
 
 @Serializable
@@ -251,19 +177,7 @@ data class FunctionCallChunk(
     val arguments: String? = null
 )
 
-@Serializable
-data class SearchParameters(
-    val mode: String,
-    val sources: List<SearchSource>,
-    // You could also add other optional fields here like:
-    @SerialName("return_citations") val returnCitations: Boolean? = null,
-    @SerialName("max_search_results") val maxSearchResults: Int? = null
-)
 
-@Serializable
-data class SearchSource(
-    val type: String
-)
 
 @Serializable
 data class StreamedChatResponse(
@@ -298,50 +212,20 @@ data class StreamedDelta(
     val content: String? = null,
     @SerialName("tool_calls")
     val toolCalls: List<ToolCallChunk>? = null,
-    val annotations: List<Annotation>? = null,
-    val images: List<ImageResponse>? = null,
-    val audio: AudioDelta? = null,
     @SerialName("reasoning_content")
     val reasoningContent: String? = null,
     val reasoning: String? = null,
     val reasoning_details: List<ReasoningDetail>? = null
 )
-@Serializable
-data class AudioDelta(
-    val id: String? = null,
-    val data: String? = null, // Chunks of base64
-    val transcript: String? = null
-)
-@Serializable
-data class Annotation(
-    val type: String,
-    val url_citation: UrlCitation? = null
-)
+
 
 @Serializable
-data class UrlCitation(
-    val url: String,
-    val title: String,
-    val content: String? = null,
-    val start_index: Int,
-    val end_index: Int
-)
-@Serializable
-data class ModerationErrorMetadata(
-    val reasons: List<String>,
-    val flagged_input: String,
-    val provider_name: String,
-    val model_slug: String
-)
-
-@Serializable
-data class OpenRouterError(
+data class ApiErrorBody(
     val code: Int,
     val message: String,
-    val metadata: JsonObject? = null
 )
 
 @Serializable
-data class OpenRouterErrorResponse(
-    val error: OpenRouterError
+data class ApiErrorResponse(
+    val error: ApiErrorBody
 )

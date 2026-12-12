@@ -12,7 +12,6 @@ class ChatSettingsTest {
         reasoning = false,
         conversationMode = false,
         tools = true,
-        webSearch = false,
         chatMemoryCount = 12,
     )
 

@@ -1,20 +1,15 @@
 package io.github.stardomains3.oxproxion
 
-import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -23,18 +18,13 @@ import kotlinx.coroutines.launch
 
 class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     // keep references as fields so refreshButtons() can reach them
-    private lateinit var orClearButton: MaterialButton
     private lateinit var braveClearButton: MaterialButton
     private lateinit var braveSetButton: View
-    private lateinit var orSetButton: View
-    private lateinit var orKeyValue: TextView
     private lateinit var braveKeyValue: TextView
     private lateinit var exaSetButton: View
     private lateinit var exaClearButton: MaterialButton
     private lateinit var exaKeyValue: TextView
     private lateinit var timeoutValue: TextView
-    private lateinit var creditsButton: View
-    private lateinit var creditsSummary: TextView
     private lateinit var wireGuardValue: TextView
     private lateinit var proxyValue: TextView
     private lateinit var proxySwitch: MaterialSwitch
@@ -74,11 +64,8 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
     private fun refreshApiKeyButtons() {
         val prefs = SharedPreferencesHelper(requireContext())
 
-        val hasOrKey = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)
         val hasBraveKey = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)
-        orClearButton.visibility = if (hasOrKey) View.VISIBLE else View.GONE
         braveClearButton.visibility = if (hasBraveKey) View.VISIBLE else View.GONE
-        orKeyValue.text = if (hasOrKey) "Saved. Tap to replace" else "Not set"
         braveKeyValue.text = if (hasBraveKey) "Saved. Tap to replace" else "Not set"
         val hasExaKey = prefs.hasApiKey(SharedPreferencesHelper.ALIAS_EXA)
         exaClearButton.visibility = if (hasExaKey) View.VISIBLE else View.GONE
@@ -101,11 +88,6 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         proxySwitch.isChecked = proxy.enabled
         wireGuardSwitch.isChecked = prefs.getWgAutoEnabled() && tunnel.isNotBlank()
         bindingSwitches = false
-
-        // Credits come from OpenRouter and can only be queried with its key, so say that instead of failing on tap.
-        creditsButton.setRowEnabled(hasOrKey)
-        creditsSummary.text =
-            if (hasOrKey) "Shows your OpenRouter balance in the chat" else "OpenRouter API key is not set"
     }
 
     private fun confirmClearSearchKey(alias: String, service: String) {
@@ -145,22 +127,16 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
 
-        val orAuthorizeButton = view.findViewById<View>(R.id.orAuthorizeButton)
         val lanButton = view.findViewById<View>(R.id.lanButton)
         val timeoutButton = view.findViewById<View>(R.id.timeoutButton)
         // ---- Brave Search API Key ----
         // ---- assign the FIELDS (no val/local here) ----
-        orSetButton = view.findViewById(R.id.apiKeyButton)
-        orClearButton = view.findViewById(R.id.apiKeyClearButton)
         braveSetButton = view.findViewById(R.id.braveApiKeyButton)
         braveClearButton = view.findViewById(R.id.braveApiKeyClearButton)
-        creditsButton = view.findViewById(R.id.creditsButton)
-        creditsSummary = view.findViewById(R.id.creditsSummary)
         wireGuardValue = view.findViewById(R.id.wireGuardValue)
         proxyValue = view.findViewById(R.id.proxyValue)
         proxySwitch = view.findViewById(R.id.proxySwitch)
         wireGuardSwitch = view.findViewById(R.id.wireGuardSwitch)
-        orKeyValue = view.findViewById(R.id.apiKeyValue)
         braveKeyValue = view.findViewById(R.id.braveApiKeyValue)
         exaSetButton = view.findViewById(R.id.exaApiKeyButton)
         exaClearButton = view.findViewById(R.id.exaApiKeyClearButton)
@@ -232,35 +208,6 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
             TimeoutDialogFragment().show(childFragmentManager, TimeoutDialogFragment.TAG)
         }
 
-        // ---- OpenRouter API Key ----
-
-        orSetButton.setOnClickListener {
-            SaveApiDialogFragment().show(childFragmentManager, "SaveApiDialogFragment")
-        }
-
-        orClearButton.setOnClickListener {
-            val prefs = SharedPreferencesHelper(requireContext())
-
-            if (!prefs.hasApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)) {
-                Toast.makeText(requireContext(), "No OpenRouter API key saved.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val dialog = MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Clear OpenRouter API Key")
-                .setMessage("Remove the saved OpenRouter API key from this device?")
-                .setPositiveButton("Clear") { _, _ ->
-                    prefs.clearApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER)
-                    refreshApiKeyButtons()
-                    Toast.makeText(requireContext(), "OpenRouter API key cleared.", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("Cancel", null)
-                .create()
-
-            dialog.show()
-
-        }
-
         braveSetButton.setOnClickListener {
             SaveSearchApiKeyDialogFragment.newInstance(SharedPreferencesHelper.ALIAS_BRAVE, "Brave Search")
                 .show(childFragmentManager, SaveSearchApiKeyDialogFragment.TAG)
@@ -274,40 +221,6 @@ class NetworkSettingsFragment : Fragment(R.layout.fragment_settings_network) {
         }
         exaClearButton.setOnClickListener {
             confirmClearSearchKey(SharedPreferencesHelper.ALIAS_EXA, "Exa")
-        }
-// ---- OAuth Authorize ----
-        orAuthorizeButton.setOnClickListener {
-            viewModel.startOpenRouterOAuth { uri ->
-                val ctx = context ?: return@startOpenRouterOAuth false
-                try {
-                    CustomTabsIntent.Builder().build().launchUrl(ctx, uri)
-                    true
-                } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(ctx, "No browser found to complete authorization.", Toast.LENGTH_SHORT).show()
-                    false
-                }
-            }
-        }
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.oauthEvents.collect { success ->
-                    refreshApiKeyButtons()
-                    val msg = if (success) {
-                        "OpenRouter authorized — API key saved."
-                    } else {
-                        "Authorization failed or was cancelled."
-                    }
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        // ---- Check Remaining Credits ----
-        // Original behavior: leave settings entirely, then query.
-        // We're now one level deeper (settings → Network), so pop TWICE:
-        // Network → Settings → Chat.
-        creditsButton.setOnClickListener {
-            parentFragmentManager.openChat() // the balance is reported in the chat
-            viewModel.checkRemainingCredits()
         }
         childFragmentManager.setFragmentResultListener(
             SharedPreferencesHelper.REQ_API_KEY_CHANGED, this

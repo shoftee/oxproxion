@@ -7,6 +7,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -24,6 +27,33 @@ class SharedPreferencesHelper(context: Context) {
         context.getSharedPreferences(API_KEYS_PREFS_STORE, Context.MODE_PRIVATE)
     val mainPrefs: SharedPreferences =
         context.getSharedPreferences(MAIN_PREFS, Context.MODE_PRIVATE)
+
+    init {
+        removeOpenRouterLeftovers()
+    }
+
+    /**
+     * Removes, once, what OpenRouter support left behind: its API key, its model catalogue and
+     * the cloud models in the model list. Runs before anything reads or writes the list, because
+     * the mark that tells the two kinds apart is no longer a field of [LlmModel] and would be
+     * lost on the first save.
+     */
+    private fun removeOpenRouterLeftovers() {
+        if (mainPrefs.getBoolean(KEY_OPENROUTER_REMOVED, false)) return
+        clearApiKey("openrouter_api_key")
+        val stored = mainPrefs.getString(KEY_CUSTOM_MODELS, null)
+            ?.let { runCatching { json.parseToJsonElement(it).jsonArray }.getOrNull() }
+        val lanModels = stored?.filter { (it as? JsonObject)?.get("isLANModel")?.jsonPrimitive?.booleanOrNull == true }
+        val lanIds = lanModels.orEmpty().map { (it as JsonObject)["apiIdentifier"]?.jsonPrimitive?.contentOrNull }
+        mainPrefs.edit {
+            if (lanModels != null) putString(KEY_CUSTOM_MODELS, JsonArray(lanModels).toString())
+            // The chat's model, when it was a cloud one: the chat asks for a model until one is chosen.
+            if (mainPrefs.getString(KEY_MODEL_NEW_CHAT, null) !in lanIds) remove(KEY_MODEL_NEW_CHAT)
+            remove(KEY_OPEN_ROUTER_MODELS)
+            putBoolean(KEY_OPENROUTER_REMOVED, true)
+        }
+    }
+
     interface OnTimeoutChangedListener {
         fun onTimeoutChanged(newMinutes: Int)
     }
@@ -35,7 +65,7 @@ class SharedPreferencesHelper(context: Context) {
 
     /**
      * Decodes the JSON stored under [key], reusing the last result while the stored text is
-     * unchanged: the model catalogue is large and is read far more often than it is written.
+     * unchanged: the lists are read far more often than they are written.
      * Returns null when nothing is stored or the stored text cannot be read.
      */
     private inline fun <reified T : Any> decodeStored(key: String): T? {
@@ -58,7 +88,7 @@ class SharedPreferencesHelper(context: Context) {
         @Volatile
         private var timeoutListener: OnTimeoutChangedListener? = null
 
-        const val ALIAS_OPENROUTER = "openrouter_api_key"
+        private const val KEY_OPENROUTER_REMOVED = "openrouter_removed"
         const val ALIAS_BRAVE = "brave_search_api_key"
         const val ALIAS_EXA = "exa_api_key"
         private const val KEY_PROXY_ENABLED = "proxy_enabled"
@@ -79,19 +109,13 @@ class SharedPreferencesHelper(context: Context) {
         const val NOTI_ACTION_DISMISS = "dismiss"
         // In companion object:
 
-        private const val KEY_VOICE_INPUT_MODEL =
-            "voice_input_model"   // before per-provider models
-        private const val KEY_VOICE_INPUT_MODEL_PREFIX = "voice_input_model_"   // + "lan" / "cloud"
-        private const val KEY_VOICE_INPUT_PROVIDER = "voice_input_provider" // "lan", "cloud", "off"
+        private const val KEY_VOICE_INPUT_MODEL = "voice_input_model"   // before per-provider models
+        private const val KEY_VOICE_INPUT_MODEL_LAN = "voice_input_model_lan"
+        private const val KEY_VOICE_INPUT_PROVIDER = "voice_input_provider" // "lan" or "off"
         private const val KEY_THEME_MODE = "theme_mode"
-        private const val KEY_MODEL_LIST_SCHEMA_VERSION = "model_list_schema_version"
         const val THEME_SYSTEM = 0
         const val THEME_LIGHT = 1
         const val THEME_DARK = 2
-        private const val KEY_OR_IMAGE_ASPECT_RATIO_PREFIX = "or_img_ar_"
-        private const val KEY_OR_IMAGE_RESOLUTION_PREFIX = "or_img_res_"
-        private const val KEY_OR_IMAGE_QUALITY_PREFIX = "or_img_q_"
-        private const val KEY_OR_IMAGE_FORMAT_PREFIX = "or_img_fmt_"
         private const val KEY_INFERENCE_TEMP_ENABLED = "inference_temp_enabled"
         private const val KEY_INFERENCE_TEMP_VALUE = "inference_temp_value"
         private const val KEY_INFERENCE_TOP_P_ENABLED = "inference_top_p_enabled"
@@ -111,9 +135,7 @@ class SharedPreferencesHelper(context: Context) {
 
         const val LAN_PROVIDER_HERMES_AGENT = "hermes_agent"  // Hermes Agent provider
         private const val KEY_AUTO_BACK = "auto_back_enabled"
-        private const val KEY_WEB_FETCH_ENGINE = "web_fetch_engine"
         const val KEY_AMOLED_MODE_ENABLED = "amoled_mode_enabled"
-        private const val KEY_WEB_FETCH_MAX_USES = "web_fetch_max_uses"
         private const val KEY_VOLUME_SCROLL = "volume_scroll_enabled"
         private const val KEY_ENABLED_TOOLS = "enabled_tools"
         private const val KEY_TOOLS_ENABLED = "tools_enabled_preference"
@@ -124,16 +146,13 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_ANIMATE_BAR_ON_ERROR = "animate_bar_on_error"
         private const val SAF_FOLDER_URI = "saffolderuri"
 
-        private const val KEY_SHOW_CITATIONS = "show_citations"
         private const val KEY_EXTENDED_TOP_BAR = "extended_top_bar_enabled"
-        private const val KEY_OPENROUTER_TRANSFORMS_ENABLED = "openrouter_transforms_enabled"
         private const val KEY_EXPANDABLE_INPUT = "expandable_input_enabled"
         const val LAN_API_KEY = "lan_api_key"
         private const val ALIAS_LAN_API_KEY = "lan_api_key"
         private const val ALIAS_LAN_ADMIN_KEY = "lan_admin_key"
         const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val KEY_TIMEOUT_MINUTES = "timeout_minutes"
-        private const val KEY_DISABLE_WEB_SEARCH_AFTER_SEND = "disable_web_search_after_send"
         const val BUBBLE_COLOR_UNSET = Int.MIN_VALUE   // -1 is a valid color (white), so use this
         private const val KEY_USER_DAY = "bubble_user_color_day"
         private const val KEY_USER_NIGHT = "bubble_user_color_night"
@@ -155,8 +174,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_FONT_SIZEC = "font_sizec"
         const val LAN_PROVIDER_OLLAMA = "ollama"
         const val LAN_PROVIDER_SPLASH = "splash"
-        private const val KEY_WEB_SEARCH_ENGINE = "web_search_engine"
-        private const val KEY_WEB_SEARCH_ENABLED = "web_search_enabled"
         const val LAN_PROVIDER_LM_STUDIO = "lm_studio"
         private const val KEY_LAN_ENDPOINT = "lan_endpoint"
         private const val KEY_PRESETS =
@@ -173,7 +190,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val MAIN_PREFS = "MainAppPrefs"
         private const val KEY_MODEL_NEW_CHAT = "modelvalenewchat"
         private const val KEY_CUSTOM_MODELS = "custom_models"
-        private const val KEY_DEFAULT_MODELS_SEEDED = "default_models_seeded"
         private const val KEY_SELECTED_SYSTEM_MESSAGE = "selected_system_message"
         private const val KEY_CUSTOM_SYSTEM_MESSAGES = "custom_system_messages"
         private const val KEY_DEFAULT_SYSTEM_MESSAGES_SEEDED = "default_system_messages_seeded"
@@ -184,23 +200,13 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_EXT_ENABLED = "ext_enabled"
         const val REQ_API_KEY_CHANGED = "api_key_changed"
 
-        private const val KEY_UTILITY_MODEL =
-            "utility_model"  // helper model for AI Fix / Correct / Title in OpenRouter chats
-        private const val KEY_LAN_UTILITY_MODEL = "lan_utility_model"  // the same in LAN chats
-        const val DEFAULT_UTILITY_MODEL = "google/gemma-4-26b-a4b-it"
+        private const val KEY_UTILITY_MODEL = "lan_utility_model"
         private const val KEY_REASONING_ENABLED = "reasoning_enabled"
-        private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_MAX_TOKENS = "max_tokens"
         private const val KEY_DEFAULT_SYSTEM_MESSAGE = "default_system_message"
     }
 
 
-
-    fun getWebFetchEngine(): String =
-        mainPrefs.getString(KEY_WEB_FETCH_ENGINE, "openrouter") ?: "openrouter"
-
-    fun saveWebFetchEngine(engine: String) =
-        mainPrefs.edit { putString(KEY_WEB_FETCH_ENGINE, engine) }
 
     fun getPushToTalkEnabled(): Boolean =
         mainPrefs.getBoolean("push_to_talk_enabled", false)
@@ -209,26 +215,11 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean("push_to_talk_enabled", enabled) }
     }
 
-    fun getWebFetchMaxUses(): Int =
-        mainPrefs.getInt(KEY_WEB_FETCH_MAX_USES, 0)  // 0 = unset (no limit)
-
-    fun saveWebFetchMaxUses(maxUses: Int) =
-        mainPrefs.edit { putInt(KEY_WEB_FETCH_MAX_USES, maxUses) }
-
     fun getCustomPrompts(): List<Prompt> {
         return decodeStored<List<Prompt>>(KEY_CUSTOM_PROMPTS)?.map { it.copy() } ?: emptyList()
     }
 
-    // --- Utility models (AI Fix / Correct Text / Suggested Title) ---
-    // getUtilityModel: for OpenRouter chats, LAN or cloud; blank = default gemma.
-    // getLanUtilityModel: for LAN chats, LAN only; blank = the chat's own model.
-    fun getLanUtilityModel(): String =
-        mainPrefs.getString(KEY_LAN_UTILITY_MODEL, "")?.trim() ?: ""
-
-    fun saveLanUtilityModel(modelId: String) {
-        mainPrefs.edit { putString(KEY_LAN_UTILITY_MODEL, modelId.trim()) }
-    }
-
+    /** The model for AI Fix, Correct Text and suggested titles; blank for the chat's own model. */
     fun getUtilityModel(): String =
         mainPrefs.getString(KEY_UTILITY_MODEL, "")?.trim() ?: ""
 
@@ -236,11 +227,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putString(KEY_UTILITY_MODEL, modelId.trim()) }
     }
 
-    /** Resolved model: user's choice, or the gemma default if blank. */
-    fun getUtilityModelOrDefault(): String {
-        val stored = getUtilityModel()
-        return stored.ifBlank { DEFAULT_UTILITY_MODEL }
-    }
     // --- Inference Parameter Methods ---
 
     // Temperature (Default: 1.0)
@@ -266,13 +252,6 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveInferenceTopPValue(value: String) =
         mainPrefs.edit { putString(KEY_INFERENCE_TOP_P_VALUE, value) }
-
-    fun getModelListSchemaVersion(): Int =
-        mainPrefs.getInt(KEY_MODEL_LIST_SCHEMA_VERSION, 0)
-
-    fun saveModelListSchemaVersion(version: Int) {
-        mainPrefs.edit { putInt(KEY_MODEL_LIST_SCHEMA_VERSION, version) }
-    }
 
     fun getLanAdminKey(): String = readLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY)
 
@@ -366,14 +345,6 @@ class SharedPreferencesHelper(context: Context) {
     fun saveInferencePresencePenaltyValue(value: String) =
         mainPrefs.edit { putString(KEY_INFERENCE_PRESENCE_PENALTY_VALUE, value) }
 
-    fun saveOpenRouterTransformsEnabled(enabled: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_OPENROUTER_TRANSFORMS_ENABLED, enabled) }
-    }
-
-    fun getOpenRouterTransformsEnabled(): Boolean {
-        return mainPrefs.getBoolean(KEY_OPENROUTER_TRANSFORMS_ENABLED, false)
-    }
-
     fun saveCustomPrompts(prompts: List<Prompt>) {
         val jsonString = json.encodeToString(prompts)
         mainPrefs.edit { putString(KEY_CUSTOM_PROMPTS, jsonString) }
@@ -384,10 +355,6 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveAllowInsecureLanTls(enabled: Boolean) {
         mainPrefs.edit { putBoolean(PREF_ALLOW_INSECURE_LAN_TLS, enabled) }
-    }
-
-    fun clearOpenRouterModels() {
-        mainPrefs.edit { remove(KEY_OPEN_ROUTER_MODELS) }
     }
 
     fun saveBiometricEnabled(enabled: Boolean) =
@@ -432,39 +399,6 @@ class SharedPreferencesHelper(context: Context) {
         )
     }
 
-    /** null = user chose "Default" → field omitted from the request entirely. */
-    fun getOpenRouterImageAspectRatio(modelId: String): String? =
-        mainPrefs.getString(KEY_OR_IMAGE_ASPECT_RATIO_PREFIX + modelId, null)
-
-    fun saveOpenRouterImageAspectRatio(modelId: String, value: String?) {
-        if (value == null) mainPrefs.edit { remove(KEY_OR_IMAGE_ASPECT_RATIO_PREFIX + modelId) }
-        else mainPrefs.edit { putString(KEY_OR_IMAGE_ASPECT_RATIO_PREFIX + modelId, value) }
-    }
-
-    fun getOpenRouterImageResolution(modelId: String): String? =
-        mainPrefs.getString(KEY_OR_IMAGE_RESOLUTION_PREFIX + modelId, null)
-
-    fun saveOpenRouterImageResolution(modelId: String, value: String?) {
-        if (value == null) mainPrefs.edit { remove(KEY_OR_IMAGE_RESOLUTION_PREFIX + modelId) }
-        else mainPrefs.edit { putString(KEY_OR_IMAGE_RESOLUTION_PREFIX + modelId, value) }
-    }
-
-    fun getOpenRouterImageQuality(modelId: String): String? =
-        mainPrefs.getString(KEY_OR_IMAGE_QUALITY_PREFIX + modelId, null)
-
-    fun saveOpenRouterImageQuality(modelId: String, value: String?) {
-        if (value == null) mainPrefs.edit { remove(KEY_OR_IMAGE_QUALITY_PREFIX + modelId) }
-        else mainPrefs.edit { putString(KEY_OR_IMAGE_QUALITY_PREFIX + modelId, value) }
-    }
-
-    fun getOpenRouterImageOutputFormat(modelId: String): String? =
-        mainPrefs.getString(KEY_OR_IMAGE_FORMAT_PREFIX + modelId, null)
-
-    fun saveOpenRouterImageOutputFormat(modelId: String, value: String?) {
-        if (value == null) mainPrefs.edit { remove(KEY_OR_IMAGE_FORMAT_PREFIX + modelId) }
-        else mainPrefs.edit { putString(KEY_OR_IMAGE_FORMAT_PREFIX + modelId, value) }
-    }
-
     fun getReasoningEffort(): String = mainPrefs.getString("reasoning_effort", "medium") ?: "medium"
     fun saveReasoningEffort(effort: String) = mainPrefs.edit {
         putString(
@@ -473,41 +407,31 @@ class SharedPreferencesHelper(context: Context) {
         )
     }
 
-    /**
-     * The speech-to-text model of [provider] ("lan" or "cloud"; "" for "off"). Each provider
-     * keeps its own, since a LAN server's model IDs mean nothing to OpenRouter and back.
-     */
-    fun getVoiceInputModel(provider: String = getVoiceInputProvider()): String {
+    fun getVoiceInputModel(): String {
         migrateVoiceInputModel()
-        if (provider == "off") return ""
-        return mainPrefs.getString(KEY_VOICE_INPUT_MODEL_PREFIX + provider, "") ?: ""
+        return mainPrefs.getString(KEY_VOICE_INPUT_MODEL_LAN, "") ?: ""
     }
 
-    fun setVoiceInputModel(model: String, provider: String = getVoiceInputProvider()) {
+    fun setVoiceInputModel(model: String) {
         migrateVoiceInputModel()
-        if (provider != "off") mainPrefs.edit {
-            putString(
-                KEY_VOICE_INPUT_MODEL_PREFIX + provider,
-                model
-            )
-        }
+        mainPrefs.edit { putString(KEY_VOICE_INPUT_MODEL_LAN, model) }
     }
 
-    /** The single model setting of older versions belonged to whichever provider was chosen. */
+    /** Older versions had one model setting, which belonged to whichever provider was chosen. */
     private fun migrateVoiceInputModel() {
         val old = mainPrefs.getString(KEY_VOICE_INPUT_MODEL, null) ?: return
-        val provider = getVoiceInputProvider().takeIf { it != "off" } ?: "lan"
+        val wasLan = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") != "cloud"
         mainPrefs.edit {
-            if (old.isNotBlank()) putString(KEY_VOICE_INPUT_MODEL_PREFIX + provider, old)
+            if (old.isNotBlank() && wasLan) putString(KEY_VOICE_INPUT_MODEL_LAN, old)
             remove(KEY_VOICE_INPUT_MODEL)
         }
     }
 
-    fun getVoiceInputProvider(): String =
-        mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") ?: "lan"
+    /** Stored as a provider name because OpenRouter used to be one; a stored "cloud" now counts as off. */
+    fun getVoiceInputEnabled(): Boolean = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") == "lan"
 
-    fun setVoiceInputProvider(provider: String) =
-        mainPrefs.edit { putString(KEY_VOICE_INPUT_PROVIDER, provider) }
+    fun setVoiceInputEnabled(enabled: Boolean) =
+        mainPrefs.edit { putString(KEY_VOICE_INPUT_PROVIDER, if (enabled) "lan" else "off") }
 
     fun saveChatMemoryCount(count: Int) {
         mainPrefs.edit { putInt(KEY_CHAT_MEMORY_COUNT, count) }
@@ -517,15 +441,6 @@ class SharedPreferencesHelper(context: Context) {
         return mainPrefs.getInt(KEY_CHAT_MEMORY_COUNT, Int.MAX_VALUE) // Default to All messages
     }
 
-    fun saveDisableWebSearchAfterSend(enabled: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_DISABLE_WEB_SEARCH_AFTER_SEND, enabled) }
-    }
-
-    fun getDisableWebSearchAfterSend(): Boolean {
-        // Default to TRUE to preserve current behavior for existing users
-        return mainPrefs.getBoolean(KEY_DISABLE_WEB_SEARCH_AFTER_SEND, true)
-    }
-
     fun getToolApprovalEnabled(): Boolean =
         mainPrefs.getBoolean(KEY_TOOL_APPROVAL, false)
 
@@ -533,13 +448,9 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(KEY_TOOL_APPROVAL, enabled) }
     }
 
+    /** Hides the reasoning block of replies; the model still reasons. */
     fun getReasoningExclude(): Boolean = mainPrefs.getBoolean("reasoning_exclude", false)
-    fun saveReasoningExclude(exclude: Boolean) = mainPrefs.edit {
-        putBoolean(
-            "reasoning_exclude",
-            exclude
-        )
-    }
+    fun saveReasoningExclude(exclude: Boolean) = mainPrefs.edit { putBoolean("reasoning_exclude", exclude) }
 
     fun isLanTlsNoticeShown(): Boolean =
         mainPrefs.getBoolean(PREF_LAN_TLS_NOTICE_SHOWN, false)
@@ -548,24 +459,10 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(PREF_LAN_TLS_NOTICE_SHOWN, shown) }
     }
 
-    fun getReasoningMaxTokens(): Int? =
-        mainPrefs.getInt("reasoning_max_tokens", -1).takeIf { it != -1 }
-
-    fun saveReasoningMaxTokens(tokens: Int?) = mainPrefs.edit {
-        putInt(
-            "reasoning_max_tokens",
-            tokens ?: -1
-        )
-    }
-
     fun getVolumeScrollEnabled(): Boolean = mainPrefs.getBoolean(KEY_VOLUME_SCROLL, false)
 
     fun saveVolumeScrollEnabled(enabled: Boolean) =
         mainPrefs.edit { putBoolean(KEY_VOLUME_SCROLL, enabled) }
-
-    fun saveSortOrder(sortOrder: SortOrder) {
-        mainPrefs.edit { putString(KEY_SORT_ORDER, sortOrder.name) }
-    }
 
     fun getTimeoutMinutes(): Int = mainPrefs.getInt(KEY_TIMEOUT_MINUTES, 5)
     fun saveToolsPreference(isEnabled: Boolean) {
@@ -695,11 +592,6 @@ class SharedPreferencesHelper(context: Context) {
         putBoolean(KEY_SCROLL_PROGRESS_ENABLED, enabled)
     }
 
-    fun getSortOrder(): SortOrder {
-        val sortOrderName = mainPrefs.getString(KEY_SORT_ORDER, SortOrder.ALPHABETICAL.name)
-        return SortOrder.valueOf(sortOrderName ?: SortOrder.ALPHABETICAL.name)
-    }
-
     // --- AMOLED Mode ---
     fun isAmoledModeEnabled(): Boolean = mainPrefs.getBoolean(KEY_AMOLED_MODE_ENABLED, false)
 
@@ -769,15 +661,6 @@ class SharedPreferencesHelper(context: Context) {
         return mainPrefs.getBoolean(KEY_EXPANDABLE_INPUT, false)
     }
 
-    fun saveOpenRouterModels(models: List<LlmModel>) {
-        val jsonString = json.encodeToString(models)
-        mainPrefs.edit { putString(KEY_OPEN_ROUTER_MODELS, jsonString) }
-    }
-
-    fun getOpenRouterModels(): List<LlmModel> {
-        return decodeStored(KEY_OPEN_ROUTER_MODELS) ?: emptyList()
-    }
-
     fun getAnimateBarOnError(): Boolean {
         return mainPrefs.getBoolean(KEY_ANIMATE_BAR_ON_ERROR, false)
     }
@@ -820,43 +703,12 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putString(KEY_SELECTED_FONT, fontName) }
     }
 
-    fun getWebSearchBoolean(): Boolean {
-        return mainPrefs.getBoolean(KEY_WEB_SEARCH_ENABLED, false)
-    }
-
     fun saveLastAiResponseForChannel(channelId: Int, responseText: String) {
         mainPrefs.edit { putString("${KEY_LAST_AI_RESPONSE_CHANNEL}${channelId}", responseText) }
     }
 
     fun getLastAiResponseForChannel(channelId: Int): String? {
         return mainPrefs.getString("${KEY_LAST_AI_RESPONSE_CHANNEL}${channelId}", null)
-    }
-
-    fun saveWebSearchEnabled(enabled: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_WEB_SEARCH_ENABLED, enabled) }
-    }
-
-    fun getWebSearchEngine(): String =
-        mainPrefs.getString(KEY_WEB_SEARCH_ENGINE, "default") ?: "default"
-
-    fun saveWebSearchEngine(engine: String) = mainPrefs.edit {
-        putString(
-            KEY_WEB_SEARCH_ENGINE,
-            engine
-        )
-    }
-
-    fun getWebSearchContextSize(): String =
-        mainPrefs.getString("KEY_WEB_SEARCH_CONTEXT_SIZE", "medium") ?: "medium"
-
-    fun saveWebSearchContextSize(size: String) = mainPrefs.edit {
-        putString("KEY_WEB_SEARCH_CONTEXT_SIZE", size)
-    }
-
-    fun getWebSearchMaxResults(): Int = mainPrefs.getInt("KEY_WEB_SEARCH_MAX_RESULTS", 5)
-
-    fun saveWebSearchMaxResults(results: Int) = mainPrefs.edit {
-        putInt("KEY_WEB_SEARCH_MAX_RESULTS", results)
     }
 
     fun getThemeMode(): Int {
@@ -868,16 +720,6 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveThemeMode(mode: Int) {
         mainPrefs.edit { putInt(KEY_THEME_MODE, mode) }
-    }
-
-    fun hasMigratedMaverick(): Boolean {
-        return mainPrefs.getBoolean("migrated_maverick_to_openrouter", false)
-    }
-
-    fun setMigratedMaverick() {
-        mainPrefs.edit(commit = true) {
-            putBoolean("migrated_maverick_to_openrouter", true)
-        }
     }
 
     fun saveExtendedTopBarEnabled(enabled: Boolean) {
@@ -960,37 +802,12 @@ class SharedPreferencesHelper(context: Context) {
         }
     }
 
-    // --- OpenRouterModelsFragment Filters ---
-    fun saveOpenRouterFilterType(type: String) =
-        mainPrefs.edit { putString("open_router_filter_type", type) }
-
-    fun getOpenRouterFilterType(): String =
-        mainPrefs.getString("open_router_filter_type", "ALL") ?: "ALL"
-
-    fun saveOpenRouterCostFilter(cost: String) =
-        mainPrefs.edit { putString("open_router_cost_filter", cost) }
-
-    fun getOpenRouterCostFilter(): String =
-        mainPrefs.getString("open_router_cost_filter", "ALL") ?: "ALL"
-
     // --- BotModelPickerFragment Filters ---
     fun saveBotPickerFilterType(type: String) =
         mainPrefs.edit { putString("bot_picker_filter_type", type) }
 
     fun getBotPickerFilterType(): String =
         mainPrefs.getString("bot_picker_filter_type", "ALL") ?: "ALL"
-
-    fun saveBotPickerCostFilter(cost: String) =
-        mainPrefs.edit { putString("bot_picker_cost_filter", cost) }
-
-    fun getBotPickerCostFilter(): String =
-        mainPrefs.getString("bot_picker_cost_filter", "ALL") ?: "ALL"
-
-    fun saveBotPickerSourceFilter(source: String) =
-        mainPrefs.edit { putString("bot_picker_source_filter", source) }
-
-    fun getBotPickerSourceFilter(): String =
-        mainPrefs.getString("bot_picker_source_filter", "ALL") ?: "ALL"
 
     // --- API Key Management ---
 
@@ -1014,10 +831,6 @@ class SharedPreferencesHelper(context: Context) {
         }
     }
 
-    fun getShowCitations(): Boolean =
-        mainPrefs.getBoolean(KEY_SHOW_CITATIONS, true)  // Default true (show citations)
-
-    fun saveShowCitations(show: Boolean) = mainPrefs.edit { putBoolean(KEY_SHOW_CITATIONS, show) }
     fun getApiKeyFromPrefs(alias: String): String {
         val encryptedKeyString = apiKeysPrefs.getString("${alias}_encrypted", "")
         val ivString = apiKeysPrefs.getString("${alias}_iv", "")
@@ -1084,7 +897,7 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     fun getPreferenceModelnew(): String {
-        return mainPrefs.getString(KEY_MODEL_NEW_CHAT, "openrouter/free").toString()
+        return mainPrefs.getString(KEY_MODEL_NEW_CHAT, "").orEmpty()
     }
 
     fun getScrollersPreference(): Boolean {
@@ -1122,42 +935,6 @@ class SharedPreferencesHelper(context: Context) {
     fun saveCustomModels(models: List<LlmModel>) {
         val jsonString = json.encodeToString(models)
         mainPrefs.edit { putString(KEY_CUSTOM_MODELS, jsonString) }
-    }
-
-    fun seedDefaultModelsIfNeeded() {
-        if (!mainPrefs.getBoolean(KEY_DEFAULT_MODELS_SEEDED, false)) {
-            val defaultModels = listOf(
-                LlmModel(
-                    displayName = "xAI: Grok Latest",
-                    apiIdentifier = "~x-ai/grok-latest",
-                    isVisionCapable = true,          // input_modalities: text, image, file
-                    isReasoningCapable = true,
-                    reasoningEfforts = listOf("xhigh", "high", "medium", "low"),
-                    reasoningDefaultEffort = "high",
-                    reasoningMandatory = true        // reasoning.mandatory: true
-                ),
-                LlmModel(
-                    displayName = "Z.ai: GLM Latest",
-                    apiIdentifier = "~z-ai/glm-latest",
-                    isVisionCapable = false,         // text-only input
-                    isReasoningCapable = true,
-                    reasoningEfforts = listOf("max", "high", "low"),
-                    reasoningDefaultEffort = "max",
-                    reasoningMandatory = true
-                ),
-                LlmModel(
-                    displayName = "Perplexity: Sonar",
-                    apiIdentifier = "perplexity/sonar",
-                    isVisionCapable = true            // input_modalities: text, image
-                    // no reasoning fields — supported_parameters has no "reasoning"/"reasoning_effort"
-                )
-            )
-
-            val customModels = getCustomModels()
-            customModels.addAll(defaultModels)
-            saveCustomModels(customModels)
-            mainPrefs.edit { putBoolean(KEY_DEFAULT_MODELS_SEEDED, true) }
-        }
     }
 
     // --- System Message Preferences ---

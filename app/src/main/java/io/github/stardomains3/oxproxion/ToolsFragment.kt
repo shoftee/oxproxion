@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.materialswitch.MaterialSwitch
 import androidx.core.net.toUri
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 
 class ToolsFragment : Fragment(R.layout.fragment_tools) {
@@ -115,17 +114,8 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
                 true
             }
         }
-        val lanProvider = sharedPreferencesHelper.getLanProvider()
-        val activeModelId = sharedPreferencesHelper.getPreferenceModelnew()
-        val activeIsLan = sharedPreferencesHelper.getCustomModels()
-            .any { it.apiIdentifier == activeModelId && it.isLANModel }
-
-        allItems = allItems.filter { item ->
-            when {
-                item.name.startsWith("openrouter:") -> !activeIsLan
-                item.name == "web_search" -> activeIsLan && lanProvider == SharedPreferencesHelper.LAN_PROVIDER_OMLX
-                else -> true
-            }
+        if (sharedPreferencesHelper.getLanProvider() != SharedPreferencesHelper.LAN_PROVIDER_OMLX) {
+            allItems = allItems.filter { it.name != "web_search" }
         }
 
 
@@ -195,13 +185,6 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
                     checkBox.toggle()
                 }
             }
-// Web Fetch settings via long-press (only for the server tool)
-            if (item.name == "openrouter:web_fetch") {
-                row.setOnLongClickListener {
-                    showWebFetchEngineDialog()
-                    true
-                }
-            }
             checkBox.setOnCheckedChangeListener { _, isChecked ->
                 val currentEnabled = sharedPreferencesHelper.getEnabledTools().toMutableSet()
                 if (isChecked) currentEnabled.add(item.name) else currentEnabled.remove(item.name)
@@ -226,56 +209,6 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         // Optional: Verify the URI points to the oxproxion folder
         // This ensures the user selected the correct folder
         return hasPermission
-    }
-
-    private fun showWebFetchEngineDialog() {
-        val engines = listOf(
-            "openrouter" to "OpenRouter (Direct HTTP fetch)",
-            "exa" to "Exa($)",
-            "parallel" to "Parallel($)",
-            "firecrawl" to "Firecrawl (BYOK — your Firecrawl credits)",
-            "native" to "Native (Provider's built-in fetch, if available)",
-            "auto" to "Auto (Native if available, falls back to Exa($))"
-        )
-
-        val currentEngine = sharedPreferencesHelper.getWebFetchEngine()
-        var selectedEngine = currentEngine
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Web Fetch Engine")
-            .setSingleChoiceItems(
-                engines.map { it.second }.toTypedArray(),
-                engines.indexOfFirst { it.first == currentEngine }.takeIf { it >= 0 } ?: 0
-            ) { _, which -> selectedEngine = engines[which].first }
-            .setPositiveButton("Next") { _, _ ->
-                sharedPreferencesHelper.saveWebFetchEngine(selectedEngine)
-                showWebFetchMaxUsesDialog()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun showWebFetchMaxUsesDialog() {
-        // 0 = no limit; 1-10 = caps fetches per request
-        val options = listOf(0, 1, 2, 3, 4, 5, 6, 8, 10)
-        val optionLabels = options.map {
-            if (it == 0) "No limit" else "$it ${if (it == 1) "fetch" else "fetches"} per request"
-        }.toTypedArray()
-
-        val currentMax = sharedPreferencesHelper.getWebFetchMaxUses()
-        var selectedMax = currentMax
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(dialogTitleWithNote("Max Fetches Per Request", "Higher values increase token usage"))
-            .setSingleChoiceItems(
-                optionLabels,
-                options.indexOf(currentMax).takeIf { it >= 0 } ?: 0
-            ) { _, which -> selectedMax = options[which] }
-            .setPositiveButton("Save") { _, _ ->
-                sharedPreferencesHelper.saveWebFetchMaxUses(selectedMax)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     private fun refreshUI() {

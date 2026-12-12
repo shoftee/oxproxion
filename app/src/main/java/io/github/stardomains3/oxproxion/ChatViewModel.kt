@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -61,7 +60,6 @@ import java.io.EOFException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Collections
-import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -70,19 +68,15 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -92,14 +86,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.CompressionInterceptor
 import okhttp3.Gzip
@@ -120,7 +111,6 @@ import java.net.UnknownHostException
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.text.SimpleDateFormat
-import java.util.Base64
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -129,39 +119,6 @@ import javax.net.ssl.SSLException
 import javax.net.ssl.X509TrustManager
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
-
-@Serializable
-data class OpenRouterResponse(val data: List<ModelData>)
-
-@Serializable
-data class ModelData(
-    val id: String,
-    val name: String,
-    val architecture: Architecture,
-    @SerialName("created") val created: Long,
-    @SerialName("supported_parameters") val supportedParameters: List<String>? = null,
-    val reasoning: ModelReasoning? = null
-)
-
-@Serializable
-data class ModelReasoning(
-    val mandatory: Boolean? = null,
-    @SerialName("default_enabled") val defaultEnabled: Boolean? = null,
-    @SerialName("supported_efforts") val supportedEfforts: List<String>? = null,
-    @SerialName("default_effort") val defaultEffort: String? = null
-)
-
-@Serializable
-data class Architecture(
-    val input_modalities: List<String>,
-    val output_modalities: List<String>? = null
-)
-
-enum class SortOrder {
-    ALPHABETICAL,
-    BY_DATE
-}
-
 
 class ChatViewModel(
     application: Application,
@@ -178,8 +135,6 @@ class ChatViewModel(
 
     private val _pendingToolApproval = MutableLiveData<Event<PendingToolApproval>>()
     val pendingToolApproval: LiveData<Event<PendingToolApproval>> = _pendingToolApproval
-    private val _oauthEvents = Channel<Boolean>(Channel.BUFFERED)
-    val oauthEvents = _oauthEvents.receiveAsFlow()
     private var approvalDeferred: CompletableDeferred<Boolean>? = null
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> = _errorMessage
@@ -189,13 +144,6 @@ class ChatViewModel(
     }
     private val _sharedText = MutableStateFlow<String?>(null)
     val sharedText: StateFlow<String?> = _sharedText
-    private var shouldAutoOffWebSearch = false
-    private fun getWebSearchEngine(): String = sharedPreferencesHelper.getWebSearchEngine()
-    private var allOpenRouterModels: List<LlmModel> = emptyList()
-    private val _openRouterModels = MutableLiveData<List<LlmModel>>()
-    val openRouterModels: LiveData<List<LlmModel>> = _openRouterModels
-    private val _sortOrder = MutableStateFlow(SortOrder.ALPHABETICAL)
-    val sortOrder: StateFlow<SortOrder> = _sortOrder
 
     private val _customModelsUpdated = MutableLiveData<Event<Unit>>()
     val customModelsUpdated: LiveData<Event<Unit>> = _customModelsUpdated
@@ -204,10 +152,7 @@ class ChatViewModel(
 
     fun isVisionModel(modelIdentifier: String?): Boolean {
         if (modelIdentifier == null) return false
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val allModels = getBuiltInModels() + customModels
-        val model = allModels.find { it.apiIdentifier == modelIdentifier }
-        return model?.isVisionCapable ?: false
+        return knownModel(modelIdentifier)?.isVisionCapable ?: false
     }
 
     private fun writeDraft(messages: List<FlexibleMessage>) {
@@ -230,49 +175,15 @@ class ChatViewModel(
         }
     }
 
-    fun isLanModel(modelIdentifier: String?): Boolean {
-        if (modelIdentifier == null) return false
+    /** The model in the user's model list with this identifier. */
+    fun knownModel(modelIdentifier: String?): LlmModel? =
+        modelIdentifier?.let { id -> sharedPreferencesHelper.getCustomModels().find { it.apiIdentifier == id } }
 
-        // Check Built-in models
-        val builtIn = getBuiltInModels().find { it.apiIdentifier == modelIdentifier }
-        if (builtIn != null) return builtIn.isLANModel
+    fun isReasoningModel(modelIdentifier: String?): Boolean =
+        knownModel(modelIdentifier)?.isReasoningCapable ?: false
 
-        // Check Custom models
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val custom = customModels.find { it.apiIdentifier == modelIdentifier }
-        if (custom != null) return custom.isLANModel
-
-        // Check OpenRouter models (if applicable)
-        val openRouter = sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelIdentifier }
-        if (openRouter != null) return openRouter.isLANModel
-
-        return false
-    }
-
-    fun isReasoningModel(modelIdentifier: String?): Boolean {
-        if (modelIdentifier == null) return false
-
-        // 1. built-ins + presets / custom models
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val own = (getBuiltInModels() + customModels)
-            .find { it.apiIdentifier == modelIdentifier }
-        if (own?.isReasoningCapable == true) return true
-
-        // 2. fall back to the downloaded OR catalogue (in case we ever ship
-        //    official reasoning models there and the user picked one)
-        val fromOr = sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelIdentifier }
-        return fromOr?.isReasoningCapable ?: false
-    }
-
-    fun isTranscriptionModel(modelIdentifier: String?): Boolean {
-        if (modelIdentifier == null) return false
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val allModels = getBuiltInModels() + customModels
-        val model = allModels.find { it.apiIdentifier == modelIdentifier }
-        return model?.isTranscription ?: false
-    }
+    fun isTranscriptionModel(modelIdentifier: String?): Boolean =
+        knownModel(modelIdentifier)?.isTranscription ?: false
 
     /** What all three clients share: lenient JSON bodies and the app's User-Agent. */
     private fun HttpClientConfig<OkHttpConfig>.installJsonAndUserAgent() {
@@ -410,18 +321,13 @@ class ChatViewModel(
     val isAwaitingResponse: LiveData<Boolean> = _isAwaitingResponse
     private val _modelPreferenceToSave = MutableLiveData<String?>()
     val modelPreferenceToSave: LiveData<String?> = _modelPreferenceToSave
-    private val _creditsResult = MutableLiveData<Event<String>>()
-    val creditsResult: LiveData<Event<String>> = _creditsResult
     val _isStreamingEnabled = MutableLiveData<Boolean>(false)
-    val isStreamingEnabled: LiveData<Boolean> = _isStreamingEnabled
     private val _isExtendedTopBarEnabled = MutableLiveData<Boolean>(false)
     val isExtendedTopBarEnabled: LiveData<Boolean> = _isExtendedTopBarEnabled
     val _isReasoningEnabled = MutableLiveData(false)
     private val _isVolumeScrollEnabled = MutableLiveData<Boolean>()
     val isVolumeScrollEnabled: LiveData<Boolean> = _isVolumeScrollEnabled
     private val _isAdvancedReasoningOn = MutableLiveData(false)
-    val _isWebSearchEnabled = MutableLiveData<Boolean>(false)
-    val isWebSearchEnabled: LiveData<Boolean> = _isWebSearchEnabled
     val _isScrollersEnabled = MutableLiveData<Boolean>(false)
     val isScrollersEnabled: LiveData<Boolean> = _isScrollersEnabled
     private val _isExpandableInputEnabled = MutableLiveData<Boolean>(false)
@@ -466,27 +372,10 @@ class ChatViewModel(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
-    // In-memory cache: fetched once per model per app session
-    private val imageGenCapsCache = mutableMapOf<String, ImageGenCapabilities>()
     private var lanFetchJob: Job? = null
-
-    data class ImageGenCapabilities(
-        val resolutions: List<String> = emptyList(),
-        val aspectRatios: List<String> = emptyList(),
-        val qualities: List<String> = emptyList(),
-        val outputFormats: List<String> = emptyList(),
-        val maxInputReferences: Int = 0
-    )
-
     /** Settings were applied from outside Chat Settings (the assistant); the chat screen refreshes. */
     fun signalChatSettingsApplied() {
         _chatSettingsAppliedEvent.value = Event(Unit)
-    }
-
-    fun toggleStreaming() {
-        val newStremingState = !(_isStreamingEnabled.value ?: false)
-        _isStreamingEnabled.value = newStremingState
-        sharedPreferencesHelper.saveStreamingPreference(newStremingState)
     }
 
     fun toggleExtendedTopBar() {
@@ -513,13 +402,6 @@ class ChatViewModel(
         sharedPreferencesHelper.saveExtPreference(newValue)
     }
 
-    fun toggleWebSearch() {
-        val newNotiState = !(_isWebSearchEnabled.value ?: false)
-        _isWebSearchEnabled.value = newNotiState
-        sharedPreferencesHelper.saveWebSearchEnabled(newNotiState)
-
-    }
-
     fun toggleScrollers() {
         val newValue = !(_isScrollersEnabled.value ?: false)
         _isScrollersEnabled.value = newValue
@@ -532,9 +414,6 @@ class ChatViewModel(
         sharedPreferencesHelper.saveExpandableInput(newValue)
     }
 
-    var activeChatUrl: String = "https://openrouter.ai/api/v1/chat/completions"
-    var activeChatApiKey: String = ""
-
     companion object {
         /** Most rounds of tool calls one user message may trigger before the model is told to stop. */
         private const val MAX_TOOL_ROUNDS = 25
@@ -543,10 +422,6 @@ class ChatViewModel(
             content = JsonPrimitive("working...")
         )
 
-        // Bump this whenever LlmModel gains a field that requires re-fetching the
-        // cached OpenRouter catalogue (e.g. isPureImageModel). Users with an older
-        // cached list get one automatic refresh, then never again.
-        private const val MODEL_LIST_SCHEMA_VERSION = 3
         private const val AUTOSAVE_DELAY_MS = 1000L
         private const val DRAFT_KEY_NEW = "new"
         private const val DRAFT_KEY_ASSISTANT = "assistant"
@@ -572,7 +447,7 @@ class ChatViewModel(
     private var lanHttpClient: HttpClient
     private var lanConnectionPool = okhttp3.ConnectionPool(3, 90, TimeUnit.SECONDS)
     private var lanTranscriptionHttpClient: HttpClient
-    private var llmService: LlmService
+    private val llmService = LlmService()
     private val sharedPreferencesHelper: SharedPreferencesHelper =
         SharedPreferencesHelper(application)
 
@@ -607,8 +482,6 @@ class ChatViewModel(
         lanHttpClient = createLanHttpClient()
         lanTranscriptionHttpClient = createTransLanHttpClient()
 
-        migrateOpenRouterModels()
-        allOpenRouterModels = sharedPreferencesHelper.getOpenRouterModels()
         _activeChatModel.value = sharedPreferencesHelper.getPreferenceModelnew()
         _isStreamingEnabled.value = sharedPreferencesHelper.getStreamingPreference()
         _isReasoningEnabled.value = sharedPreferencesHelper.getReasoningPreference()
@@ -616,21 +489,10 @@ class ChatViewModel(
         _isScrollersEnabled.value = sharedPreferencesHelper.getScrollersPreference()
         _isVolumeScrollEnabled.value = sharedPreferencesHelper.getVolumeScrollEnabled()
         _isToolsEnabled.value = sharedPreferencesHelper.getToolsPreference()
-        _isWebSearchEnabled.value = sharedPreferencesHelper.getWebSearchBoolean()
         _isExtendedDockEnabled.value = sharedPreferencesHelper.getExtPreference()
         _isExtendedTopBarEnabled.value = sharedPreferencesHelper.getExtendedTopBarEnabled()
         _isExpandableInputEnabled.value = sharedPreferencesHelper.getExpandableInput()
         _isScrollProgressEnabled.value = sharedPreferencesHelper.getScrollProgressEnabled()
-        llmService = LlmService(httpClient)
-        activeChatApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-        _sortOrder.value = sharedPreferencesHelper.getSortOrder()
-        // One-time catalogue refresh after a schema bump (e.g. the isPureImageModel
-        // field). Runs on every app launch, but the version check means the actual
-        // fetch only happens once — the first launch after the update.
-        if (sharedPreferencesHelper.getModelListSchemaVersion() < MODEL_LIST_SCHEMA_VERSION) {
-            sharedPreferencesHelper.saveModelListSchemaVersion(MODEL_LIST_SCHEMA_VERSION)
-            fetchOpenRouterModels()
-        }
 
         if (isAssistantSession) {
             // A new chat every time; nothing of the app's open chat is read or written.
@@ -687,7 +549,6 @@ class ChatViewModel(
     fun setModel(model: String) {
         _activeChatModel.value = model
         _modelPreferenceToSave.value = model
-        if (!isLanModel(model)) maybeTearDownWireGuard()
     }
 
     fun getCurrentSessionId(): Long? = currentSessionId
@@ -767,7 +628,6 @@ class ChatViewModel(
                 session?.let {
                     _activeChatModel.postValue(it.modelUsed)
                     _modelPreferenceToSave.postValue(it.modelUsed)
-                    if (!isLanModel(it.modelUsed)) maybeTearDownWireGuard()
                 }
             } finally {
                 _isChatLoading.postValue(false)
@@ -906,23 +766,7 @@ class ChatViewModel(
             pendingUserImageUri = null
         }
 
-        activeChatUrl = "https://openrouter.ai/api/v1/chat/completions"
-        activeChatApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-
-        if (activeModelIsLan()) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint == null) {
-                Toast.makeText(
-                    getApplication<Application>().applicationContext,
-                    "Please configure LAN endpoint in settings",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return
-            }
-            activeChatUrl = "$lanEndpoint/v1/chat/completions"
-            val lanKey = sharedPreferencesHelper.getLanApiKey()
-            activeChatApiKey = if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-        }
+        if (!canSendChat()) return
 
         val thinkingMessage = THINKING_MESSAGE
         val messagesForApiRequest = mutableListOf<FlexibleMessage>()
@@ -964,23 +808,7 @@ class ChatViewModel(
 
         networkJob = viewModelScope.launch {
             try {
-                val modelForRequest =
-                    _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-                // Mandatory reasoning check
-                if (!activeModelIsLan() &&
-                    _isReasoningEnabled.value != true &&
-                    isMandatoryReasoningModel(modelForRequest)
-                ) {
-                    _isReasoningEnabled.value = true
-                    sharedPreferencesHelper.saveReasoningPreference(true)
-                    _toastUiEvent.postValue(Event("Reasoning is mandatory for this model — enabled automatically"))
-                }
-
-                if (isImageGenerationModel(modelForRequest)) {
-                    handleImageGeneration(modelForRequest, messagesForApiRequest, thinkingMessage)
-                } else {
-                    runChatTurn(messagesForApiRequest, thinkingMessage)
-                }
+                runChatTurn(messagesForApiRequest, thinkingMessage)
             } catch (e: Throwable) {
                 handleError(e, thinkingMessage)
             } finally {
@@ -999,12 +827,11 @@ class ChatViewModel(
         audioFormat: String,
         fileName: String
     ): String? {
-        val provider = sharedPreferencesHelper.getVoiceInputProvider()
-        if (provider == "off") {
+        if (!sharedPreferencesHelper.getVoiceInputEnabled()) {
             _toastUiEvent.postValue(Event("Voice input is disabled"))
             return null
         }
-        val modelId = sharedPreferencesHelper.getVoiceInputModel(provider)
+        val modelId = sharedPreferencesHelper.getVoiceInputModel()
         if (modelId.isBlank()) {
             _toastUiEvent.postValue(Event("Voice input model not set"))
             return null
@@ -1014,74 +841,40 @@ class ChatViewModel(
             // Try up to 2 times to handle stale sockets cleanly
             repeat(2) { attempt ->
                 try {
-                    if (provider == "cloud") {
-                        if (activeChatApiKey.isBlank()) {
-                            _toastUiEvent.postValue(Event("OpenRouter API key not set"))
-                            return@withContext null
-                        }
-                        val base64Audio = Base64.getEncoder().encodeToString(audioBytes)
-                        val requestBody = buildJsonObject {
-                            put("model", JsonPrimitive(modelId))
-                            putJsonObject("input_audio") {
-                                put("data", JsonPrimitive(base64Audio))
-                                put("format", JsonPrimitive(audioFormat))
-                            }
-                        }
-                        val response =
-                            httpClient.post("https://openrouter.ai/api/v1/audio/transcriptions") {
-                                header("Authorization", "Bearer $activeChatApiKey")
-                                contentType(ContentType.Application.Json)
-                                setBody(requestBody)
-                            }
-                        if (!response.status.isSuccess()) {
-                            _toastUiEvent.postValue(Event("Cloud transcription failed: ${response.status}"))
-                            return@withContext null
-                        }
-                        val result = response.body<JsonObject>()
-                        return@withContext result["text"]?.jsonPrimitive?.content
-                    } else {
-                        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-                        if (lanEndpoint.isNullOrBlank()) {
-                            _toastUiEvent.postValue(Event("LAN endpoint not configured"))
-                            return@withContext null
-                        }
-                        val lanKey = sharedPreferencesHelper.getLanApiKey()
-
-                        val response = executeWithLanFallback(null) { markConnected ->
-                            lanTranscriptionHttpClient.submitFormWithBinaryData(
-                                url = "$lanEndpoint/v1/audio/transcriptions",
-                                formData = formData {
-                                    append("file", audioBytes, Headers.build {
-                                        append(
-                                            HttpHeaders.ContentDisposition,
-                                            "filename=\"$fileName\""
-                                        )
-                                        append(HttpHeaders.ContentType, "audio/$audioFormat")
-                                    })
-                                    append("model", modelId)
-                                }
-                            ) {
-                                header(
-                                    "Authorization",
-                                    "Bearer ${if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey}"
-                                )
-                                header(HttpHeaders.Connection, "close")
-                            }.also { markConnected() }
-                        }
-
-                        if (!response.status.isSuccess()) {
-                            val errorBody = try {
-                                response.bodyAsText()
-                            } catch (e: Exception) {
-                                e.rethrowIfCancelled()
-                                "No details"
-                            }
-                            _toastUiEvent.postValue(Event("LAN transcription failed: ${response.status} - $errorBody"))
-                            return@withContext null
-                        }
-                        val result = response.body<JsonObject>()
-                        return@withContext result["text"]?.jsonPrimitive?.content
+                    val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
+                    if (lanEndpoint.isNullOrBlank()) {
+                        _toastUiEvent.postValue(Event("LAN endpoint not configured"))
+                        return@withContext null
                     }
+
+                    val response = executeWithLanFallback(null) { markConnected ->
+                        lanTranscriptionHttpClient.submitFormWithBinaryData(
+                            url = "$lanEndpoint/v1/audio/transcriptions",
+                            formData = formData {
+                                append("file", audioBytes, Headers.build {
+                                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
+                                    append(HttpHeaders.ContentType, "audio/$audioFormat")
+                                })
+                                append("model", modelId)
+                            }
+                        ) {
+                            header("Authorization", lanAuthorization())
+                            header(HttpHeaders.Connection, "close")
+                        }.also { markConnected() }
+                    }
+
+                    if (!response.status.isSuccess()) {
+                        val errorBody = try {
+                            response.bodyAsText()
+                        } catch (e: Exception) {
+                            e.rethrowIfCancelled()
+                            "No details"
+                        }
+                        _toastUiEvent.postValue(Event("LAN transcription failed: ${response.status} - $errorBody"))
+                        return@withContext null
+                    }
+                    val result = response.body<JsonObject>()
+                    return@withContext result["text"]?.jsonPrimitive?.content
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -1103,77 +896,6 @@ class ChatViewModel(
         }
     }
 
-    fun sendTranscriptionOpenRouter(audioBytes: ByteArray, audioFormat: String) {
-        val modelId = _activeChatModel.value ?: return
-
-        // Add thinking message to UI
-        val thinkingMessage = THINKING_MESSAGE
-        val uiMessages = _chatMessages.value?.toMutableList() ?: mutableListOf()
-        uiMessages.add(thinkingMessage)
-        _chatMessages.value = uiMessages
-        _isAwaitingResponse.value = true
-
-        networkJob = viewModelScope.launch {
-            try {
-                val base64Audio = Base64.getEncoder().encodeToString(audioBytes)
-
-                val requestBody = buildJsonObject {
-                    put("model", JsonPrimitive(modelId))
-                    putJsonObject("input_audio") {
-                        put("data", JsonPrimitive(base64Audio))
-                        put("format", JsonPrimitive(audioFormat))
-                    }
-                }
-
-                val response =
-                    httpClient.post("https://openrouter.ai/api/v1/audio/transcriptions") {
-                        header("Authorization", "Bearer $activeChatApiKey")
-                        contentType(ContentType.Application.Json)
-                        setBody(requestBody)
-                    }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        "No details"
-                    }
-                    throw Exception("Transcription failed: ${response.status} - $errorBody")
-                }
-
-                val result = response.body<JsonObject>()
-                val transcribedText =
-                    result["text"]?.jsonPrimitive?.content ?: "No transcription received."
-
-                // Replace thinking message with transcription result
-                withContext(Dispatchers.Main) {
-                    updateMessages { list ->
-                        val index = indexOfMessage(list, thinkingMessage)
-
-                        if (index != -1) {
-                            list[index] = FlexibleMessage(
-                                role = "assistant",
-                                content = JsonPrimitive(transcribedText)
-                            )
-                        }
-                    }
-                }
-            } catch (e: Throwable) {
-                e.rethrowIfCancelled()
-                withContext(Dispatchers.Main) {
-                    handleError(e, thinkingMessage)
-                }
-            } finally {
-                _isAwaitingResponse.postValue(false)
-                _scrollToBottomEvent.postValue(Event(Unit))
-                // Only if a newer request has not taken the slot in the meantime.
-                if (networkJob === coroutineContext[Job]) networkJob = null
-            }
-        }
-    }
-
-
     fun sendTranscriptionLan(audioBytes: ByteArray, audioFormat: String, fileName: String) {
         val modelId = _activeChatModel.value ?: return
         val lanEndpoint = sharedPreferencesHelper.getLanEndpoint() ?: return
@@ -1186,8 +908,6 @@ class ChatViewModel(
 
         networkJob = viewModelScope.launch {
             try {
-                val lanKey = sharedPreferencesHelper.getLanApiKey()
-
                 val response = withContext(Dispatchers.IO) {
                     executeWithLanFallback(thinkingMessage) { markConnected ->
                         lanHttpClient.submitFormWithBinaryData(
@@ -1200,10 +920,7 @@ class ChatViewModel(
                                 append("model", modelId)
                             }
                         ) {
-                            header(
-                                "Authorization",
-                                "Bearer ${if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey}"
-                            )
+                            header("Authorization", lanAuthorization())
                         }.also { markConnected() }
                     }
                 }
@@ -1312,45 +1029,9 @@ class ChatViewModel(
         _isAwaitingResponse.value = true
         _userScrolledDuringStream.value = false
 
-        activeChatUrl = "https://openrouter.ai/api/v1/chat/completions"
-        activeChatApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-
-        if (activeModelIsLan()) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint == null) {
-                Toast.makeText(
-                    getApplication<Application>().applicationContext,
-                    "Please configure LAN endpoint in settings",
-                    Toast.LENGTH_SHORT
-                ).show()
-                _isAwaitingResponse.value = false
-                return
-            }
-            activeChatUrl = "$lanEndpoint/v1/chat/completions"
-            val lanKey = sharedPreferencesHelper.getLanApiKey()
-            activeChatApiKey = if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-        }
-
         networkJob = viewModelScope.launch {
             try {
-                val modelForRequest =
-                    _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-                // Mandatory reasoning check (same block as above)
-                if (!activeModelIsLan() &&
-                    _isReasoningEnabled.value != true &&
-                    isMandatoryReasoningModel(modelForRequest)
-                ) {
-                    _isReasoningEnabled.value = true
-                    sharedPreferencesHelper.saveReasoningPreference(true)
-                    _toastUiEvent.postValue(Event("Reasoning is mandatory for this model — enabled automatically"))
-                }
-
-                if (isImageGenerationModel(modelForRequest)) {
-
-                    handleImageGeneration(modelForRequest, messagesForApiRequest, THINKING_MESSAGE)
-                } else {
-                    runChatTurn(messagesForApiRequest, THINKING_MESSAGE)
-                }
+                runChatTurn(messagesForApiRequest, THINKING_MESSAGE)
             } catch (e: Throwable) {
                 handleError(e, THINKING_MESSAGE)
             } finally {
@@ -1365,29 +1046,13 @@ class ChatViewModel(
     }
 
     private fun buildTools(): List<Tool> {
-        val allTools = toolSchemas(
-            ServerToolSettings(
-                webFetchEngine = sharedPreferencesHelper.getWebFetchEngine(),
-                webFetchMaxUses = sharedPreferencesHelper.getWebFetchMaxUses(),
-                timeZoneId = TimeZone.getDefault().id,
-            )
-        )
+        val allTools = toolSchemas()
         val hasStoredPrefs = sharedPreferencesHelper.hasEnabledToolsStored()
-        val isLan = activeModelIsLan()
-        val lanProvider = sharedPreferencesHelper.getLanProvider()
 
         // ---- ONE place decides which tools don't apply right now ----
         val excluded = buildSet {
-            if (isLan) {
-                // Server tools are OpenRouter-specific — LAN servers reject/ignore them
-                add("openrouter:web_fetch")
-                add("openrouter:datetime")
-                // web_search runs on the oMLX server; other LAN providers don't have it
-                if (lanProvider != LAN_PROVIDER_OMLX) add("web_search")
-            } else {
-                // web_search is LAN-only (it hits the Mac, not Brave directly)
-                add("web_search")
-            }
+            // web_search runs on the oMLX server; other LAN providers don't have it
+            if (sharedPreferencesHelper.getLanProvider() != LAN_PROVIDER_OMLX) add("web_search")
             // Brave and Exa run on the user's own keys; without one their tools can only fail
             if (!sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)) {
                 addAll(listOf("brave_search", "brave_news", "find_nearby_places"))
@@ -1396,7 +1061,7 @@ class ChatViewModel(
         }
         // ------------------------------------------------------------
 
-        // First use: enable everything applicable (including server tools)
+        // First use: enable everything applicable
         if (!hasStoredPrefs) {
             return allTools.filter { it.key() !in excluded }
         }
@@ -1560,52 +1225,50 @@ class ChatViewModel(
         placeholder: FlexibleMessage,
         stream: Boolean,
     ): ChatReply = withContext(Dispatchers.IO) {
-        val backend = chatBackend()
-        val chatRequest = buildChatRequest(model, messages, stream, chatRequestSettings(model, backend), backend)
+        val url = chatCompletionsUrl() ?: throw IllegalStateException("LAN endpoint not configured")
+        val chatRequest = buildChatRequest(
+            model, messages, stream, chatRequestSettings(model), sharedPreferencesHelper.getLanProvider()
+        )
+        // A call that cannot connect may bring the WireGuard tunnel up and run once more.
         val reply = if (stream) {
-            onBackend(backend, placeholder) { client, markConnected ->
-                client.preparePost(activeChatUrl) { chatCompletion(chatRequest, backend) }.execute { response ->
+            executeWithLanFallback(placeholder) { markConnected ->
+                lanHttpClient.preparePost(url) { chatCompletion(chatRequest) }.execute { response ->
                     markConnected()
                     response.throwIfFailed()
-                    readStreamedReply(response.body<ByteReadChannel>(), placeholder, backend)
+                    readStreamedReply(response.body<ByteReadChannel>(), placeholder)
                 }
             }
         } else {
             withTimeout((sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L).milliseconds) {
-                val response = onBackend(backend, placeholder) { client, markConnected ->
-                    client.post(activeChatUrl) { chatCompletion(chatRequest, backend) }.also { markConnected() }
+                val response = executeWithLanFallback(placeholder) { markConnected ->
+                    lanHttpClient.post(url) { chatCompletion(chatRequest) }.also { markConnected() }
                 }
                 response.throwIfFailed()
                 response.body<ChatResponse>().toReply()
             }
         }
-        reply.copy(content = backend.contentToShow(reply.content))
+        reply.copy(content = stripLeadingThinkClose(reply.content))
     }
 
-    private fun ChatBackend.contentToShow(content: String): String =
-        if (this is ChatBackend.Lan) stripLeadingThinkClose(content) else content
+    /** Where chat completions go, or null while no LAN endpoint is set. */
+    private fun chatCompletionsUrl(): String? =
+        sharedPreferencesHelper.getLanEndpoint()?.takeIf { it.isNotBlank() }?.let { "$it/v1/chat/completions" }
 
-    /**
-     * Runs [call] with the client of [backend]. A LAN call that cannot connect may bring the
-     * WireGuard tunnel up and run once more, until it reports that it is connected.
-     */
-    private suspend fun <T> onBackend(
-        backend: ChatBackend,
-        placeholder: FlexibleMessage,
-        call: suspend (client: HttpClient, markConnected: () -> Unit) -> T,
-    ): T = when (backend) {
-        is ChatBackend.Lan ->
-            executeWithLanFallback(placeholder) { markConnected -> call(lanHttpClient, markConnected) }
+    private fun lanAuthorization(): String = "Bearer ${sharedPreferencesHelper.getLanApiKey()}"
 
-        is ChatBackend.OpenRouter -> call(httpClient) {}
-    }
-
-    private fun HttpRequestBuilder.chatCompletion(chatRequest: ChatRequest, backend: ChatBackend) {
-        header("Authorization", "Bearer $activeChatApiKey")
-        if (backend is ChatBackend.OpenRouter) {
-            header("HTTP-Referer", "https://github.com/stardomains3/oxproxion/")
-            header("X-Title", "oxproxion")
+    /** Whether a message can go out: there is a model and a server to send it to. Says so if not. */
+    fun canSendChat(): Boolean {
+        val problem = when {
+            _activeChatModel.value.isNullOrBlank() -> "Choose a model first"
+            chatCompletionsUrl() == null -> "Please configure LAN endpoint in settings"
+            else -> return true
         }
+        Toast.makeText(getApplication<Application>().applicationContext, problem, Toast.LENGTH_SHORT).show()
+        return false
+    }
+
+    private fun HttpRequestBuilder.chatCompletion(chatRequest: ChatRequest) {
+        header("Authorization", lanAuthorization())
         contentType(ContentType.Application.Json)
         setBody(chatRequest)
     }
@@ -1618,27 +1281,10 @@ class ChatViewModel(
             e.rethrowIfCancelled()
             "No details"
         }
-        throw Exception(parseOpenRouterError(errorBody))
+        throw Exception(parseApiError(errorBody))
     }
 
-    private fun chatBackend(): ChatBackend = if (activeModelIsLan()) {
-        ChatBackend.Lan(sharedPreferencesHelper.getLanProvider())
-    } else {
-        ChatBackend.OpenRouter(
-            reasoningExclude = sharedPreferencesHelper.getReasoningExclude(),
-            reasoningMaxTokens = sharedPreferencesHelper.getReasoningMaxTokens(),
-            webSearch = if (sharedPreferencesHelper.getWebSearchBoolean()) {
-                WebSearchSettings(
-                    engine = getWebSearchEngine(),
-                    maxResults = sharedPreferencesHelper.getWebSearchMaxResults(),
-                    contextSize = sharedPreferencesHelper.getWebSearchContextSize(),
-                )
-            } else null,
-            transforms = sharedPreferencesHelper.getOpenRouterTransformsEnabled(),
-        )
-    }
-
-    private fun chatRequestSettings(model: String, backend: ChatBackend): ChatRequestSettings {
+    private fun chatRequestSettings(model: String): ChatRequestSettings {
         val prefs = sharedPreferencesHelper
         return ChatRequestSettings(
             maxTokens = prefs.getMaxTokens().takeIf { prefs.getMaxTokensEnabled() },
@@ -1658,11 +1304,7 @@ class ChatViewModel(
                 modelCanReason = isReasoningModel(model),
                 advanced = prefs.getAdvancedReasoningEnabled(),
                 effort = prefs.getReasoningEffort(),
-                // A LAN model carries its efforts itself; an OpenRouter one has them in the catalogue.
-                modelEfforts = when (backend) {
-                    is ChatBackend.Lan -> getActiveLlmModel()?.takeIf { it.apiIdentifier == model }
-                    is ChatBackend.OpenRouter -> prefs.getOpenRouterModels().find { it.apiIdentifier == model }
-                }?.reasoningEfforts.orEmpty(),
+                modelEfforts = knownModel(model)?.reasoningEfforts.orEmpty(),
             ),
         )
     }
@@ -1671,10 +1313,8 @@ class ChatViewModel(
     private suspend fun readStreamedReply(
         channel: ByteReadChannel,
         placeholder: FlexibleMessage,
-        backend: ChatBackend,
     ): ChatReply {
         val accumulator = ChatStreamAccumulator(json)
-        // No stop at [DONE]: OpenRouter can send data after it.
         while (!channel.isClosedForRead) {
             val line = channel.readLine() ?: continue
             val step = accumulator.accept(line)
@@ -1683,7 +1323,7 @@ class ChatViewModel(
 
             val soFar = FlexibleMessage(
                 role = "assistant",
-                content = JsonPrimitive(backend.contentToShow(accumulator.content)),
+                content = JsonPrimitive(stripLeadingThinkClose(accumulator.content)),
                 reasoning = accumulator.reasoning,
             )
             withContext(Dispatchers.Main) {
@@ -1717,12 +1357,9 @@ class ChatViewModel(
                 ).show()
             }
         }
-        val imageUri = downloadImages(reply.imageUrls).firstOrNull()
-        if (reply.audio.isNotEmpty()) saveGeneratedAudio(reply.audio)
-
         // Tools the user has switched off since the request went out are not run.
         val runTools = _isToolsEnabled.value == true && reply.toolCalls.isNotEmpty()
-        val message = reply.toMessage(sharedPreferencesHelper.getShowCitations(), runTools, imageUri)
+        val message = reply.toMessage(runTools)
         withContext(Dispatchers.Main) {
             updateMessages { list ->
                 // A streamed reply has already taken the placeholder's place, at the end of the list.
@@ -1738,17 +1375,6 @@ class ChatViewModel(
         return message.toolCalls.orEmpty()
     }
 
-    private suspend fun saveGeneratedAudio(base64Audio: String) = withContext(Dispatchers.IO) {
-        try {
-            val filename = "lyria_${System.currentTimeMillis()}.mp3"
-            saveBinaryFileToDownloads(filename, Base64.getDecoder().decode(base64Audio), "audio/mpeg")
-            _toolUiEvent.postValue(Event("Music saved: $filename"))
-        } catch (e: Exception) {
-            e.rethrowIfCancelled()
-            _toolUiEvent.postValue(Event("Audio save failed: ${e.message}"))
-        }
-    }
-
     /** Sets the status of the foreground notification and the text its speak and copy actions use. */
     private fun updateReplyNotification(text: String, status: String) {
         if (!ForegroundService.isRunningForeground || !sharedPreferencesHelper.getNotiPreference()) return
@@ -1757,142 +1383,6 @@ class ChatViewModel(
         ForegroundService.updateNotificationStatus(modelName, status)
     }
 
-    private suspend fun handleImageGeneration(
-        modelForRequest: String,
-        messagesForApiRequest: List<FlexibleMessage>,
-        thinkingMessage: FlexibleMessage
-    ) {
-        withContext(Dispatchers.IO) {
-            // The prompt is the text of the last user message.
-            val prompt = messagesForApiRequest.lastOrNull { it.role == "user" }
-                ?.let { getMessageText(it.content) }
-                ?: throw IllegalStateException("No user message found for image generation")
-
-            val requestBody = buildJsonObject {
-                put("model", JsonPrimitive(modelForRequest))
-                put("prompt", JsonPrimitive(prompt))
-
-                // User-selected options ONLY, keyed per-model. null ("Default") = omit
-                // the field so the provider's own default applies.
-                sharedPreferencesHelper.getOpenRouterImageAspectRatio(modelForRequest)?.let {
-                    put("aspect_ratio", JsonPrimitive(it))
-                }
-                sharedPreferencesHelper.getOpenRouterImageResolution(modelForRequest)?.let {
-                    put("resolution", JsonPrimitive(it))
-                }
-                sharedPreferencesHelper.getOpenRouterImageQuality(modelForRequest)?.let {
-                    put("quality", JsonPrimitive(it))
-                }
-                sharedPreferencesHelper.getOpenRouterImageOutputFormat(modelForRequest)?.let {
-                    put("output_format", JsonPrimitive(it))
-                }
-
-                // Image-to-image: reuse the staged image from the user's message
-                val refUrls = extractImageDataUrls(
-                    messagesForApiRequest.lastOrNull { it.role == "user" }
-                )
-                if (refUrls.isNotEmpty()) {
-                    putJsonArray("input_references") {
-                        refUrls.take(1).forEach { url ->
-                            add(buildJsonObject {
-                                put("type", JsonPrimitive("image_url"))
-                                putJsonObject("image_url") {
-                                    put("url", JsonPrimitive(url))
-                                }
-                            })
-                        }
-                    }
-                }
-            }
-
-            val response = httpClient.post("https://openrouter.ai/api/v1/images") {
-                header("Authorization", "Bearer $activeChatApiKey")
-                contentType(ContentType.Application.Json)
-                setBody(requestBody)
-            }
-
-            if (!response.status.isSuccess()) {
-                val errorBody = try {
-                    response.bodyAsText()
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    "No details"
-                }
-                throw Exception(parseOpenRouterError(errorBody))
-            }
-
-            val result = response.body<JsonObject>()
-            val firstImage = result["data"]?.jsonArray?.firstOrNull()?.jsonObject
-            val b64 = firstImage?.get("b64_json")?.jsonPrimitive?.contentOrNull
-            if (b64.isNullOrBlank()) {
-                throw Exception("Image generation succeeded but no image data was returned.")
-            }
-
-            // media_type reflects the ACTUAL format returned (png/jpeg/webp/svg/gif),
-            // so a user-selected output_format is saved with the right extension
-            // automatically — no extra mapping needed here.
-            val mediaType = firstImage["media_type"]?.jsonPrimitive?.contentOrNull ?: "image/png"
-            val imageBytes = Base64.getDecoder().decode(b64)
-
-            val ext = when (mediaType) {
-                "image/jpeg" -> "jpg"
-                "image/webp" -> "webp"
-                "image/svg+xml" -> "svg"
-                "image/gif" -> "gif"
-                else -> "png"
-            }
-            val filename = "generated_image_${System.currentTimeMillis()}.$ext"
-
-            val savedUri = saveImageBytesToDownloads(filename, imageBytes, mediaType)
-
-            withContext(Dispatchers.Main) {
-                updateMessages { list ->
-                    val index = indexOfMessage(list, thinkingMessage)
-                    val finalMessage = FlexibleMessage(
-                        role = "assistant",
-                        content = JsonPrimitive("Image generated."),
-                        imageUri = savedUri
-                    )
-                    if (index != -1) {
-                        list[index] = finalMessage
-                    } else {
-                        list.add(finalMessage)
-                    }
-                }
-                _scrollToBottomEvent.value = Event(Unit)
-            }
-
-            _toolUiEvent.postValue(Event("Image saved to Downloads!"))
-        }
-    }
-
-    /**
-     * Saves raw image bytes to Downloads/oxproxion and returns the content:// URI.
-     */
-    private fun saveImageBytesToDownloads(
-        filename: String,
-        bytes: ByteArray,
-        mimeType: String
-    ): String {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
-            )
-        }
-
-        val uri = getApplication<Application>().contentResolver
-            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw Exception("MediaStore insert failed")
-
-        getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(bytes)
-        } ?: throw Exception("Cannot open output stream")
-
-        return uri.toString()
-    }
     fun refreshHttpClient() {
         httpClient.close()
         lanHttpClient.close()
@@ -1900,7 +1390,6 @@ class ChatViewModel(
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
         lanTranscriptionHttpClient = createTransLanHttpClient()
-        llmService = LlmService(httpClient)
     }
 
     private fun handleError(e: Throwable, thinkingMessage: FlexibleMessage?) {
@@ -1923,7 +1412,7 @@ class ChatViewModel(
                 viewModelScope.launch {
                     try {
                         val errorBody = e.response.bodyAsText()
-                        errorText = "**Error:**\n---\n${parseOpenRouterError(errorBody)}"
+                        errorText = "**Error:**\n---\n${parseApiError(errorBody)}"
                     } catch (parseError: Exception) {
                         parseError.rethrowIfCancelled()
                         // Keep the default error text
@@ -1935,7 +1424,7 @@ class ChatViewModel(
             }
 
             is SSLException -> {
-                if (activeModelIsLan() && !sharedPreferencesHelper.getAllowInsecureLanTls()) {
+                if (!sharedPreferencesHelper.getAllowInsecureLanTls()) {
                     """
         **Error:**
         ---
@@ -1954,7 +1443,7 @@ class ChatViewModel(
                 viewModelScope.launch {
                     try {
                         val errorBody = e.response.bodyAsText()
-                        errorText = "**Error:**\n---\n${parseOpenRouterError(errorBody)}"
+                        errorText = "**Error:**\n---\n${parseApiError(errorBody)}"
                     } catch (parseError: Exception) {
                         parseError.rethrowIfCancelled()
                         // Keep the default error text
@@ -2277,24 +1766,6 @@ class ChatViewModel(
         }
     }
 
-    fun checkRemainingCredits() {
-        viewModelScope.launch {
-            val remaining = withContext(Dispatchers.IO) {
-                llmService.getRemainingCredits(sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key"))
-            }
-            if (remaining != null) {
-                val formattedCredits = String.format("%.4f", remaining)
-                _creditsResult.postValue(Event("Remaining Credits: $formattedCredits"))
-            } else {
-                _creditsResult.postValue(Event("Failed to retrieve credits."))
-            }
-        }
-    }
-
-    fun refreshApiKey() {
-        activeChatApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-    }
-
     fun supportsWebp(modelName: String): Boolean {
         return !modelName.lowercase().contains("grok")
     }
@@ -2307,67 +1778,28 @@ class ChatViewModel(
         // Nothing usable to title from (empty chat, or all turns were filtered out)
         if (chatContent.isBlank()) return null
 
-        // 1. The utility model decides where the request goes (see resolveUtilityModel)
-        val lanProvider = sharedPreferencesHelper.getLanProvider()
         val modelId = resolveUtilityModel() ?: return null
-        val isLanModel = isLanModel(modelId)
-
-        // 2. Determine endpoint and API Key
-        val [endpoint, apiKey] = if (isLanModel) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) return null
-
-            val lanKey = sharedPreferencesHelper.getLanApiKey()
-            "$lanEndpoint/v1/chat/completions" to
-                    if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-        } else {
-            "https://openrouter.ai/api/v1/chat/completions" to activeChatApiKey
-        }
-
-        // 3. Reasoning models get their thinking turned off
-        val isReasoning = isReasoningModel(modelId)
-
-        // 4. Call the service function with all the necessary context
         return llmService.getSuggestedChatTitle(
             chatContent = chatContent,
-            apiKey = apiKey,
+            authorization = lanAuthorization(),
             modelId = modelId,
-            endpoint = endpoint,
-            isLanModel = isLanModel,
-            lanProvider = lanProvider,
-            isReasoningModel = isReasoning,
-            isThinkingEnabled = false,
-            client = if (isLanModel) lanHttpClient else null,
-            executeLanRequest = if (isLanModel) ({ block ->
-                executeWithLanFallback(null, block)
-            }) else null
+            endpoint = chatCompletionsUrl() ?: return null,
+            lanProvider = sharedPreferencesHelper.getLanProvider(),
+            // Reasoning models get their thinking turned off
+            isReasoningModel = isReasoningModel(modelId),
+            client = lanHttpClient,
+            executeLanRequest = { block -> executeWithLanFallback(null, block) },
         )
 
     }
 
-
-    fun getBuiltInModels(): List<LlmModel> {
-        return listOf(
-            LlmModel(
-                displayName = "OpenRouter: Free",
-                apiIdentifier = "openrouter/free",
-                isVisionCapable = true,
-                isReasoningCapable = true,  // Add this (set to true if it supports reasoning)\
-                isFree = true,
-                isLANModel = false
-            )
-        )
-    }
 
     fun checkAdvancedReasoningStatus() {
         _isAdvancedReasoningOn.value = sharedPreferencesHelper.getAdvancedReasoningEnabled()
     }
 
     fun getModelDisplayName(apiIdentifier: String): String {
-        val builtInModels = getBuiltInModels()
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val allModels = builtInModels + customModels
-        return allModels.find { it.apiIdentifier == apiIdentifier }?.displayName ?: apiIdentifier
+        return knownModel(apiIdentifier)?.displayName ?: apiIdentifier
     }
 
     fun consumeSharedText(text: String) {
@@ -2481,29 +1913,9 @@ class ChatViewModel(
         if (input.isBlank()) return null
 
         val modelToUse = resolveUtilityModel() ?: return null
-        val isLanModel = isLanModel(modelToUse)
         val lanProvider = sharedPreferencesHelper.getLanProvider()
         val isReasoningModel = isReasoningModel(modelToUse)
-
-        val requestUrl: String
-        val requestKey: String
-
-        if (isLanModel) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) return null
-
-            requestUrl = "$lanEndpoint/v1/chat/completions"
-            val lanKey = sharedPreferencesHelper.getLanApiKey()
-            requestKey = if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-        } else {
-            if (activeChatApiKey.isBlank()) return null
-
-            requestUrl = "https://openrouter.ai/api/v1/chat/completions"
-            requestKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-        }
-
-
-        val client = if (isLanModel) lanHttpClient else httpClient
+        val requestUrl = chatCompletionsUrl() ?: return null
 
         return try {
             withContext(Dispatchers.IO) {
@@ -2516,7 +1928,7 @@ class ChatViewModel(
                     null
                 }
                 val nativThinkingParam =
-                    if (isLanModel && lanProvider == LAN_PROVIDER_NATIV && isReasoningModel) {
+                    if (lanProvider == LAN_PROVIDER_NATIV && isReasoningModel) {
                         false
                     } else {
                         null
@@ -2561,7 +1973,7 @@ class ChatViewModel(
                     if (nativThinkingParam != null) {
                         put("enable_thinking", JsonPrimitive(nativThinkingParam))
                     }
-                    if (isLanModel && isReasoningModel && (
+                    if (isReasoningModel && (
                                 lanProvider == LAN_PROVIDER_LLAMA_CPP ||
                                         lanProvider == LAN_PROVIDER_OMLX ||
                                         lanProvider == LAN_PROVIDER_MLX_LM
@@ -2576,18 +1988,14 @@ class ChatViewModel(
                 // Each HTTP attempt gets its own 23s budget; WireGuard bring-up runs outside it.
                 suspend fun doPost(markConnected: () -> Unit) =
                     withTimeout(23_000L.milliseconds) {
-                        client.post(requestUrl) {
-                            header("Authorization", "Bearer $requestKey")
+                        lanHttpClient.post(requestUrl) {
+                            header("Authorization", lanAuthorization())
                             contentType(ContentType.Application.Json)
                             setBody(requestBody)
                         }.also { markConnected() }
                     }
 
-                val response = if (isLanModel) {
-                    executeWithLanFallback(null) { markConnected -> doPost(markConnected) }
-                } else {
-                    doPost {}
-                }
+                val response = executeWithLanFallback(null) { markConnected -> doPost(markConnected) }
 
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
@@ -2622,31 +2030,9 @@ class ChatViewModel(
         if (input.isBlank()) return null
 
         val modelToUse = resolveUtilityModel() ?: return null
-        val isLanModel = isLanModel(modelToUse)
         val lanProvider = sharedPreferencesHelper.getLanProvider()
         val isReasoningModel = isReasoningModel(modelToUse)
-
-        // 1. Determine URL and Key locally (NO GLOBAL MUTATION)
-        val requestUrl: String
-        val requestKey: String
-
-        if (isLanModel) {
-            val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-            if (lanEndpoint.isNullOrBlank()) return null
-
-            requestUrl = "$lanEndpoint/v1/chat/completions"
-            val lanKey = sharedPreferencesHelper.getLanApiKey()
-            requestKey = if (lanKey.isNullOrBlank()) "any-non-empty-string" else lanKey
-        } else {
-            if (activeChatApiKey.isBlank()) return null
-
-            requestUrl = "https://openrouter.ai/api/v1/chat/completions"
-            requestKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
-        }
-
-
-        // 2. Use the SHARED singleton client — no per-call construction
-        val client = if (isLanModel) lanHttpClient else httpClient
+        val requestUrl = chatCompletionsUrl() ?: return null
 
         return try {
             withContext(Dispatchers.IO) {
@@ -2670,15 +2056,12 @@ class ChatViewModel(
 
                     // Ollama: "think" is not supported on /v1/chat/completions;
                     // reasoning_effort "none" is the correct way to disable thinking.
-                    if (isLanModel &&
-                        (lanProvider == LAN_PROVIDER_OLLAMA || lanProvider == LAN_PROVIDER_SPLASH) &&
-                        isReasoningModel
-                    ) {
+                    if ((lanProvider == LAN_PROVIDER_OLLAMA || lanProvider == LAN_PROVIDER_SPLASH) && isReasoningModel) {
                         put("reasoning_effort", JsonPrimitive("none"))
                     }
 
                     // llama.cpp + oMLX + mlx_lm
-                    if (isLanModel && isReasoningModel && (
+                    if (isReasoningModel && (
                                 lanProvider == LAN_PROVIDER_LLAMA_CPP ||
                                         lanProvider == LAN_PROVIDER_OMLX ||
                                         lanProvider == LAN_PROVIDER_MLX_LM
@@ -2689,7 +2072,7 @@ class ChatViewModel(
                         })
                     }
                     // Nativ
-                    if (isLanModel && lanProvider == LAN_PROVIDER_NATIV && isReasoningModel) {
+                    if (lanProvider == LAN_PROVIDER_NATIV && isReasoningModel) {
                         put("enable_thinking", JsonPrimitive(false))
                     }
                 }
@@ -2697,18 +2080,14 @@ class ChatViewModel(
                 // Each HTTP attempt gets its own 15s budget; WireGuard bring-up runs outside it.
                 suspend fun doPost(markConnected: () -> Unit) =
                     withTimeout(15_000L.milliseconds) {
-                        client.post(requestUrl) {
-                            header("Authorization", "Bearer $requestKey")
+                        lanHttpClient.post(requestUrl) {
+                            header("Authorization", lanAuthorization())
                             contentType(ContentType.Application.Json)
                             setBody(requestBody)
                         }.also { markConnected() }
                     }
 
-                val response = if (isLanModel) {
-                    executeWithLanFallback(null) { markConnected -> doPost(markConnected) }
-                } else {
-                    doPost {}
-                }
+                val response = executeWithLanFallback(null) { markConnected -> doPost(markConnected) }
 
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
@@ -2736,180 +2115,12 @@ class ChatViewModel(
         }
     }
 
-    fun setSortOrder(sortOrder: SortOrder) {
-        _sortOrder.value = sortOrder
-        sharedPreferencesHelper.saveSortOrder(sortOrder)
-        applySort()
-    }
-
-    private fun saveBinaryFileToDownloads(filename: String, bytes: ByteArray, mimeType: String) {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
-            )
-        }
-
-        val uri = getApplication<Application>().contentResolver
-            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw Exception("MediaStore insert failed")
-
-        getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(bytes)
-        } ?: throw Exception("Cannot open output stream")
-    }
-
-    private fun applySort() {
-        val sortedList = when (_sortOrder.value) {
-            SortOrder.ALPHABETICAL -> allOpenRouterModels.sortedBy { it.displayName.lowercase() }
-            SortOrder.BY_DATE -> allOpenRouterModels.sortedByDescending { it.created }
-        }
-        _openRouterModels.postValue(sortedList)
-    }
-
-    fun getSupportedReasoningEfforts(modelId: String?): List<String> {
-        if (modelId == null) return emptyList()
-
-        // 1. Check custom/LAN models and built-ins first
-        val ownModel = (getBuiltInModels() + sharedPreferencesHelper.getCustomModels())
-            .find { it.apiIdentifier == modelId }
-        if (ownModel != null) return ownModel.reasoningEfforts
-
-        // 2. Fall back to the OpenRouter catalogue
-        return sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelId }
-            ?.reasoningEfforts
-            .orEmpty()
-    }
-
-
-    fun isMandatoryReasoningModel(modelIdentifier: String?): Boolean {
-        if (modelIdentifier == null) return false
-        return sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelIdentifier }
-            ?.reasoningMandatory == true
-    }
-
-    fun fetchOpenRouterModels() {
-        viewModelScope.launch {
-            try {
-                // Fetch regular models
-                val regularResponse = httpClient.get("https://openrouter.ai/api/v1/models")
-                val regularModels = if (regularResponse.status.isSuccess()) {
-                    val responseBody = regularResponse.body<OpenRouterResponse>()
-                    responseBody.data.map {
-                        LlmModel(
-                            displayName = it.name,
-                            apiIdentifier = it.id,
-                            isVisionCapable = it.architecture.input_modalities.contains("image"),
-                            isImageGenerationCapable = it.architecture.output_modalities?.contains("image")
-                                ?: false,
-                            isPureImageModel = it.architecture.output_modalities == listOf("image"),
-                            isReasoningCapable = it.supportedParameters?.contains("reasoning")
-                                ?: false,
-                            reasoningEfforts = it.reasoning?.supportedEfforts ?: emptyList(),
-                            reasoningDefaultEffort = it.reasoning?.defaultEffort,
-                            reasoningMandatory = it.reasoning?.mandatory == true,
-                            isTranscription = false,
-                            created = it.created,
-                            isFree = it.id.endsWith(":free")
-                        )
-                    }
-                } else emptyList()
-
-
-                // Fetch transcription models (STT)
-                val transcriptionResponse =
-                    httpClient.get("https://openrouter.ai/api/v1/models?output_modalities=transcription")
-                val transcriptionModels = if (transcriptionResponse.status.isSuccess()) {
-                    val responseBody = transcriptionResponse.body<OpenRouterResponse>()
-                    responseBody.data.map {
-                        LlmModel(
-                            displayName = it.name,
-                            apiIdentifier = it.id,
-                            isVisionCapable = false,
-                            isImageGenerationCapable = false,
-                            isReasoningCapable = false,
-                            isTranscription = true,
-                            created = it.created,
-                            isFree = it.id.endsWith(":free")
-                        )
-                    }
-                } else emptyList()
-
-                // Fetch image generation models
-                val imageGenResponse =
-                    httpClient.get("https://openrouter.ai/api/v1/models?output_modalities=image")
-                val imageGenModels = if (imageGenResponse.status.isSuccess()) {
-                    val responseBody = imageGenResponse.body<OpenRouterResponse>()
-                    responseBody.data.map {
-                        LlmModel(
-                            displayName = it.name,
-                            apiIdentifier = it.id,
-                            // input_modalities containing "image" = accepts reference
-                            // images (image-to-image). Text-to-image-only models list
-                            // just ["text"] and correctly stay non-attachable.
-                            isVisionCapable = it.architecture.input_modalities.contains("image"),
-                            isImageGenerationCapable = true,  // image gen capable
-                            isPureImageModel = it.architecture.output_modalities == listOf("image"),
-                            isReasoningCapable = false,
-                            isTranscription = false,
-                            created = it.created,
-                            isFree = it.id.endsWith(":free")
-                        )
-                    }
-                } else emptyList()
-
-
-                // Combine and merge by ID, ensuring capabilities are preserved/combined
-                val allModels = regularModels + transcriptionModels + imageGenModels
-                val merged = allModels
-                    .groupBy { it.apiIdentifier }
-                    .map { [id, models] ->
-                        // Take the model with the most information (prefer regular, but merge flags)
-                        val base = models.first() // could be any
-                        LlmModel(
-                            displayName = base.displayName,
-                            apiIdentifier = base.apiIdentifier,
-                            isVisionCapable = models.any { it.isVisionCapable },
-                            isImageGenerationCapable = models.any { it.isImageGenerationCapable },
-                            isPureImageModel = models.any { it.isPureImageModel },
-                            isReasoningCapable = models.any { it.isReasoningCapable },
-                            isTranscription = models.any { it.isTranscription },
-                            created = base.created,
-                            isFree = base.isFree,
-                            isLANModel = false,
-                            reasoningEfforts = models.mapNotNull { it.reasoningEfforts }
-                                .firstOrNull { it.isNotEmpty() } ?: emptyList(),
-                            reasoningDefaultEffort = models.mapNotNull { it.reasoningDefaultEffort }
-                                .firstOrNull(),
-                            reasoningMandatory = models.any { it.reasoningMandatory }
-                        )
-
-                    }
-
-                allOpenRouterModels = merged
-                saveOpenRouterModels(allOpenRouterModels)
-                applySort()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                _errorMessage.postValue("Error fetching models: ${e.message}")
-            }
-        }
-    }
+    fun getSupportedReasoningEfforts(modelId: String?): List<String> =
+        knownModel(modelId)?.reasoningEfforts.orEmpty()
 
 
     fun modelExists(apiIdentifier: String): Boolean {
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val builtInModels = getBuiltInModels()
-        return (customModels + builtInModels).any {
-            it.apiIdentifier.equals(
-                apiIdentifier,
-                ignoreCase = true
-            )
-        }
+        return sharedPreferencesHelper.getCustomModels().any { it.apiIdentifier.equals(apiIdentifier, ignoreCase = true) }
     }
 
     fun addCustomModel(model: LlmModel) {
@@ -2921,129 +2132,15 @@ class ChatViewModel(
         }
     }
 
-
-    fun saveOpenRouterModels(models: List<LlmModel>) {
-        sharedPreferencesHelper.saveOpenRouterModels(models)
-    }
-
-    fun getOpenRouterModels() {
-        allOpenRouterModels = sharedPreferencesHelper.getOpenRouterModels()
-        val needsRefresh = allOpenRouterModels.isEmpty() ||
-                !allOpenRouterModels.any { it.isFree } ||
-                sharedPreferencesHelper.getModelListSchemaVersion() < MODEL_LIST_SCHEMA_VERSION
-        if (needsRefresh) {
-            // Mark the version immediately — fetchOpenRouterModels saves fresh data
-            // on completion, and this prevents repeated fetches if it's called again
-            // while the fetch is in flight.
-            sharedPreferencesHelper.saveModelListSchemaVersion(MODEL_LIST_SCHEMA_VERSION)
-            fetchOpenRouterModels()
-        } else {
-            applySort()
-        }
-    }
-
-    private fun migrateOpenRouterModels() {
-        val savedModels = sharedPreferencesHelper.getOpenRouterModels()
-        if (savedModels.isNotEmpty() && !savedModels.first().isReasoningCapable) {  // Check if migration needed
-            // Re-fetch or update based on supported_parameters (assuming you have the raw data)
-            // For simplicity, mark as migrated and refetch
-            sharedPreferencesHelper.clearOpenRouterModels()  // Clear old data
-            fetchOpenRouterModels()  // Refetch with new field
-        }
-    }
-
-    private fun getModerationErrorMessage(
-        baseMessage: String,
-        metadata: ModerationErrorMetadata
-    ): String {
-        val reasons = metadata.reasons.joinToString(", ")
-        val flaggedText = if (metadata.flagged_input.length > 50) {
-            "${metadata.flagged_input.take(47)}..."
-        } else {
-            metadata.flagged_input
-        }
-
-        return "Content moderation: $baseMessage\n\n" +
-                "Reasons: $reasons\n" +
-                "Flagged content: \"$flaggedText\"\n" +
-                "Provider: ${metadata.provider_name}\n" +
-                "Model: ${metadata.model_slug}"
-    }
-
     private fun getFriendlyErrorMessage(code: Int, originalMessage: String): String {
         return when (code) {
             400 -> "Invalid request: $originalMessage"
             401 -> "Authentication failed: Please check your API key"
-            402 -> "Insufficient credits: Please add more credits to your account"
-            403 -> "Content moderation: $originalMessage"  // Now handled by getModerationErrorMessage
             408 -> "Request timeout: Please try again"
             429 -> "Rate limited: Please wait before making more requests"
-            502 -> "Model unavailable: The selected model is currently down"
-            503 -> "Service unavailable: No available providers meet your requirements"
             else -> "$originalMessage (Code: $code)"
         }
     }
-
-    private suspend fun downloadImages(imageUrls: List<String>): List<String> {  // Return Uris
-        val downloadedUris = mutableListOf<String>()
-        withContext(Dispatchers.IO) {
-            imageUrls.forEachIndexed { index, imageUrl ->
-                try {
-                    val base64Data = imageUrl.substringAfter(",")
-                    val imageBytes = Base64.getDecoder().decode(base64Data)
-                    val timestamp = System.currentTimeMillis()
-                    val filename = "generated_image_${timestamp}.png"
-                    val values = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                        put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                        put(
-                            MediaStore.MediaColumns.RELATIVE_PATH,
-                            "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
-                        )
-                    }
-
-                    val uri = getApplication<Application>().contentResolver
-                        .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                        ?: throw Exception("MediaStore insert failed")
-
-                    getApplication<Application>().contentResolver.openOutputStream(uri)
-                        ?.use { out ->
-                            out.write(imageBytes)
-                        } ?: throw Exception("Cannot open output stream")
-
-                    downloadedUris.add(uri.toString())  // Collect Uri string
-
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            getApplication<Application>().applicationContext,
-                            "Image downloaded: $filename",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                } catch (e: Exception) {
-                    e.rethrowIfCancelled()
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            getApplication<Application>().applicationContext,
-                            "Failed to download image: ${e.message}",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-        }
-        return downloadedUris  // Return list
-    }
-
-    fun getActiveLlmModel(): LlmModel? {
-        val id = _activeChatModel.value ?: return null
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val builtIns = getBuiltInModels()
-        return customModels.find { it.apiIdentifier == id }
-            ?: builtIns.find { it.apiIdentifier == id }
-    }
-
-    fun activeModelIsLan(): Boolean = getActiveLlmModel()?.isLANModel == true
 
     fun startLanModelsFetch() {
         val provider = getCurrentLanProvider()
@@ -3091,10 +2188,6 @@ class ChatViewModel(
         }
     }
 
-    fun getLanEndpoint(): String? = sharedPreferencesHelper.getLanEndpoint()
-
-    fun shouldAutoOffWebSearch() = shouldAutoOffWebSearch
-
     fun getCurrentLanProvider(): String = sharedPreferencesHelper.getLanProvider()
     /** True once the list stopped following the reply being streamed. */
     val userScrolledDuringStream: Boolean get() = _userScrolledDuringStream.value == true
@@ -3107,102 +2200,10 @@ class ChatViewModel(
         pendingUserImageUri = uriStr
     }
 
-    /**
-     * Fetches the per-endpoint capability records for an image model and merges them
-     * (union across providers). Cached — safe to call repeatedly from the UI.
-     */
-    suspend fun getImageGenCapabilities(modelId: String): ImageGenCapabilities {
-        imageGenCapsCache[modelId]?.let { return it }
-        return withContext(Dispatchers.IO) {
-            try {
-                val response =
-                    httpClient.get("https://openrouter.ai/api/v1/images/models/$modelId/endpoints")
-                if (!response.status.isSuccess()) return@withContext ImageGenCapabilities()
-
-                val body = response.body<JsonObject>()
-                val endpoints =
-                    body["endpoints"]?.jsonArray ?: return@withContext ImageGenCapabilities()
-
-                // LinkedHashSet preserves the API's ordering (e.g. 1K, 2K, 4K)
-                val resolutions = linkedSetOf<String>()
-                val ratios = linkedSetOf<String>()
-                val qualities = linkedSetOf<String>()
-                val formats = linkedSetOf<String>()
-                var maxRefs = 0
-
-                for (endpoint in endpoints) {
-                    val params = endpoint.jsonObject["supported_parameters"]?.jsonObject ?: continue
-                    params["resolution"]?.jsonObject?.get("values")?.jsonArray?.forEach { v ->
-                        v.jsonPrimitive.contentOrNull?.let { resolutions.add(it) }
-                    }
-                    params["aspect_ratio"]?.jsonObject?.get("values")?.jsonArray?.forEach { v ->
-                        v.jsonPrimitive.contentOrNull?.let { ratios.add(it) }
-                    }
-                    params["quality"]?.jsonObject?.get("values")?.jsonArray?.forEach { v ->
-                        v.jsonPrimitive.contentOrNull?.let { qualities.add(it) }
-                    }
-                    params["output_format"]?.jsonObject?.get("values")?.jsonArray?.forEach { v ->
-                        v.jsonPrimitive.contentOrNull?.let { formats.add(it) }
-                    }
-                    params["input_references"]?.jsonObject?.get("max")?.jsonPrimitive?.intOrNull?.let {
-                        if (it > maxRefs) maxRefs = it
-                    }
-                }
-
-                ImageGenCapabilities(
-                    resolutions = resolutions.toList(),
-                    aspectRatios = ratios.toList(),
-                    qualities = qualities.toList(),
-                    outputFormats = formats.toList(),
-                    maxInputReferences = maxRefs
-                ).also { imageGenCapsCache[modelId] = it }
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                ImageGenCapabilities()
-            }
-        }
-    }
-
-    /** Extracts base64 data URLs from a user message's image content parts. */
-    private fun extractImageDataUrls(message: FlexibleMessage?): List<String> {
-        val arr = message?.content as? JsonArray ?: return emptyList()
-        return arr.mapNotNull { item ->
-            (item as? JsonObject)
-                ?.takeIf { it["type"]?.jsonPrimitive?.contentOrNull == "image_url" }
-                ?.get("image_url")?.jsonObject?.get("url")?.jsonPrimitive?.contentOrNull
-        }
-    }
-
-    fun isImageGenerationModel(modelIdentifier: String?): Boolean {
-        if (modelIdentifier == null) return false
-
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val allModels = getBuiltInModels() + customModels
-
-        val model = allModels.find { it.apiIdentifier == modelIdentifier }
-        return model?.isImageGenerationCapable ?: false
-    }
-
-    private fun parseOpenRouterError(responseText: String): String {
+    private fun parseApiError(responseText: String): String {
         return try {
-            val errorResponse = json.decodeFromString<OpenRouterErrorResponse>(responseText)
-
-            // Special handling for moderation errors (403)
-            if (errorResponse.error.code == 403 && errorResponse.error.metadata != null) {
-                try {
-                    val moderationMetadata = json.decodeFromJsonElement<ModerationErrorMetadata>(
-                        errorResponse.error.metadata
-                    )
-                    return getModerationErrorMessage(
-                        errorResponse.error.message,
-                        moderationMetadata
-                    )
-                } catch (e: Exception) {
-                    getFriendlyErrorMessage(errorResponse.error.code, errorResponse.error.message)
-                }
-            } else {
-                getFriendlyErrorMessage(errorResponse.error.code, errorResponse.error.message)
-            }
+            val errorResponse = json.decodeFromString<ApiErrorResponse>(responseText)
+            getFriendlyErrorMessage(errorResponse.error.code, errorResponse.error.message)
         } catch (e: Exception) {
             "Unknown error format: ${responseText.take(200)}"
         }
@@ -3237,10 +2238,6 @@ class ChatViewModel(
     // =====================================================================
     // WireGuard auto-activation for LAN models
     // =====================================================================
-
-    // True only when THIS app brought the tunnel up — we never tear down a
-    // tunnel the user started themselves.
-    private var wgTunnelStartedByApp = false
 
     private fun isVpnActive(): Boolean {
         val cm = getApplication<Application>()
@@ -3286,16 +2283,6 @@ class ChatViewModel(
             e.rethrowIfCancelled()
             false
         }
-    }
-
-    /** Tear the tunnel down when switching to a cloud model — only if we started it. */
-    private fun maybeTearDownWireGuard() {
-        if (!wgTunnelStartedByApp) return
-        wgTunnelStartedByApp = false
-        if (!isVpnActive()) return
-        val tunnelName = sharedPreferencesHelper.getWgTunnelName()
-        if (tunnelName.isBlank()) return
-        sendTunnelIntent(tunnelName, up = false)
     }
 
     private fun isWgAutoConfigured(): Boolean =
@@ -3411,7 +2398,6 @@ class ChatViewModel(
             repeat(40) {
                 delay(500.milliseconds)
                 if (isLanEndpointReachable()) {
-                    wgTunnelStartedByApp = true
                     // Evict any sockets created before the VPN interface came up.
                     lanConnectionPool.evictAll()
                     return true
@@ -3450,36 +2436,15 @@ class ChatViewModel(
         approvalDeferred = null
     }
 
-    fun startOpenRouterOAuth(onLaunchUrl: (Uri) -> Boolean) {
-        OpenRouterOAuthManager.startFlow(
-            scope = viewModelScope,
-            onLaunchUrl = onLaunchUrl
-        ) { key ->
-            if (key.isNullOrBlank()) {
-                _oauthEvents.trySend(false)
-            } else {
-                SharedPreferencesHelper(getApplication())
-                    .saveApiKey(SharedPreferencesHelper.ALIAS_OPENROUTER, key)
-                refreshApiKey()
-                _oauthEvents.trySend(true)
-            }
-        }
-    }
-
     /**
-     * Model for background utility calls (AI Fix, Correct Text, Suggested Title), from
-     * Settings > AI Behavior > Utility Models. OpenRouter chats use their utility model, which
-     * may be a LAN model; LAN chats use a LAN utility model or else their own model, so LAN
-     * chat text never leaves the LAN. Callers route the request by isLanModel() of the result.
+     * Model for background utility calls (AI Fix, Correct Text, Suggested Title): the one from
+     * Settings > AI Behavior > Utility Model while it is still in the model list, or else the
+     * chat's own model.
      */
     private fun resolveUtilityModel(): String? {
-        if (!activeModelIsLan()) return sharedPreferencesHelper.getUtilityModelOrDefault()
-        val lanUtility = sharedPreferencesHelper.getLanUtilityModel()
-        return if (lanUtility.isNotBlank() && isLanModel(lanUtility)) lanUtility else _activeChatModel.value
+        val utility = sharedPreferencesHelper.getUtilityModel()
+        return if (knownModel(utility) != null) utility else _activeChatModel.value?.takeIf { it.isNotBlank() }
     }
-
-    /** Whether utility calls for the active chat go to the LAN server (no OpenRouter key needed). */
-    fun utilityModelIsLan(): Boolean = isLanModel(resolveUtilityModel())
 
     /**
      * Accepts any certificate, applied ONLY when the user has explicitly opted in via
@@ -3522,7 +2487,6 @@ class ChatViewModel(
         /** That's usually fine, just be aware of it (or omit cancelCurrentRequest() since OkHttp's client.close() lets active calls drain and closes idle connections). */
         httpClient.close()
         httpClient = createHttpClient()
-        llmService = LlmService(httpClient)
     }
 
     fun hasWgTunnelName(): Boolean =
@@ -3570,7 +2534,6 @@ class ChatViewModel(
             return
         }
 
-        wgTunnelStartedByApp = false
         sendTunnelIntent(tunnelName, up = false)
         _toastUiEvent.postValue(Event("Stopping WireGuard tunnel: $tunnelName"))
     }

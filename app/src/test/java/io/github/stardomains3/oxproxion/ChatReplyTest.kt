@@ -31,7 +31,7 @@ class ChatReplyTest {
         assertEquals("{\"a\":1}", sseData("data: {\"a\":1}"))
         assertEquals("{\"a\":1}", sseData("data:{\"a\":1}  "))
         assertNull(sseData("data: [DONE]"))
-        assertNull(sseData(": OPENROUTER PROCESSING"))
+        assertNull(sseData(": PROCESSING"))
         assertNull(sseData("event: message"))
         assertNull(sseData(""))
     }
@@ -40,7 +40,7 @@ class ChatReplyTest {
     fun `plain content is joined in order`() {
         val [reply, steps] = read(
             """
-            : OPENROUTER PROCESSING
+            : PROCESSING
 
             data: {"id":"gen-1","provider":"OpenAI","model":"openai/gpt-5-mini","object":"chat.completion.chunk","created":1765500000,"choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null,"native_finish_reason":null,"logprobs":null}]}
 
@@ -193,27 +193,6 @@ class ChatReplyTest {
     }
 
     @Test
-    fun `annotations and images are collected once each`() {
-        val reply = reply(
-            """
-            data: {"choices":[{"index":0,"delta":{"content":"Zurich is in Switzerland."},"finish_reason":null}]}
-            data: {"choices":[{"index":0,"delta":{"content":"","annotations":[{"type":"url_citation","url_citation":{"url":"https://example.org/zurich","title":"Zurich","content":"A city.","start_index":0,"end_index":6}}]},"finish_reason":null}]}
-            data: {"choices":[{"index":0,"delta":{"content":"","annotations":[{"type":"url_citation","url_citation":{"url":"https://example.org/ch","title":"","start_index":13,"end_index":24}}],"images":[{"type":"image_url","image_url":{"url":"data:image/png;base64,AAAA"}}]},"finish_reason":"stop"}]}
-            data: [DONE]
-            """
-        )
-        assertEquals(
-            listOf("https://example.org/zurich", "https://example.org/ch"),
-            reply.annotations.map { it.url_citation?.url }
-        )
-        assertEquals(listOf("data:image/png;base64,AAAA"), reply.imageUrls)
-        assertEquals(
-            "\n\n---\n**Citations:**\n\n[1] Zurich https://example.org/zurich\n\n[2] https://example.org/ch\n\n",
-            formatCitations(reply.annotations)
-        )
-    }
-
-    @Test
     fun `data after DONE is still read`() {
         val reply = reply(
             """
@@ -246,17 +225,6 @@ class ChatReplyTest {
     }
 
     @Test
-    fun `streamed audio is joined`() {
-        val reply = reply(
-            """
-            data: {"choices":[{"index":0,"delta":{"audio":{"id":"a1","data":"SUQz"}},"finish_reason":null}]}
-            data: {"choices":[{"index":0,"delta":{"audio":{"data":"BAAA","transcript":"la"}},"finish_reason":"stop"}]}
-            """
-        )
-        assertEquals("SUQzBAAA", reply.audio)
-    }
-
-    @Test
     fun `finish reasons error and content_filter fail the reply and length marks it truncated`() {
         fun finished(reason: String) =
             reply("""data: {"choices":[{"index":0,"delta":{"content":"x"},"finish_reason":"$reason"}]}""")
@@ -276,17 +244,13 @@ class ChatReplyTest {
             {"id":"gen-3","provider":"OpenAI","model":"openai/gpt-5-mini","object":"chat.completion","created":1765500000,
              "choices":[{"logprobs":null,"finish_reason":"tool_calls","native_finish_reason":"tool_calls","index":0,
                "message":{"role":"assistant","content":null,"refusal":null,"reasoning":"Need the time.",
-                 "tool_calls":[{"id":"","type":"function","function":{"name":"get_time","arguments":"{}"}}],
-                 "annotations":[{"type":"url_citation","url_citation":{"url":"https://example.org","title":"Example","start_index":0,"end_index":1}}],
-                 "images":[{"type":"image_url","image_url":{"url":"data:image/png;base64,AAAA"}}]}}],
+                 "tool_calls":[{"id":"","type":"function","function":{"name":"get_time","arguments":"{}"}}]}}],
              "usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}
             """
         )
         assertEquals("", reply.content)
         assertEquals("Need the time.", reply.reasoning)
         assertEquals(listOf(ToolCall("call_new", "function", FunctionCall("get_time", "{}"))), reply.toolCalls)
-        assertEquals(1, reply.annotations.size)
-        assertEquals(listOf("data:image/png;base64,AAAA"), reply.imageUrls)
         assertEquals("tool_calls", reply.finishReason)
         assertNull(reply.failure)
     }
@@ -346,46 +310,20 @@ class ChatReplyTest {
         assertEquals("  Answer", stripLeadingThinkClose("  Answer"))
     }
 
-    private val citation =
-        Annotation("url_citation", UrlCitation("https://example.org", "Example", start_index = 0, end_index = 1))
-
-    @Test
-    fun `citations list only url citations, numbered by position`() {
-        assertEquals("", formatCitations(null))
-        assertEquals("", formatCitations(emptyList()))
-        assertEquals(
-            "\n\n---\n**Citations:**\n\n[2] Example https://example.org\n\n",
-            formatCitations(listOf(Annotation("file_citation"), citation))
-        )
-    }
-
     @Test
     fun `the last message of a turn is never blank and carries no tool calls`() {
         val calls = listOf(ToolCall("call_1", "function", FunctionCall("get_time", "{}")))
         val empty = ChatReply(content = " ", reasoning = "why", toolCalls = calls)
 
-        val last = empty.toMessage(showCitations = true, runTools = false, imageUri = "content://image")
+        val last = empty.toMessage(runTools = false)
         assertEquals(JsonPrimitive("No response received."), last.content)
         assertNull(last.toolCalls)
         assertEquals("why", last.reasoning)
-        assertEquals("content://image", last.imageUri)
         assertEquals("assistant", last.role)
 
-        val withCalls = empty.toMessage(showCitations = true, runTools = true, imageUri = null)
+        val withCalls = empty.toMessage(runTools = true)
         assertEquals(JsonPrimitive(" "), withCalls.content)
         assertEquals(calls, withCalls.toolCalls)
     }
 
-    @Test
-    fun `citations are appended only when they are to be shown`() {
-        val reply = ChatReply(content = "Text", reasoning = "", annotations = listOf(citation))
-        assertEquals(
-            JsonPrimitive("Text\n\n---\n**Citations:**\n\n[1] Example https://example.org\n\n"),
-            reply.toMessage(showCitations = true, runTools = false, imageUri = null).content
-        )
-        assertEquals(
-            JsonPrimitive("Text"),
-            reply.toMessage(showCitations = false, runTools = false, imageUri = null).content
-        )
-    }
 }

@@ -8,19 +8,8 @@
         errorLine2="              ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="677"
+            line="539"
             column="15"/>
-    </issue>
-
-    <issue
-        id="UseGetLayoutInflater"
-        message="Use of LayoutInflater.from(Context) detected. Consider using layoutInflater instead"
-        errorLine1="        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_save_api, null)"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/SaveApiDialogFragment.kt"
-            line="28"
-            column="20"/>
     </issue>
 
     <issue
@@ -54,17 +43,6 @@
             file="src/main/java/io/github/stardomains3/oxproxion/TimeoutDialogFragment.kt"
             line="26"
             column="20"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                val formattedCredits = String.format(&quot;%.4f&quot;, remaining)"
-        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2286"
-            column="40"/>
     </issue>
 
     <issue
@@ -129,7 +107,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="3492"
+            line="2457"
             column="26"/>
     </issue>
 
@@ -140,7 +118,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="3498"
+            line="2463"
             column="26"/>
     </issue>
 
@@ -151,7 +129,7 @@
         errorLine2="                            ~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="3491"
+            line="2456"
             column="29"/>
     </issue>
 
@@ -162,7 +140,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/BotModelAdapter.kt"
-            line="89"
+            line="66"
             column="9"/>
     </issue>
 
@@ -239,7 +217,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="626"
+            line="617"
             column="17"/>
     </issue>
 
@@ -262,17 +240,6 @@
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/LanModelsAdapter.kt"
             line="39"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="NotifyDataSetChanged"
-        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort."
-        errorLine1="        notifyDataSetChanged()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/OpenRouterModelsAdapter.kt"
-            line="22"
             column="9"/>
     </issue>
 
@@ -467,17 +434,6 @@
         <location
             file="src/main/res/layout/fragment_licenses_list.xml"
             line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.Oxproxion`)"
-        errorLine1="    android:background=&quot;?attr/colorSurface&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_open_router_models.xml"
-            line="7"
             column="5"/>
     </issue>
 
@@ -821,21 +777,6 @@
     <issue
         id="AlwaysShowAction"
         message="Prefer &quot;`ifRoom`&quot; instead of &quot;`always`&quot;"
-        errorLine1="        app:showAsAction=&quot;always|collapseActionView&quot; />"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="10"
-            column="9"/>
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="16"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="AlwaysShowAction"
-        message="Prefer &quot;`ifRoom`&quot; instead of &quot;`always`&quot;"
         errorLine1="        app:showAsAction=&quot;always&quot; />"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -914,7 +855,7 @@
         errorLine2="                 ~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="182"
+            line="144"
             column="18"/>
     </issue>
 
@@ -1218,17 +1159,6 @@
     <issue
         id="ContentDescription"
         message="Missing `contentDescription` attribute on image"
-        errorLine1="                &lt;ImageView style=&quot;@style/Settings.Chevron&quot; />"
-        errorLine2="                 ~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_utility_models.xml"
-            line="66"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
         errorLine1="        &lt;ImageView"
         errorLine2="         ~~~~~~~~~">
         <location
@@ -1271,17 +1201,6 @@
     </issue>
 
     <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="    &lt;ImageView"
-        errorLine2="     ~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_open_router_model.xml"
-            line="10"
-            column="6"/>
-    </issue>
-
-    <issue
         id="LabelFor"
         message="Missing accessibility label: provide either a view with an `android:labelFor` that references this view or provide an `android:hint`"
         errorLine1="            &lt;EditText"
@@ -1299,7 +1218,7 @@
         errorLine2="                                                                   ~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/BotModelPickerFragment.kt"
-            line="146"
+            line="122"
             column="68"/>
     </issue>
 
@@ -1321,7 +1240,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="673"
+            line="664"
             column="28"/>
     </issue>
 
@@ -1343,7 +1262,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/NetworkSettingsFragment.kt"
-            line="87"
+            line="74"
             column="29"/>
     </issue>
 
@@ -1354,7 +1273,7 @@
         errorLine2="                                                         ~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/NetworkSettingsFragment.kt"
-            line="87"
+            line="74"
             column="58"/>
     </issue>
 
@@ -1497,7 +1416,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
-            line="175"
+            line="165"
             column="47"/>
     </issue>
 
@@ -1508,7 +1427,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
-            line="177"
+            line="167"
             column="47"/>
     </issue>
 
@@ -1745,67 +1664,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;LAN&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;LAN&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="45"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Cloud&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Cloud&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="52"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Free&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Free&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="76"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Paid&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Paid&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="83"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Vision&quot;, should use `@string` resource"
         errorLine1="                    android:text=&quot;Vision&quot; />"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="106"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Image generation&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Image generation&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="113"
+            line="45"
             column="21"/>
     </issue>
 
@@ -1816,7 +1680,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="120"
+            line="52"
             column="21"/>
     </issue>
 
@@ -1827,7 +1691,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="158"
+            line="90"
             column="13"/>
     </issue>
 
@@ -1838,7 +1702,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="169"
+            line="101"
             column="13"/>
     </issue>
 
@@ -1899,17 +1763,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Browse OpenRouter models&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Browse OpenRouter models&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/bottom_sheet_model_picker_menu.xml"
-            line="34"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Model Name&quot;, should use `@string` resource"
         errorLine1="            android:hint=&quot;Model Name&quot;>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -1954,45 +1807,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;LAN Model&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;LAN Model&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_add_model.xml"
-            line="70"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Image Generation&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Image Generation&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_add_model.xml"
-            line="78"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Transcription&quot;, should use `@string` resource"
         errorLine1="            android:text=&quot;Transcription&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/dialog_add_model.xml"
-            line="86"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Is Free Model&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Is Free Model&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_add_model.xml"
-            line="94"
+            line="72"
             column="13"/>
     </issue>
 
@@ -2027,50 +1847,6 @@
             file="src/main/res/layout/dialog_rename_chat.xml"
             line="12"
             column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Save OpenRouter API Key&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;Save OpenRouter API Key&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_api.xml"
-            line="13"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Enter Key&quot;, should use `@string` resource"
-        errorLine1="        android:hint=&quot;Enter Key&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_api.xml"
-            line="22"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Cancel&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Cancel&quot; />"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_api.xml"
-            line="51"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Save&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Save&quot; />"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_save_api.xml"
-            line="59"
-            column="13"/>
     </issue>
 
     <issue
@@ -2504,34 +2280,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Default lets the model use its own effort level. Ignored while a token limit is set below.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Default lets the model use its own effort level. Ignored while a token limit is set below.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Default lets the model use its own effort level.&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Default lets the model use its own effort level.&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_advanced_reasoning.xml"
             line="60"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Token limit&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Token limit&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_advanced_reasoning.xml"
-            line="71"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Max reasoning tokens&quot;, should use `@string` resource"
-        errorLine1="                android:hint=&quot;Max reasoning tokens&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_advanced_reasoning.xml"
-            line="80"
             column="17"/>
     </issue>
 
@@ -2542,7 +2296,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_advanced_reasoning.xml"
-            line="94"
+            line="71"
             column="17"/>
     </issue>
 
@@ -2553,18 +2307,18 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_advanced_reasoning.xml"
-            line="105"
+            line="82"
             column="25"/>
     </issue>
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Shows the model&apos;s reasoning in a collapsible block above the reply. When off, reasoning is still generated (and billed) but hidden.&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Shows the model&apos;s reasoning in a collapsible block above the reply. When off, reasoning is still generated (and billed) but hidden.&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Shows the model&apos;s reasoning in a collapsible block above the reply. When off, reasoning is still generated but hidden.&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Shows the model&apos;s reasoning in a collapsible block above the reply. When off, reasoning is still generated but hidden.&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_advanced_reasoning.xml"
-            line="109"
+            line="86"
             column="25"/>
     </issue>
 
@@ -2575,7 +2329,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="324"
+            line="295"
             column="21"/>
     </issue>
 
@@ -2586,7 +2340,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="339"
+            line="310"
             column="21"/>
     </issue>
 
@@ -2597,7 +2351,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="356"
+            line="327"
             column="21"/>
     </issue>
 
@@ -2608,7 +2362,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="417"
+            line="388"
             column="21"/>
     </issue>
 
@@ -2619,7 +2373,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="425"
+            line="396"
             column="21"/>
     </issue>
 
@@ -2630,7 +2384,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="535"
+            line="506"
             column="25"/>
     </issue>
 
@@ -2641,7 +2395,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="563"
+            line="534"
             column="25"/>
     </issue>
 
@@ -2724,56 +2478,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Effort level and token limit&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Effort level and token limit&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Effort level&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Effort level&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
             line="100"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Web Search&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Web Search&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_chat_settings.xml"
-            line="116"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Give the model web results (OpenRouter models)&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Give the model web results (OpenRouter models)&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_chat_settings.xml"
-            line="120"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Web Search Engine&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Web Search Engine&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_chat_settings.xml"
-            line="137"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Engine, context size and result count&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Engine, context size and result count&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_chat_settings.xml"
-            line="141"
             column="25"/>
     </issue>
 
@@ -2784,7 +2494,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="154"
+            line="116"
             column="25"/>
     </issue>
 
@@ -2795,7 +2505,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="158"
+            line="120"
             column="25"/>
     </issue>
 
@@ -2806,7 +2516,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="175"
+            line="137"
             column="25"/>
     </issue>
 
@@ -2817,7 +2527,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="179"
+            line="141"
             column="25"/>
     </issue>
 
@@ -2828,7 +2538,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="195"
+            line="157"
             column="25"/>
     </issue>
 
@@ -2839,7 +2549,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="199"
+            line="161"
             column="25"/>
     </issue>
 
@@ -2850,7 +2560,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="217"
+            line="179"
             column="25"/>
     </issue>
 
@@ -2861,7 +2571,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="221"
+            line="183"
             column="25"/>
     </issue>
 
@@ -2872,7 +2582,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
-            line="232"
+            line="194"
             column="17"/>
     </issue>
 
@@ -3032,61 +2742,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Free&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Free&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_open_router_models.xml"
-            line="44"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Paid&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Paid&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_open_router_models.xml"
-            line="51"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Vision&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Vision&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_open_router_models.xml"
-            line="74"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Image generation&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Image generation&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_open_router_models.xml"
-            line="81"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Transcription&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Transcription&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_open_router_models.xml"
-            line="88"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Add new prompt&quot;, should use `@string` resource"
         errorLine1="            android:contentDescription=&quot;Add new prompt&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -3109,9 +2764,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;LAN, proxy, API keys, timeout, credits&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;LAN, proxy, API keys, timeout, credits&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;LAN, proxy, API keys, timeout&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;LAN, proxy, API keys, timeout&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings.xml"
             line="44"
@@ -3362,9 +3017,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Utility Models&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Utility Models&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Utility Model&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Utility Model&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_ai_behavior.xml"
             line="74"
@@ -3373,9 +3028,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Models for chat titles, AI Fix and Correct Text&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Models for chat titles, AI Fix and Correct Text&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Model for chat titles, AI Fix and Correct Text&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Model for chat titles, AI Fix and Correct Text&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_ai_behavior.xml"
             line="78"
@@ -3450,50 +3105,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Trim Long Chats to Fit (OpenRouter)&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Trim Long Chats to Fit (OpenRouter)&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_ai_behavior.xml"
-            line="151"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;When a chat is too long for the model, OpenRouter drops messages from the middle so the request still goes through. OpenRouter calls this the middle-out transform. No effect on LAN models.&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;When a chat is too long for the model, OpenRouter drops messages from the middle so the request still goes through. OpenRouter calls this the middle-out transform. No effect on LAN models.&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_ai_behavior.xml"
-            line="155"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Web Search for One Message Only&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Web Search for One Message Only&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_ai_behavior.xml"
-            line="172"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Turns web search back off after each message you send, so it is not left on by accident&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Turns web search back off after each message you send, so it is not left on by accident&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_ai_behavior.xml"
-            line="176"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Responses&quot;, should use `@string` resource"
         errorLine1="                android:text=&quot;Responses&quot; />"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -3505,23 +3116,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Show Citations&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Show Citations&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="39"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Animate Border on New Message&quot;, should use `@string` resource"
         errorLine1="                        android:text=&quot;Animate Border on New Message&quot; />"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="56"
+            line="39"
             column="25"/>
     </issue>
 
@@ -3532,7 +3132,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="67"
+            line="50"
             column="17"/>
     </issue>
 
@@ -3543,7 +3143,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="77"
+            line="60"
             column="25"/>
     </issue>
 
@@ -3554,7 +3154,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="81"
+            line="64"
             column="25"/>
     </issue>
 
@@ -3565,7 +3165,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="98"
+            line="81"
             column="25"/>
     </issue>
 
@@ -3576,7 +3176,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="115"
+            line="98"
             column="25"/>
     </issue>
 
@@ -3587,7 +3187,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="126"
+            line="109"
             column="17"/>
     </issue>
 
@@ -3598,7 +3198,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="136"
+            line="119"
             column="25"/>
     </issue>
 
@@ -3609,7 +3209,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="153"
+            line="136"
             column="25"/>
     </issue>
 
@@ -3620,7 +3220,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="170"
+            line="153"
             column="25"/>
     </issue>
 
@@ -3631,7 +3231,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="181"
+            line="164"
             column="17"/>
     </issue>
 
@@ -3642,7 +3242,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
-            line="191"
+            line="174"
             column="25"/>
     </issue>
 
@@ -4132,9 +3732,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;OpenRouter&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;OpenRouter&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Brave Search&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Brave Search&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
             line="143"
@@ -4176,20 +3776,20 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Authorize with OpenRouter&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Authorize with OpenRouter&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Exa Search&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Exa Search&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
-            line="179"
-            column="25"/>
+            line="173"
+            column="17"/>
     </issue>
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Sign in through the browser to get a key&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Sign in through the browser to get a key&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;API Key&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;API Key&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
             line="183"
@@ -4198,45 +3798,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Check Remaining Credits&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Check Remaining Credits&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="195"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Brave Search&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Brave Search&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="207"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;API Key&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;API Key&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="217"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Not set&quot;, should use `@string` resource"
         errorLine1="                        android:text=&quot;Not set&quot; />"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
-            line="222"
+            line="188"
             column="25"/>
     </issue>
 
@@ -4247,51 +3814,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
-            line="232"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Exa Search&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Exa Search&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="237"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;API Key&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;API Key&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="247"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Not set&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Not set&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="252"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Clear&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Clear&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_network.xml"
-            line="262"
+            line="198"
             column="21"/>
     </issue>
 
@@ -4737,9 +4260,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Chat titles, AI Fix and Correct Text send part of the chat or your draft to a utility model instead of the chat&apos;s model.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Chat titles, AI Fix and Correct Text send part of the chat or your draft to a utility model instead of the chat&apos;s model.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Chat titles, AI Fix and Correct Text send part of the chat or your draft to a model. It can be a smaller one than the chat&apos;s.&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Chat titles, AI Fix and Correct Text send part of the chat or your draft to a model. It can be a smaller one than the chat&apos;s.&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_utility_models.xml"
             line="31"
@@ -4748,9 +4271,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;For OpenRouter chats&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;For OpenRouter chats&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Utility Model&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Utility Model&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_utility_models.xml"
             line="41"
@@ -4759,31 +4282,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;For LAN chats&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;For LAN chats&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_utility_models.xml"
-            line="59"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;OpenRouter chats can use a LAN model here. LAN chats only offer LAN models, so their text never leaves your network.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;OpenRouter chats can use a LAN model here. LAN chats only offer LAN models, so their text never leaves your network.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_utility_models.xml"
-            line="73"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Speech-to-text provider&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Speech-to-text provider&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Speech-to-text&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Speech-to-text&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
             line="32"
@@ -4792,35 +4293,24 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;LAN&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;LAN&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Voice Input&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Voice Input&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="49"
-            column="21"/>
+            line="42"
+            column="25"/>
     </issue>
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Cloud&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Cloud&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Speech is transcribed by a model on your LAN server&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Speech is transcribed by a model on your LAN server&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="57"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Off&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Off&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="65"
-            column="21"/>
+            line="46"
+            column="25"/>
     </issue>
 
     <issue
@@ -4830,7 +4320,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="76"
+            line="62"
             column="25"/>
     </issue>
 
@@ -4841,7 +4331,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="98"
+            line="84"
             column="25"/>
     </issue>
 
@@ -4852,7 +4342,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="117"
+            line="103"
             column="25"/>
     </issue>
 
@@ -4863,7 +4353,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="128"
+            line="114"
             column="17"/>
     </issue>
 
@@ -4874,7 +4364,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="135"
+            line="121"
             column="17"/>
     </issue>
 
@@ -4885,7 +4375,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="145"
+            line="131"
             column="25"/>
     </issue>
 
@@ -4896,7 +4386,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="162"
+            line="148"
             column="25"/>
     </issue>
 
@@ -4907,7 +4397,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_voice.xml"
-            line="179"
+            line="165"
             column="25"/>
     </issue>
 
@@ -4924,9 +4414,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;With auto-activate on, the app brings this tunnel up when the LAN server can&apos;t be reached, then retries. Switching to a cloud model takes the tunnel down again if the app started it. The tunnel can also be started and stopped from the chat menu.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;With auto-activate on, the app brings this tunnel up when the LAN server can&apos;t be reached, then retries. Switching to a cloud model takes the tunnel down again if the app started it. The tunnel can also be started and stopped from the chat menu.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;With auto-activate on, the app brings this tunnel up when the LAN server can&apos;t be reached, then retries. The tunnel can also be started and stopped from the chat menu.&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;With auto-activate on, the app brings this tunnel up when the LAN server can&apos;t be reached, then retries. The tunnel can also be started and stopped from the chat menu.&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_wireguard.xml"
             line="49"
@@ -5199,28 +4689,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;In your models&quot;, should use `@string` resource"
-        errorLine1="        android:contentDescription=&quot;In your models&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_open_router_model.xml"
-            line="37"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Open on openrouter.ai&quot;, should use `@string` resource"
-        errorLine1="        android:contentDescription=&quot;Open on openrouter.ai&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_open_router_model.xml"
-            line="47"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Title&quot;, should use `@string` resource"
         errorLine1="                    android:text=&quot;Title&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
@@ -5326,61 +4794,6 @@
         <location
             file="src/main/res/layout/menu_popup_layout.xml"
             line="38"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Search&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Search&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="7"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Sort&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Sort&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="14"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Name&quot;, should use `@string` resource"
-        errorLine1="                    android:title=&quot;Name&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="21"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Newest first&quot;, should use `@string` resource"
-        errorLine1="                    android:title=&quot;Newest first&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="24"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Refresh&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Refresh&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/open_router_models_menu.xml"
-            line="30"
             column="9"/>
     </issue>
 
@@ -5688,17 +5101,6 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/list_item_model.xml"
-            line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="RtlSymmetry"
-        message="When you define `paddingEnd` you should probably also define `paddingStart` for right-to-left symmetry"
-        errorLine1="    android:paddingEnd=&quot;4dp&quot;>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_open_router_model.xml"
             line="8"
             column="5"/>
     </issue>

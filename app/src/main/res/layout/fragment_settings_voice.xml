@@ -29,41 +29,27 @@
 
             <TextView
                 style="@style/Settings.Header"
-                android:text="Speech-to-text provider" />
+                android:text="Speech-to-text" />
 
+            <LinearLayout
+                style="@style/Settings.Row"
+                android:tag="switch_row">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/voiceInputProviderToggle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                app:singleSelection="true"
-                app:selectionRequired="true">
+                <LinearLayout style="@style/Settings.Texts">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/providerLanButton"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="LAN" />
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Voice Input" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/providerCloudButton"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Cloud" />
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Speech is transcribed by a model on your LAN server" />
+                </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/providerOffButton"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Off" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/voiceInputSwitch"
+                    style="@style/Settings.Trailing" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/voiceInputModelRow"

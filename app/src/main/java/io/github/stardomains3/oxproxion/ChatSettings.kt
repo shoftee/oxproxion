@@ -15,7 +15,6 @@ data class ChatSettings(
     val reasoning: Boolean,
     val conversationMode: Boolean,
     val tools: Boolean,
-    val webSearch: Boolean,
     val chatMemoryCount: Int = Int.MAX_VALUE,   // Int.MAX_VALUE == "All messages"
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
@@ -36,7 +35,6 @@ data class ChatSettings(
             reasoning = prefs.getReasoningPreference(),
             conversationMode = prefs.getConversationModeEnabled(),
             tools = prefs.getToolsPreference(),
-            webSearch = prefs.getWebSearchBoolean(),
             chatMemoryCount = prefs.getChatMemoryCount(),
         )
 
@@ -48,11 +46,9 @@ data class ChatSettings(
             prefs.saveReasoningPreference(settings.reasoning)
             prefs.saveConversationModeEnabled(settings.conversationMode)
             prefs.saveToolsPreference(settings.tools)
-            prefs.saveWebSearchEnabled(settings.webSearch)
             viewModel._isToolsEnabled.value = settings.tools
             viewModel._isStreamingEnabled.value = settings.streaming
             viewModel._isReasoningEnabled.value = settings.reasoning
-            viewModel._isWebSearchEnabled.value = settings.webSearch
         }
     }
 }

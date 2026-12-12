@@ -60,7 +60,6 @@ class SaveSearchApiKeyDialogFragment : DialogFragment() {
             val apiKey = editTextApiKey.text.toString().trim()
             if (apiKey.isNotBlank()) {
                 sharedPreferencesHelper.saveApiKey(alias, apiKey)
-                viewModel.refreshApiKey() // Tell the ViewModel to reload the key
                 parentFragmentManager.setFragmentResult(REQ_API_KEY_CHANGED, Bundle.EMPTY)
                 Toast.makeText(requireContext(), "$service API key saved.", Toast.LENGTH_SHORT).show()
                 dismiss()

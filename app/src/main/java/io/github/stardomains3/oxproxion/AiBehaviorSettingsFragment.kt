@@ -23,10 +23,6 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         val inferenceParamsButton = view.findViewById<View>(R.id.inferenceParamsButton)
         val promptsButton = view.findViewById<View>(R.id.promptsButton)
         val toolsButton = view.findViewById<View>(R.id.toolsButton)
-        val openRouterTransformsSwitch =
-            view.findViewById<MaterialSwitch>(R.id.openRouterTransformsSwitch)
-        val autoDisableWebSearchSwitch =
-            view.findViewById<MaterialSwitch>(R.id.autoDisableWebSearchSwitch)
         val advancedReasoningButton =
             view.findViewById<View>(R.id.advancedReasoningButton)
 
@@ -48,8 +44,6 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         }
 
         // ---- Load current state ----
-        openRouterTransformsSwitch.isChecked = prefs.getOpenRouterTransformsEnabled()
-        autoDisableWebSearchSwitch.isChecked = prefs.getDisableWebSearchAfterSend()
         toolApprovalSwitch.isChecked = prefs.getToolApprovalEnabled()
 
 
@@ -79,14 +73,6 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         }
         toolApprovalSwitch.setOnCheckedChangeListener { _, isChecked ->
             prefs.saveToolApprovalEnabled(isChecked)
-        }
-
-        openRouterTransformsSwitch.setOnCheckedChangeListener { _, isChecked ->
-            prefs.saveOpenRouterTransformsEnabled(isChecked)
-        }
-
-        autoDisableWebSearchSwitch.setOnCheckedChangeListener { _, isChecked ->
-            prefs.saveDisableWebSearchAfterSend(isChecked)
         }
 
         view.findViewById<View>(R.id.utilityModelRow).setOnClickListener {

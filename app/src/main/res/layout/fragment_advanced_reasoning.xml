@@ -57,7 +57,7 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="24dp"
                 android:paddingBottom="4dp"
-                android:text="Default lets the model use its own effort level. Ignored while a token limit is set below." />
+                android:text="Default lets the model use its own effort level." />
 
             <RadioGroup
                 android:id="@+id/effortGroup"
@@ -65,29 +65,6 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
                 android:paddingEnd="16dp" />
-
-            <TextView
-                style="@style/Settings.Header"
-                android:text="Token limit" />
-
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/maxTokensLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:hint="Max reasoning tokens"
-                app:helperText="Optional. When set, it replaces the effort level.">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/maxTokensEdit"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:imeOptions="actionDone"
-                    android:inputType="number"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
                 style="@style/Settings.Header"
@@ -106,7 +83,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Shows the model's reasoning in a collapsible block above the reply. When off, reasoning is still generated (and billed) but hidden." />
+                        android:text="Shows the model's reasoning in a collapsible block above the reply. When off, reasoning is still generated but hidden." />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch

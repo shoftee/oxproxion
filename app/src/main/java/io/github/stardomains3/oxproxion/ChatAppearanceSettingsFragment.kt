@@ -27,12 +27,10 @@ class ChatAppearanceSettingsFragment : Fragment(R.layout.fragment_settings_chat_
         val scrollButtonsSwitch = view.findViewById<MaterialSwitch>(R.id.scrollButtonsSwitch)
         val volumeScrollSwitch = view.findViewById<MaterialSwitch>(R.id.volumeScrollSwitch)
         val animateBarOnErrorSwitch = view.findViewById<MaterialSwitch>(R.id.animateBarOnErrorSwitch)
-        val showCitationsSwitch = view.findViewById<MaterialSwitch>(R.id.showCitationsSwitch)
 
         // ---- Load current state ----
         extendedTopBarSwitch.isChecked = prefs.getExtendedTopBarEnabled()
         animateBarOnErrorSwitch.isChecked = prefs.getAnimateBarOnError()
-        showCitationsSwitch.isChecked = prefs.getShowCitations()
         scrollButtonsSwitch.isChecked = viewModel.isScrollersEnabled.value ?: false
         volumeScrollSwitch.isChecked = viewModel.isVolumeScrollEnabled.value ?: false
         expandableInputSwitch.isChecked = viewModel.isExpandableInputEnabled.value ?: false
@@ -77,9 +75,6 @@ class ChatAppearanceSettingsFragment : Fragment(R.layout.fragment_settings_chat_
             prefs.saveAnimateBarOnError(isChecked)
         }
 
-        showCitationsSwitch.setOnCheckedChangeListener { _, isChecked ->
-            prefs.saveShowCitations(isChecked)
-        }
         // ---- Auto Back After Receiving a Share ----
         autoBackSwitch.setOnCheckedChangeListener { _, isChecked ->
             prefs.saveAutoBack(isChecked)

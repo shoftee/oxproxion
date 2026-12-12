@@ -46,7 +46,7 @@
             <TextView
                 style="@style/Settings.Summary"
                 android:layout_marginTop="16dp"
-                android:text="With auto-activate on, the app brings this tunnel up when the LAN server can't be reached, then retries. Switching to a cloud model takes the tunnel down again if the app started it. The tunnel can also be started and stopped from the chat menu." />
+                android:text="With auto-activate on, the app brings this tunnel up when the LAN server can't be reached, then retries. The tunnel can also be started and stopped from the chat menu." />
 
             <TextView
                 style="@style/Settings.Summary"

@@ -121,11 +121,8 @@ internal class LanModelsClient(
                                 displayName = id,
                                 apiIdentifier = id,
                                 isVisionCapable = isVisionCapable,
-                                isImageGenerationCapable = false, // LM Studio doesn't typically do image generation
                                 isReasoningCapable = isReasoningCapable,
-                                created = System.currentTimeMillis() / 1000,
-                                isFree = true, // Local models are always free
-                                isLANModel = true
+                                created = System.currentTimeMillis() / 1000
                             )
                         } catch (e: Exception) {
                             e.rethrowIfCancelled()
@@ -170,11 +167,8 @@ internal class LanModelsClient(
                             displayName = id.substringAfterLast("/"),
                             apiIdentifier = id,
                             isVisionCapable = false,
-                            isImageGenerationCapable = false,
                             isReasoningCapable = false,
                             created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true,
                             isLoaded = loaded
                         )
                     } catch (e: Exception) {
@@ -312,14 +306,11 @@ internal class LanModelsClient(
                             displayName = id.substringAfterLast("/"),
                             apiIdentifier = id,
                             isVisionCapable = isVisionCapable,
-                            isImageGenerationCapable = false,
                             isReasoningCapable = isReasoningCapable,
                             isTranscription = isTranscription,
                             reasoningEfforts = supportedEfforts,
                             reasoningDefaultEffort = null,
                             created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true,
                             isLoaded = isLoaded
                         )
                     } catch (e: Exception) {
@@ -449,14 +440,11 @@ internal class LanModelsClient(
                         displayName = id.substringAfterLast("/"),
                         apiIdentifier = id,
                         isVisionCapable = isVisionCapable,
-                        isImageGenerationCapable = false,
                         isReasoningCapable = isReasoningCapable,
                         reasoningEfforts = supportedEfforts,
                         reasoningDefaultEffort = defaultEffort,
                         created = (modelObj["created"] as? JsonPrimitive)?.longOrNull
-                            ?: (System.currentTimeMillis() / 1000),
-                        isFree = true,
-                        isLANModel = true
+                            ?: (System.currentTimeMillis() / 1000)
                     )
                 } catch (e: Exception) {
                     e.rethrowIfCancelled()
@@ -496,11 +484,8 @@ internal class LanModelsClient(
                             displayName = id,
                             apiIdentifier = id,
                             isVisionCapable = false,
-                            isImageGenerationCapable = false,
                             isReasoningCapable = false,
-                            created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true
+                            created = System.currentTimeMillis() / 1000
                         )
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
@@ -544,19 +529,14 @@ internal class LanModelsClient(
 
                             // Try to determine capabilities from model name and details
                             val isVisionCapable = false
-                            val isImageGenerationCapable =
-                                false // Ollama doesn't typically do image generation
                             val isReasoningCapable = false
 
                             LlmModel(
                                 displayName = name,
                                 apiIdentifier = name,
                                 isVisionCapable = isVisionCapable,
-                                isImageGenerationCapable = isImageGenerationCapable,
                                 isReasoningCapable = isReasoningCapable,
-                                created = System.currentTimeMillis() / 1000,
-                                isFree = true, // Local models are always free
-                                isLANModel = true // All models from LAN endpoint are LAN models
+                                created = System.currentTimeMillis() / 1000
                             )
                         } catch (e: Exception) {
                             e.rethrowIfCancelled()
@@ -612,11 +592,8 @@ internal class LanModelsClient(
                             displayName = if (description.isNotEmpty()) "$name - $description" else name,
                             apiIdentifier = name,
                             isVisionCapable = false,
-                            isImageGenerationCapable = false,
                             isReasoningCapable = false,
                             created = System.currentTimeMillis() / 1000,
-                            isFree = true,
-                            isLANModel = true,
                             isLoaded = isLoaded
                         )
                     } catch (e: Exception) {

@@ -675,7 +675,7 @@
 # omlx advertised=minimal+max effort=max
 {"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"chat_template_kwargs":{"enable_thinking":true,"reasoning_effort":"max"},"reasoning_effort":"max","enable_thinking":true}
 # omlx tools=on
-{"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}},{"type":"openrouter:datetime","parameters":{"timezone":"Europe/Zurich"}}],"tool_choice":"auto"}
+{"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}}],"tool_choice":"auto"}
 # omlx maxTokens=off
 {"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}]}
 # omlx maxTokens=4096
@@ -687,11 +687,9 @@
 # omlx inference=on temperature=not-a-number
 {"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"top_p":0.9,"top_k":40,"min_p":0.05,"repetition_penalty":1.1,"presence_penalty":0.2}
 # omlx tool-round history
-{"model":"qwen3:8b","messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"What time is it?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_time","arguments":"{}"}},{"id":"call_2","type":"function","function":{"name":"get_time","arguments":"{\"zone\":\"UTC\"}"}}]},{"role":"tool","content":"12:00","tool_call_id":"call_1"},{"role":"tool","content":"11:00","tool_call_id":"call_2"},{"role":"assistant","content":"Noon.","reasoning":"The tool said 12:00."},{"role":"user","content":"stray"},{"role":"user","content":"Thanks"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}},{"type":"openrouter:datetime","parameters":{"timezone":"Europe/Zurich"}}],"tool_choice":"auto"}
-# omlx web-search=on transforms=on
-{"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000}
+{"model":"qwen3:8b","messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"What time is it?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_time","arguments":"{}"}},{"id":"call_2","type":"function","function":{"name":"get_time","arguments":"{\"zone\":\"UTC\"}"}}]},{"role":"tool","content":"12:00","tool_call_id":"call_1"},{"role":"tool","content":"11:00","tool_call_id":"call_2"},{"role":"assistant","content":"Noon.","reasoning":"The tool said 12:00."},{"role":"user","content":"stray"},{"role":"user","content":"Thanks"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}}],"tool_choice":"auto"}
 # llama_cpp tools=on
-{"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}},{"type":"openrouter:datetime","parameters":{"timezone":"Europe/Zurich"}}],"tool_choice":"auto"}
+{"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}}],"tool_choice":"auto"}
 # llama_cpp maxTokens=off
 {"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}]}
 # llama_cpp maxTokens=4096
@@ -703,6 +701,4 @@
 # llama_cpp inference=on temperature=not-a-number
 {"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000,"top_p":0.9,"top_k":40,"min_p":0.05,"repetition_penalty":1.1,"presence_penalty":0.2}
 # llama_cpp tool-round history
-{"model":"qwen3:8b","messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"What time is it?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_time","arguments":"{}"}},{"id":"call_2","type":"function","function":{"name":"get_time","arguments":"{\"zone\":\"UTC\"}"}}]},{"role":"tool","content":"12:00","tool_call_id":"call_1"},{"role":"tool","content":"11:00","tool_call_id":"call_2"},{"role":"assistant","content":"Noon.","reasoning":"The tool said 12:00."},{"role":"user","content":"stray"},{"role":"user","content":"Thanks"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}},{"type":"openrouter:datetime","parameters":{"timezone":"Europe/Zurich"}}],"tool_choice":"auto"}
-# llama_cpp web-search=on transforms=on
-{"model":"qwen3:8b","messages":[{"role":"user","content":"Hello"}],"max_tokens":12000}
+{"model":"qwen3:8b","messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"What time is it?"},{"role":"assistant","content":"","tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_time","arguments":"{}"}},{"id":"call_2","type":"function","function":{"name":"get_time","arguments":"{\"zone\":\"UTC\"}"}}]},{"role":"tool","content":"12:00","tool_call_id":"call_1"},{"role":"tool","content":"11:00","tool_call_id":"call_2"},{"role":"assistant","content":"Noon.","reasoning":"The tool said 12:00."},{"role":"user","content":"stray"},{"role":"user","content":"Thanks"}],"max_tokens":12000,"tools":[{"type":"function","function":{"name":"get_time","description":"The current time.","parameters":{"type":"object"}}}],"tool_choice":"auto"}
