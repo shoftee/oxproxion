@@ -100,6 +100,12 @@ class ChatAdapter(
     /** The item being updated with the lightweight streaming bind, or -1. It still needs a full bind. */
     private var streamingIndex = -1
 
+    /**
+     * The reply whose action row is withheld until it is complete: the buttons act on the
+     * finished text, and adding them last lets the list make one deliberate move to show them.
+     */
+    private var pendingActionsIndex = -1
+
 
 
     init {
@@ -279,6 +285,8 @@ class ChatAdapter(
                 streamingIndex = -1
                 notifyItemChanged(messages.lastIndex)
                 afterRebind()
+            } else {
+                pendingActionsIndex = -1
             }
         }
     }
@@ -310,6 +318,7 @@ class ChatAdapter(
 
         // Fallback: Full refresh
         streamingIndex = -1
+        pendingActionsIndex = -1
         messages.clear()
         messages.addAll(newMessages)
         notifyDataSetChanged()
@@ -329,7 +338,26 @@ class ChatAdapter(
     private fun finishStreamingItem() {
         val index = streamingIndex
         streamingIndex = -1
+        pendingActionsIndex = -1
         if (index in messages.indices) notifyItemChanged(index)
+    }
+
+    /**
+     * Shows the finished reply's action row, fading it in. Call once its final render has
+     * been laid out. Returns the reply's view when it is on screen, so the caller can bring
+     * the new row into view.
+     */
+    fun revealActions(recyclerView: RecyclerView): View? {
+        val index = pendingActionsIndex
+        pendingActionsIndex = -1
+        val holder = recyclerView.findViewHolderForAdapterPosition(index) as? AssistantViewHolder
+        if (holder == null) {
+            // Not on screen: the next bind shows the row.
+            if (index in messages.indices) notifyItemChanged(index)
+            return null
+        }
+        holder.fadeInActions()
+        return holder.itemView
     }
 
     // 4. OPTIMIZATION: Send to channel instead of direct update
@@ -338,6 +366,7 @@ class ChatAdapter(
         renderCache.remove(messages.last())
         messages[messages.lastIndex] = newMessage
         streamingIndex = messages.lastIndex
+        pendingActionsIndex = messages.lastIndex
         updateChannel.trySend(Unit)
 
     }
@@ -692,6 +721,13 @@ class ChatAdapter(
         private val collapseToggleButton: ImageButton = itemView.findViewById(R.id.collapseToggleButton)
         private val saveFileButton: ImageButton = itemView.findViewById(R.id.saveFileButton)
         private val CHAR_THRESHOLD = 350
+        fun fadeInActions() {
+            if (messageContainer.visibility != View.VISIBLE) return   // a tool step has no row
+            buttonScrollView.alpha = 0f
+            buttonScrollView.visibility = View.VISIBLE
+            buttonScrollView.animate().alpha(1f).setDuration(200).start()
+        }
+
         // 6. OPTIMIZATION: Lightweight bind for streaming
         fun bindTextOnly(message: FlexibleMessage) {
             messageTextView.text = getMessageText(message.content)
@@ -716,7 +752,11 @@ class ChatAdapter(
             // A tool-call step with no text is only its Tool Used row.
             val textVisibility = if (text.isBlank() && !message.toolCalls.isNullOrEmpty()) View.GONE else View.VISIBLE
             messageContainer.visibility = textVisibility
-            buttonScrollView.visibility = textVisibility
+            buttonScrollView.animate().cancel()
+            buttonScrollView.alpha = 1f
+            // No actions on the "working..." placeholder or on a reply that is still arriving.
+            buttonScrollView.visibility =
+                if (position == pendingActionsIndex || text == "working...") View.GONE else textVisibility
 
             // COLLAPSE LOGIC (INSTANT, NO POST DELAY)
             // We use the raw text length to decide if it's collapsible.
