@@ -1,174 +1,49 @@
 # oxproxion
 
-oxproxion is a versatile and user-centric Android chat application designed to interact with various Large Language Models (LLMs). It provides a seamless interface for managing conversations, customizing bot personas, and saving chat histories.
+oxproxion is an Android chat app for language models served on your own network by llama.cpp, or by a server that answers like it.
 
-## ✨ Features
+## Features
 
-🤖 Multi-Model Support: Switch between different LLM bots and models.
+- **Chats**: kept automatically, with pin, rename, archive and delete, and bulk delete. Import and export to a file; export before uninstalling, or the chats are lost.
+- **Per-chat settings**: system prompt, reasoning, tools, streaming replies, conversation mode and how many past messages are sent. New chats start from configurable defaults.
+- **Models**: browse the models your server offers, add them to your list, and see or unload the ones the server has loaded. Models that accept images are marked.
+- **Attachments**: text files, and for vision models photos, gallery images and PDF pages.
+- **System prompts**: a library you can edit, reorder, import and export. Variables such as `{{oxdate}}` and `{{oxtime}}` are replaced when a message is sent.
+- **Tools**: the model can work with files in `Download/oxproxion`, set alarms, timers and calendar events, use location and navigation, open apps, and search the web with Brave or Exa (with your own API key). Each tool can be turned on or off, and calls can require your approval.
+- **Messages**: copy as Markdown, read aloud or save as WAV, save as a file, edit, resend or delete. Chats can be copied, saved as HTML or printed.
+- **Utility model**: a separate model for chat titles, correcting typed text, and the "Fix with oxproxion" text-selection action in other apps.
+- **Android integration**: share text from other apps to start a chat, use the app as the digital assistant, and get a notification when a reply finishes in the background.
+- **Network**: optional API key for the server, an optional WireGuard tunnel to reach it, and an optional proxy for the search tools.
+- **Privacy**: no trackers, analytics or ads. Messages go only to the server you configure; search queries go to Brave or Exa when those tools are used.
 
-🤖 Chat with OpenRouter models or locally served models using Ollama, LM Studio, llama.cpp, MLX LM or Hermes Agent.
+The in-app help (Settings > Help) describes every screen.
 
-💬 Chat Interface: A clean and intuitive interface for conversing with AI models.
+## Setup
 
-💾 Save & Load Chats: Save your text chat sessions and load them later to continue the conversation.
+oxproxion does not run models itself and includes no setup guide for the server. You need:
 
-📤📥 Import & Export: Easily import and export your chat histories.
+1. A llama.cpp server (or one that answers like it) reachable from the phone, over your LAN or through the WireGuard tunnel. Use https if chats should not cross the network unencrypted. Chats are stored unencrypted on the device.
+2. Its address in **Settings > Network & API > LAN Settings**, plus an API key if the server needs one.
+3. A model added from the model list: tap the model name at the top of a chat, open the menu and choose **Browse LAN models**.
 
-⚡ Streaming or Non-Streaming Responses: You choose!
+## Building
 
-🖼️ Chat with Images: With models that support it!
+Requirements: Android Studio (or the Android SDK and JDK 17 or later). The app targets Android 12 (API 31) and later.
 
-🛠️ Tools:
+```bash
+git clone https://github.com/shoftee/oxproxion.git
+cd oxproxion
+./gradlew :app:assembleDebug
+```
 
-Long-Press the **Tools** button in the options menu to enable/disable specific functionality:
+The APK is written to `app/build/outputs/apk/debug/`.
 
-*   **Read File**
-*   **Make File**
-*   **List Files in Workspace**
-*   **Make Timer**
-*   **Make Alarm**
-*   **Delete Files**
-*   **Make Calendar Event**
+## Built with
 
+Kotlin, coroutines, AndroidX (Fragments, ViewModel, Room) with view binding, Material Components, Ktor with OkHttp, kotlinx.serialization and Markwon.
 
-🎨 Image Generation: With models that support it!
+## License
 
-✍️ System Message Customization: Create, edit, and manage a library of system messages to guide the AI's behavior and persona.
+Apache License 2.0. See [LICENSE](LICENSE). Provided as is, without warranty.
 
-🧠 Reasoning: Choose settings for reasoning models.
-
-⚙️ Presets: Create, edit, and manage a library of presets to apply a combination of models, system messages, and options with one click. Presets are also exposed as system share targets.
-
-🔤 Font: Customize the display font for optimal readability in the main chat screen.
-
-🎙️ Conversation Mode: Speak to the AI and have responses read out loud automatically.
-
-🔗 OpenRouter Integration:  
-
-  • Tap icon in model list to open the OpenRouter model's info in your browser.  
-  • Long-press the API key icon to view your remaining OpenRouter credits.  
-
-🔗 Ollama, LM Studio, llama.cpp, MLX LM and Hermes Agent Integration:
-
-  • It now also allows chat with Ollama, LM Studio, llama.cpp, MLX LM or Hermes Agent models served on your LAN.
-
-
-📋 Effortless Copying: Press any avatar to copy the corresponding response to the clipboard. Long-press the response avatar to copy in Markdown.
-
-📄 On-Device PDF Export: Make a PDF of the whole chat with the PDF button in the options area. Or press the PDF icon/button on the response to generate a PDF of that specific response; All created locally using Android's native tools. 
-
-**🛠️ Built with Modern Tech**: 100 % Kotlin, leveraging Jetpack libraries, Coroutines for asynchronous tasks, and Ktor for networking.
-
-## Screenshots
-
-Here are some screenshots of the app in action:
-
-### Main Screen
-![Main App Screen](screenshots/1.png)
-
-*A view of the app's primary interface.*
-
-### Image Generation
-![Image Generation Screen](screenshots/4.png)
-
-*Image Generation*
-
-### System Messages
-![System Messages Screen](screenshots/3.png)
-
-*Custom System Messages*
-
-### SOTA Models Galore! 
-![OpenRouter Models Screen](screenshots/5.png)
-
-*Add Models to your delight!*
-
-### Markdown 
-![Markdown Screen](screenshots/7.png)
-
-*Markdown delight!*
-
-### Options with Extended Dock on and Reasoning on
-![Options Screen](screenshots/8.png)
-
-*Customize your experience in the options menu.*
-
-### Your List
-![Models Screen](screenshots/2.png)
-
-*Your Model List*
-
-### Vision Model
-![Vision Model Screen](screenshots/6.png)
-
-*Vision Model*
-
-### Advanced Reasoning Settings
-![Vision Model Screen](screenshots/9.png)
-
-*Advanced Reasoning Settings*
-
-### Presets
-![Presest Screen](screenshots/10.png)
-
-*Presets Screen*
-
-### Ollama, LM studio and llama.cpp Models
-![LAN Screen](screenshots/11.png)
-
-*LAN Screen*
-
-## ️ Technologies Used
-
-- **UI**: Android Jetpack, Material Components, View Binding
-- **Architecture**: MVVM (ViewModel, LiveData/StateFlow)
-- **Asynchronicity**: Kotlin Coroutines
-- **Database**: Jetpack Room for local storage
-- **Networking**: Ktor HTTP Client
-- **Markdown Rendering**: Markwon
-
-##  Getting Started
-
-To build and run the project, follow these steps:
-
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/stardomains3/oxproxion.git
-    ```
-2.  **Open in Android Studio:**
-    Open the project in the latest version of Android Studio.
-3.  **Build the project:**
-    Android Studio should automatically sync the Gradle project. Click the "Run" button to build and install the app on an emulator or a physical device.
-
-## ⚙️ Configuration
-
-To use with OpenRouter models, this application requires an API key from [OpenRouter.ai](https://openrouter.ai/) to function. You will need to create an account, add credits, and obtain your API key.
-
-Once you have your key, you can add it to the app's settings by pressing the "OpenRouter API Key" button.
-
-Alternatively, you can run this locally with Ollama, LM Studio, llama.cpp, MLX LM or Hermes Agent.
-
-To use these, you must host the model servers on your own LAN. Note: This application does not provide setup guidance for local infrastructure. You will need to configure the following yourself:
-
-Server Setup: Read the official documentation for your chosen server to configure it correctly.
-
-💡 Tip: Don't know where to start? Ask an AI to generate the specific configuration steps for your OS and hardware.
-
-Network Configuration: Adjust your network environment, including firewall rules, router settings, and port forwarding.
-
-Connection: Ensure your LAN allows traffic between the app and the model server.
-
-Once you have your properly configured LAN endpoint for the server enter it at Settings->"LAN Settings" button.
-
-**Disclaimer:** This project is not affiliated with, endorsed by, or sponsored by OpenRouter.ai in any way.
-*   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
-*   Review OpenRouter's and its model providers' pricing, privacy, and logging policies on their websites.
-*   oxproxion app does not have trackers, analytics, nor ads.
-*   This app is intended for use by persons 18 and over.
-*   Chats are stored unencrypted on device only.
-
-If you find this app useful, please consider supporting its developer: [Buy Me a Coffee](https://www.buymeacoffee.com/oxproxion) ☕
-
-##  License
-
-This project is licensed under the Apache License 2.0. See the LICENSE file for details.
+oxproxion was created by [stardomains3](https://github.com/stardomains3/oxproxion). If you find it useful, consider supporting its developer: [Buy Me a Coffee](https://www.buymeacoffee.com/oxproxion).
