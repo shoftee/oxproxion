@@ -434,7 +434,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         binding.chatSettingsButton.setOnClickListener { openOnTop(ChatSettingsFragment()) }
         binding.modelNameTextView.setOnClickListener { openOnTop(BotModelPickerFragment()) }
         // Up: back to the chat list (the chat itself is saved automatically).
-        binding.openSavedChatsButton.setOnClickListener {
+        binding.openChatListButton.setOnClickListener {
             hideKeyboard()
             parentFragmentManager.showChatList()
         }

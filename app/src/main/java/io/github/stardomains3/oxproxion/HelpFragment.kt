@@ -318,10 +318,11 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Add to Your List**: Tap any model to add it to your "Your Models" screen.
             *   **Refresh**: The list will refresh when opened.
             
-            ### "Saved Chats" Screen
-            *   **Import/Export**: Use the menu bar icons to manage your saved chats.
-            *   **Manage**: Tap the edit button on a chat to **Rename** or **Delete** it.
-            *   **Search**: Tap to search through the saved chats.
+            ### "Chats" Screen
+            *   **Import/Export**: Use the menu to import or export your chats.
+            *   **Manage**: Tap the menu button on a chat to **Pin**, **Rename**, **Archive** or **Delete** it.
+            *   **Delete several**: Long-press a chat, or choose **Select chats** in the menu, then tap the chats to delete.
+            *   **Search**: Tap to search through your chats.
 
             ### "System Message" Screen
             *   **Defaults**: Comes with "Default", "Spelling and Grammar corrector", and "Summarizer".
@@ -360,8 +361,8 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   The app is licensed under the Apache License 2.0.
             *   Pasting in to the prompt box strips any unnecessary rich text formatting automatically.
             *   Markdown content is well-supported in AI response chat messages.
-            *   If you want to save your saved chats and/or System Messages, be sure to export them before you uninstall the app, otherwise they will be gone for good.
-            *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while Saved Chats add new entries even when titles match, leaving all existing items intact.
+            *   If you want to keep your chats and/or System Messages, be sure to export them before you uninstall the app, otherwise they will be gone for good.
+            *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while chats add new entries even when titles match, leaving all existing items intact.
             *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
             *   Share text from any app to oxproxion to start a new chat with it: a sheet lets you pick the system prompt, then send the text or edit it first. Afterwards, Back returns you to the app you shared from.
             *   A plain http endpoint passes the chat as unencrypted text on your LAN. Use an https endpoint to avoid that.

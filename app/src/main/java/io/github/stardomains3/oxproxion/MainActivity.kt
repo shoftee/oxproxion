@@ -189,7 +189,7 @@ class MainActivity : AppCompatActivity() {
             // The chat list is the root screen. On launch the last chat is reopened on top
             // of it (the view model restores its messages), so Back leads to the list.
             supportFragmentManager.beginTransaction()
-                .add(R.id.fragment_container, SavedChatsFragment(), ChatNavigation.TAG_CHAT_LIST)
+                .add(R.id.fragment_container, ChatListFragment(), ChatNavigation.TAG_CHAT_LIST)
                 .commitNow()
             supportFragmentManager.openChat(Bundle().apply {
                 putBoolean(ChatNavigation.ARG_COLD_START, true)

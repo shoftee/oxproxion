@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="?attr/colorSurface"
-        app:menu="@menu/saved_chats_menu"
+        app:menu="@menu/chat_list_menu"
         app:navigationIconTint="?attr/colorOnSurfaceVariant"
         app:title="Chats"
         app:titleTextColor="?attr/colorOnSurface" />
@@ -24,7 +24,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="?attr/colorSurface"
         android:visibility="gone"
-        app:menu="@menu/saved_chats_selection_menu"
+        app:menu="@menu/chat_list_selection_menu"
         app:navigationContentDescription="Stop selecting"
         app:navigationIcon="@drawable/ic_close"
         app:navigationIconTint="?attr/colorOnSurfaceVariant"
@@ -36,7 +36,7 @@
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/savedChatsRecyclerView"
+            android:id="@+id/chatListRecyclerView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
