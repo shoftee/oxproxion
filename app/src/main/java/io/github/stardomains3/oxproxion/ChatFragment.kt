@@ -89,6 +89,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.radiobutton.MaterialRadioButton
@@ -1083,6 +1084,15 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             if (isAwaiting) {
                 viewModel.clearChatError()   // a new attempt supersedes the old error
                 scrollToEndOnOpen = false    // from here on the reply-following scroll takes over
+            }
+            // No item animations while a reply arrives. Streaming rebinds the reply every 50 ms,
+            // and each rebind during the follow-scroll starts a move animation from the item's
+            // current offset, so the offsets pile up and the reply is drawn hundreds of pixels
+            // below the message it answers until the stream ends.
+            if (isAwaiting) {
+                chatRecyclerView.itemAnimator = null
+            } else if (chatRecyclerView.itemAnimator == null) {
+                chatRecyclerView.itemAnimator = DefaultItemAnimator()
             }
             // This observer also fires once when the screen opens. "A reply has arrived"
             // effects (flash, speaking it aloud) are only for a reply that just finished.
