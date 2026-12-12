@@ -1,0 +1,12 @@
+[
+    {
+        "type": "openrouter:web_fetch",
+        "parameters": {
+            "engine": "openrouter"
+        }
+    },
+    {
+        "type": "openrouter:datetime",
+        "parameters": {}
+    }
+]
