@@ -18,6 +18,11 @@ configurations.all {
     }
 }
 
+// Room writes each database version's schema here, so migrations can be tested against it.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = "io.github.stardomains3.oxproxion"
     compileSdk = 37
@@ -60,6 +65,12 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+    lint {
+        // Existing findings are recorded in the baseline; anything new fails the build.
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+        checkReleaseBuilds = false
     }
     testOptions {
         // Classes under test import Android types they do not call in the tested paths.
