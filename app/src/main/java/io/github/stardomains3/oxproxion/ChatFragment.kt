@@ -5,7 +5,6 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationManager
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
@@ -2208,11 +2207,7 @@ $cleanContent
         clearButton.setOnLongClickListener {
             val textToCopy = chatEditText.text.toString()
             if (textToCopy.isNotEmpty()) {
-                val clipboard =
-                    chatEditText.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Chat Message", textToCopy)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                chatEditText.context.copyToClipboard("Chat Message", textToCopy)
                 true // Return true to indicate we have consumed the long press event
             } else {
                 false // Return false if text is empty so the system handles it normally
@@ -2603,11 +2598,7 @@ $cleanContent
     private fun copyChatAsMarkdown() {
         val chatText = viewModel.getFormattedChatHistory()  // Raw Markdown
         if (chatText.isNotBlank()) {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Chat History (Markdown)", chatText)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Chat History (Markdown)", chatText)
             requireContext().toastCopied("Chat copied as Markdown!")
         } else {
             Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
@@ -2618,11 +2609,7 @@ $cleanContent
         val chatText =
             viewModel.getFormattedChatHistoryPlainText()  // Use the new plain-text function
         if (chatText.isNotBlank()) {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Chat History", chatText)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Chat History", chatText)
             requireContext().toastCopied("Chat Copied!")
         } else {
             Toast.makeText(requireContext(), "Nothing to Copy", Toast.LENGTH_SHORT).show()
@@ -3432,10 +3419,7 @@ $cleanContent
     fun copyLatestMessage() {
         chatAdapter.getLatestPlainText()?.let { text ->
             if (text.isNotBlank()) {
-                val clipboard =
-                    requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(ClipData.newPlainText("Copied", text))
+                requireContext().copyToClipboard("Copied", text)
                 requireContext().toastCopied("Copied")
             }
         }
@@ -3631,11 +3615,7 @@ $cleanContent
         tempCopyButton.visibility = View.VISIBLE
 
         tempCopyButton.setOnClickListener {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transcribed Text", text)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Transcribed Text", text)
 
             // User acted → cancel timer + hide now
             tempCopyHideJob?.cancel()
@@ -3644,11 +3624,7 @@ $cleanContent
         }
 
         tempCopyButton.setOnLongClickListener {
-            val clipboard =
-                requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transcribed Text", text)
-            @Suppress("UsePropertyAccessSyntax")
-            clipboard.setPrimaryClip(clip)
+            requireContext().copyToClipboard("Transcribed Text", text)
 
             chatEditText.text.clear()
 

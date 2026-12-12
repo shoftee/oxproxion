@@ -1,9 +1,6 @@
 package io.github.stardomains3.oxproxion
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -173,10 +170,7 @@ class PromptLibraryFragment : Fragment() {
             },
             onCopyClick = { prompt ->
                 // Copy to clipboard
-                val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Prompt", prompt.prompt)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                requireContext().copyToClipboard("Prompt", prompt.prompt)
                 requireContext().toastCopied("Copied to clipboard: ${prompt.title}")
 
                 // Disappear fragments back to ChatFragment

@@ -1,13 +1,10 @@
 package io.github.stardomains3.oxproxion
 
 import android.animation.ObjectAnimator
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
@@ -15,7 +12,6 @@ import android.text.Spanned
 import android.text.TextUtils
 import android.util.Base64
 import android.util.LruCache
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -25,7 +21,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
@@ -450,7 +445,7 @@ class ChatAdapter(
 
         fun bind(message: FlexibleMessage) {
             ensureBubbleColors(itemView.context)
-            messageTextView.setTextColor(customUserTextColor ?: resolveTextColorPrimary(itemView.context))
+            messageTextView.setTextColor(customUserTextColor ?: itemView.context.resolveTextColorPrimary())
             messageTextView.textSize = 16f * currentFontScale / 100f
             messageTextView.typeface = currentTypeface
 
@@ -541,16 +536,10 @@ class ChatAdapter(
 
 
             copyButtonuser.setOnClickListener { //rawUserContent
-                val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Copied Text", rawUserContent)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                itemView.context.copyToClipboard("Copied Text", rawUserContent)
             }
             copyButtonuser.setOnLongClickListener {
-                val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Copied Markdown", rawUserContent)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                itemView.context.copyToClipboard("Copied Markdown", rawUserContent)
                 itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true
             }
@@ -659,7 +648,7 @@ class ChatAdapter(
 
         fun bind(message: FlexibleMessage, position: Int, isSpeaking: Boolean, currentPosition: Int) {
             ensureBubbleColors(itemView.context)
-            messageTextView.setTextColor(customAiTextColor ?: resolveTextColorPrimary(itemView.context))
+            messageTextView.setTextColor(customAiTextColor ?: itemView.context.resolveTextColorPrimary())
             bindReasoning(message)
             bindToolUse(message)
             messageTextView.textSize = 16f * currentFontScale / 100f
@@ -784,18 +773,12 @@ class ChatAdapter(
 
             // 6. BUTTON LISTENERS (Lazy Calculation)
             copyButton.setOnClickListener {
-                val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Copied Text", text)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                itemView.context.copyToClipboard("Copied Text", text)
             }
             copyButton.setOnLongClickListener {
 
 
-                val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Copied Markdown", fullRawMarkdown)
-                @Suppress("UsePropertyAccessSyntax")
-                clipboard.setPrimaryClip(clip)
+                itemView.context.copyToClipboard("Copied Markdown", fullRawMarkdown)
                 itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true
             }
@@ -926,21 +909,6 @@ class ChatAdapter(
         shape = GradientDrawable.RECTANGLE
         setColor(color)
         cornerRadius = 16f * context.resources.displayMetrics.density
-    }
-    private fun resolveTextColorPrimary(context: Context): Int {
-        val tv = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.textColorPrimary, tv, true)
-        return when {
-            // Attr resolved to a plain color — use it directly
-            tv.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
-                    tv.type <= TypedValue.TYPE_LAST_COLOR_INT -> tv.data
-
-            // Attr resolved to a ColorStateList resource — get its default color
-            tv.resourceId != 0 -> ContextCompat.getColor(context, tv.resourceId)
-
-            // Shouldn't happen, but don't crash on it
-            else -> Color.BLACK
-        }
     }
 
 

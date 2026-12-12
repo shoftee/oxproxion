@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
@@ -97,12 +96,12 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         }
         aiTextColorButton.setOnClickListener {
             val ctx = requireContext()
-            val initial = prefs.getAiTextColor(ctx) ?: resolveTextColorPrimary(ctx)
+            val initial = prefs.getAiTextColor(ctx) ?: ctx.resolveTextColorPrimary()
             showColorPickerDialog("AI Text Color", initial) { prefs.setAiTextColor(ctx, it) }
         }
         userTextColorButton.setOnClickListener {
             val ctx = requireContext()
-            val initial = prefs.getUserTextColor(ctx) ?: resolveTextColorPrimary(ctx)
+            val initial = prefs.getUserTextColor(ctx) ?: ctx.resolveTextColorPrimary()
             showColorPickerDialog("User Text Color", initial) { prefs.setUserTextColor(ctx, it) }
         }
         aiTextDefaultButton.setOnClickListener {
@@ -282,22 +281,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
         return if (night) DEFAULT_USER_NIGHT else DEFAULT_USER_DAY
-    }
-
-    private fun resolveTextColorPrimary(context: Context): Int {
-        val tv = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.textColorPrimary, tv, true)
-        return when {
-            // Attr resolved to a plain color — use it directly
-            tv.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
-                    tv.type <= TypedValue.TYPE_LAST_COLOR_INT -> tv.data
-
-            // Attr resolved to a ColorStateList resource — get its default color
-            tv.resourceId != 0 -> ContextCompat.getColor(context, tv.resourceId)
-
-            // Shouldn't happen, but don't crash on it
-            else -> Color.BLACK
-        }
     }
 
 
