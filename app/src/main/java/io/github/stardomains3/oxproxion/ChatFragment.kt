@@ -1805,9 +1805,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Edit this message?")
                     .setMessage("This will load the message into the prompt box for editing and remove it along with all following messages (AI responses and later prompts) from the chat history. This action cannot be undone.\n\nProceed?")
-                    .setNegativeButton("Cancel") { dialog, _ ->
-                        dialog.dismiss()
-                    }
+                    .setNegativeButton("Cancel", null)
                     .setPositiveButton("Edit") { _, _ ->
                         selectedImageBytes = null
                         selectedImageMime = null
@@ -1828,9 +1826,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Resend this message?")
                     .setMessage("This will remove all following messages from the chat, then resend the prompt automatically to generate a new response. This action cannot be undone.\n\nProceed?")
-                    .setNegativeButton("Cancel") { dialog, _ ->
-                        dialog.dismiss()  // Do nothing
-                    }
+                    .setNegativeButton("Cancel", null)
                     .setPositiveButton("Resend") { _, _ ->
                         // NEW: Truncate only AFTER position (keep original user message)
                         viewModel.truncateHistory(position + 1)
@@ -1864,9 +1860,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 val dialog = MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Delete this message?")
                     .setMessage("This will remove the message and all following responses from the chat. This action cannot be undone.\n\nProceed?")
-                    .setNegativeButton("Cancel") { dialog, _ ->
-                        dialog.dismiss()
-                    }
+                    .setNegativeButton("Cancel", null)
                     .setPositiveButton("Delete") { _, _ ->
                         viewModel.deleteMessageAt(position)
                         chatRecyclerView.post {
