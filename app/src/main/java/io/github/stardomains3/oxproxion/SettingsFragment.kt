@@ -16,7 +16,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
         // ---- Categories ----
         view.findViewById<View>(R.id.cardVoice).setOnClickListener {
-            openCategory(VoiceSettingsFragment())
+            openCategory(AssistantSettingsFragment())
         }
 
         view.findViewById<View>(R.id.cardChatAppearance).setOnClickListener {

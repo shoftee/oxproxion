@@ -11,12 +11,10 @@ import org.junit.Test
 data class RequestCase(
     val name: String,
     val model: String = "qwen3:8b",
-    val lanProvider: String = "llama_cpp",
     val reasoningOn: Boolean = false,
     val modelCanReason: Boolean = false,
     val advanced: Boolean = false,
     val effort: String = "medium",
-    val modelEfforts: List<String> = emptyList(),
     val tools: Boolean = false,
     val maxTokensEnabled: Boolean = true,
     val maxTokens: String = "12000",
@@ -43,7 +41,6 @@ data class RequestCase(
                 modelCanReason = modelCanReason,
                 advanced = advanced,
                 effort = effort,
-                modelEfforts = modelEfforts,
             ),
         )
 }
@@ -86,9 +83,7 @@ private val toolRoundHistory = listOf(
     FlexibleMessage("user", JsonPrimitive("Thanks")),
 )
 
-private val lanProviders = listOf("omlx", "llama_cpp", "ollama", "splash", "mlx_lm", "nativ", "lm_studio")
 private val efforts = listOf("default", "none", "minimal", "low", "medium", "high", "xhigh", "max")
-private val advertisedEfforts = listOf(emptyList(), listOf("low", "medium", "high", "xhigh"))
 
 /** Reasoning off, on without the advanced options, and on with each effort. */
 private fun reasoningStates(base: RequestCase): List<RequestCase> = buildList {
@@ -104,37 +99,17 @@ private fun reasoningStates(base: RequestCase): List<RequestCase> = buildList {
 }
 
 val lanRequestCases: List<RequestCase> = buildList {
-    for (provider in lanProviders) for (canReason in listOf(true, false)) for (advertised in advertisedEfforts) {
-        val name = "$provider canReason=$canReason advertised=${advertised.joinToString("+").ifEmpty { "unknown" }}"
-        addAll(
-            reasoningStates(
-                RequestCase(
-                    name, lanProvider = provider, modelCanReason = canReason, modelEfforts = advertised,
-                )
-            )
-        )
+    for (canReason in listOf(true, false)) {
+        addAll(reasoningStates(RequestCase("canReason=$canReason", modelCanReason = canReason)))
     }
-    // oMLX sends the exact level only when the model advertises it.
-    for (effort in listOf("minimal", "max")) {
-        add(
-            RequestCase(
-                "omlx advertised=minimal+max effort=$effort", lanProvider = "omlx", reasoningOn = true,
-                modelCanReason = true, advanced = true, effort = effort, modelEfforts = listOf("minimal", "max"),
-            )
-        )
-    }
-    for (provider in listOf("omlx", "llama_cpp")) {
-        val base = RequestCase(provider, lanProvider = provider)
-        add(base.copy(name = "$provider tools=on", tools = true))
-        add(base.copy(name = "$provider maxTokens=off", maxTokensEnabled = false))
-        add(base.copy(name = "$provider maxTokens=4096", maxTokens = "4096"))
-        add(base.copy(name = "$provider maxTokens=not-a-number", maxTokens = "lots"))
-        add(base.copy(name = "$provider inference=on", inferenceOn = true))
-        add(
-            base.copy(name = "$provider inference=on temperature=not-a-number", inferenceOn = true, temperature = "hot")
-        )
-        add(base.copy(name = "$provider tool-round history", tools = true, messages = toolRoundHistory))
-    }
+    val base = RequestCase("")
+    add(base.copy(name = "tools=on", tools = true))
+    add(base.copy(name = "maxTokens=off", maxTokensEnabled = false))
+    add(base.copy(name = "maxTokens=4096", maxTokens = "4096"))
+    add(base.copy(name = "maxTokens=not-a-number", maxTokens = "lots"))
+    add(base.copy(name = "inference=on", inferenceOn = true))
+    add(base.copy(name = "inference=on temperature=not-a-number", inferenceOn = true, temperature = "hot"))
+    add(base.copy(name = "tool-round history", tools = true, messages = toolRoundHistory))
 }
 
 /** The JSON settings of the HTTP clients, which is what turns a ChatRequest into a body. */
@@ -152,12 +127,10 @@ class ChatRequestBuilderTest {
     private fun resource(name: String) = javaClass.getResource("/request-bodies/$name")!!.readText()
 
     private fun built(cases: List<RequestCase>, stream: Boolean) =
-        recordedBodies(cases) {
-            buildChatRequest(it.model, it.messages, stream, it.settings, LanServer.byId(it.lanProvider))
-        }
+        recordedBodies(cases) { buildChatRequest(it.model, it.messages, stream, it.settings) }
 
-    // The files hold the bodies that the request handlers built before they shared this builder.
-    // A difference here is a change in what a server receives.
+    // The files hold the bodies that the request handlers built for a llama.cpp server before they
+    // shared this builder. A difference here is a change in what the server receives.
     @Test
     fun `streamed LAN bodies match the recorded ones`() =
         assertEquals(resource("lan-streamed.txt"), built(lanRequestCases, stream = true))
@@ -187,34 +160,25 @@ class ChatRequestBuilderTest {
         )
     }
 
-    private fun reasoning(effort: String, advertised: List<String> = emptyList()) = ReasoningSettings(
-        enabled = true, modelCanReason = true, advanced = true, effort = effort, modelEfforts = advertised,
+    private fun reasoning(effort: String, canReason: Boolean = true, enabled: Boolean = true) = ReasoningSettings(
+        enabled = enabled, modelCanReason = canReason, advanced = true, effort = effort,
     )
 
     @Test
-    fun `oMLX gets the exact effort when the model advertises it and none at the top level when thinking is off`() {
-        val exact = OmlxServer.reasoningFields(reasoning("max", advertised = listOf("low", "max")))
-        assertEquals("max", exact.reasoningEffort)
-        assertEquals(JsonPrimitive("max"), exact.chatTemplateKwargs?.get("reasoning_effort"))
-
-        val off = OmlxServer.reasoningFields(reasoning("none"))
-        assertNull(off.reasoningEffort)
-        assertEquals(false, off.enableThinking)
-        assertEquals(
-            mapOf("enable_thinking" to JsonPrimitive(false), "reasoning_effort" to JsonPrimitive("none")),
-            off.chatTemplateKwargs
-        )
-    }
-
-    @Test
-    fun `llama_cpp sends a mapped effort only for a concrete level`() {
+    fun `an effort is sent, mapped, only for a concrete level`() {
         assertEquals("high", LlamaCppServer.reasoningFields(reasoning("xhigh")).reasoningEffort)
         assertNull(LlamaCppServer.reasoningFields(reasoning("default")).reasoningEffort)
         assertNull(LlamaCppServer.reasoningFields(reasoning("none")).reasoningEffort)
-        assertEquals(
-            mapOf("enable_thinking" to JsonPrimitive(true)),
-            LlamaCppServer.reasoningFields(reasoning("xhigh")).chatTemplateKwargs
-        )
+    }
+
+    @Test
+    fun `the thinking switch goes to the chat template of a model that can reason`() {
+        val on = mapOf("enable_thinking" to JsonPrimitive(true))
+        val off = mapOf("enable_thinking" to JsonPrimitive(false))
+        assertEquals(on, LlamaCppServer.reasoningFields(reasoning("xhigh")).chatTemplateKwargs)
+        assertEquals(off, LlamaCppServer.reasoningFields(reasoning("none")).chatTemplateKwargs)
+        assertEquals(off, LlamaCppServer.reasoningFields(reasoning("high", enabled = false)).chatTemplateKwargs)
+        assertNull(LlamaCppServer.reasoningFields(reasoning("high", canReason = false)).chatTemplateKwargs)
     }
 
     @Test

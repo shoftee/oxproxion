@@ -8,7 +8,7 @@
         errorLine2="              ~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="527"
+            line="492"
             column="15"/>
     </issue>
 
@@ -41,7 +41,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="61"
+            line="60"
             column="9"/>
     </issue>
 
@@ -52,7 +52,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/PermissionsSettingsFragment.kt"
-            line="234"
+            line="226"
             column="26"/>
     </issue>
 
@@ -96,7 +96,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2309"
+            line="2108"
             column="26"/>
     </issue>
 
@@ -107,7 +107,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2315"
+            line="2114"
             column="26"/>
     </issue>
 
@@ -118,7 +118,7 @@
         errorLine2="                            ~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatViewModel.kt"
-            line="2308"
+            line="2107"
             column="29"/>
     </issue>
 
@@ -129,7 +129,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/BotModelAdapter.kt"
-            line="66"
+            line="65"
             column="9"/>
     </issue>
 
@@ -195,7 +195,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="207"
+            line="199"
             column="31"/>
     </issue>
 
@@ -206,7 +206,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="617"
+            line="589"
             column="17"/>
     </issue>
 
@@ -217,7 +217,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/LanModelsAdapter.kt"
-            line="29"
+            line="26"
             column="9"/>
     </issue>
 
@@ -228,7 +228,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/LanModelsAdapter.kt"
-            line="39"
+            line="36"
             column="9"/>
     </issue>
 
@@ -476,6 +476,17 @@
         errorLine1="    android:background=&quot;?attr/colorSurface&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
+            file="src/main/res/layout/fragment_settings_assistant.xml"
+            line="8"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.Oxproxion`)"
+        errorLine1="    android:background=&quot;?attr/colorSurface&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
             file="src/main/res/layout/fragment_settings_chat_appearance.xml"
             line="8"
             column="5"/>
@@ -566,17 +577,6 @@
         <location
             file="src/main/res/layout/fragment_settings_utility_models.xml"
             line="7"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.Oxproxion`)"
-        errorLine1="    android:background=&quot;?attr/colorSurface&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="8"
             column="5"/>
     </issue>
 
@@ -758,17 +758,6 @@
         errorLine1="        app:showAsAction=&quot;always&quot; />"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/menu/lan_models_menu.xml"
-            line="9"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="AlwaysShowAction"
-        message="Prefer &quot;`ifRoom`&quot; instead of &quot;`always`&quot;"
-        errorLine1="        app:showAsAction=&quot;always&quot; />"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/menu/proxy_settings_menu.xml"
             line="9"
             column="9"/>
@@ -802,17 +791,6 @@
             file="src/main/res/menu/wireguard_settings_menu.xml"
             line="14"
             column="9"/>
-    </issue>
-
-    <issue
-        id="Autofill"
-        message="Missing `autofillHints` attribute"
-        errorLine1="            &lt;EditText"
-        errorLine2="             ~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_transcription.xml"
-            line="24"
-            column="14"/>
     </issue>
 
     <issue
@@ -1190,24 +1168,13 @@
     </issue>
 
     <issue
-        id="LabelFor"
-        message="Missing accessibility label: provide either a view with an `android:labelFor` that references this view or provide an `android:hint`"
-        errorLine1="            &lt;EditText"
-        errorLine2="             ~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_transcription.xml"
-            line="24"
-            column="14"/>
-    </issue>
-
-    <issue
         id="SetTextI18n"
         message="String literal in `setText` can not be translated. Use Android resources instead."
         errorLine1="            row.findViewById&lt;TextView>(R.id.textModelName).text = &quot;Default&quot;"
         errorLine2="                                                                   ~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/BotModelPickerFragment.kt"
-            line="122"
+            line="121"
             column="68"/>
     </issue>
 
@@ -1229,7 +1196,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="664"
+            line="636"
             column="28"/>
     </issue>
 
@@ -1242,6 +1209,39 @@
             file="src/main/java/io/github/stardomains3/oxproxion/DisplaySettingsFragment.kt"
             line="242"
             column="30"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        emptyText.text = &quot;No models found.\nMake sure the server is running and has models loaded.&quot;"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/stardomains3/oxproxion/LanModelsFragment.kt"
+            line="105"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="        emptyText.text = &quot;No models found.\nMake sure the server is running and has models loaded.&quot;"
+        errorLine2="                          ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/stardomains3/oxproxion/LanModelsFragment.kt"
+            line="105"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="        emptyText.text = &quot;No models found.\nMake sure the server is running and has models loaded.&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/stardomains3/oxproxion/LanModelsFragment.kt"
+            line="105"
+            column="45"/>
     </issue>
 
     <issue
@@ -1405,7 +1405,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
-            line="165"
+            line="162"
             column="47"/>
     </issue>
 
@@ -1416,217 +1416,8 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
-            line="167"
+            line="164"
             column="47"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            etTranscription.setText(&quot;Permission denied. Cannot transcribe.&quot;)"
-        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="47"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            btnAction.text = &quot;Retry&quot;"
-        errorLine2="                              ~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="48"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            etTranscription.setText(&quot;Listening...&quot;)"
-        errorLine2="                                     ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="139"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            btnAction.text = &quot;Stop / Transcribe&quot;"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="141"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            etTranscription.setText(&quot;Error starting mic&quot;)"
-        errorLine2="                                     ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="146"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            btnAction.text = &quot;Retry&quot;"
-        errorLine2="                              ~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="147"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                etTranscription.setText(&quot;Recording was too short&quot;)"
-        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="187"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                etTranscription.setText(&quot;Error: Empty or corrupted recording&quot;)"
-        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="189"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="            btnAction.text = &quot;Try Again&quot;"
-        errorLine2="                              ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="191"
-            column="31"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                etTranscription.setText(&quot;Transcribing...&quot;)"
-        errorLine2="                                         ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="199"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                    btnAction.text = &quot;Try Again&quot;"
-        errorLine2="                                      ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="218"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                    etTranscription.setText(&quot;Could not understand audio.&quot;)"
-        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="224"
-            column="46"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                    btnAction.text = &quot;Try Again&quot;"
-        errorLine2="                                      ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="225"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="                etTranscription.setText(&quot;Error: ${e.message}&quot;)"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="232"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                etTranscription.setText(&quot;Error: ${e.message}&quot;)"
-        errorLine2="                                         ~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="232"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="                btnAction.text = &quot;Try Again&quot;"
-        errorLine2="                                  ~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/Transactivity.kt"
-            line="233"
-            column="35"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Copy&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Copy&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_transcription.xml"
-            line="42"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Start Recording&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Start Recording&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_transcription.xml"
-            line="52"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Quit&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Quit&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_transcription.xml"
-            line="61"
-            column="17"/>
     </issue>
 
     <issue
@@ -1664,23 +1455,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Transcription&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Transcription&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="52"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;No models match&quot;, should use `@string` resource"
         errorLine1="            android:text=&quot;No models match&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="90"
+            line="83"
             column="13"/>
     </issue>
 
@@ -1691,7 +1471,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/bottom_sheet_model_picker.xml"
-            line="101"
+            line="94"
             column="13"/>
     </issue>
 
@@ -1791,17 +1571,6 @@
         <location
             file="src/main/res/layout/dialog_add_model.xml"
             line="62"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Transcription&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;Transcription&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/dialog_add_model.xml"
-            line="72"
             column="13"/>
     </issue>
 
@@ -2208,18 +1977,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat.xml"
-            line="506"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Push to talk&quot;, should use `@string` resource"
-        errorLine1="                        android:contentDescription=&quot;Push to talk&quot;"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_chat.xml"
-            line="534"
+            line="487"
             column="25"/>
     </issue>
 
@@ -2390,9 +2148,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Reads replies aloud and sends automatically after each voice transcription&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Reads replies aloud and sends automatically after each voice transcription&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Reads replies aloud and sends what you speak as soon as it is recognised&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Reads replies aloud and sends what you speak as soon as it is recognised&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_chat_settings.xml"
             line="183"
@@ -2643,9 +2401,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Voice&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Voice&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Digital Assistant&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Digital Assistant&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings.xml"
             line="109"
@@ -2654,9 +2412,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Speech-to-text and the digital assistant&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Speech-to-text and the digital assistant&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Model and prompt when oxproxion is the assistant app&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Model and prompt when oxproxion is the assistant app&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings.xml"
             line="113"
@@ -2924,6 +2682,39 @@
         <location
             file="src/main/res/layout/fragment_settings_ai_behavior.xml"
             line="134"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Used when oxproxion is the device&apos;s assistant app (Android Settings > Apps > Default apps). Each use starts a new chat, listed under Chats > Assistant chats. It starts with the New Chat Defaults; a model or prompt chosen here replaces them.&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Used when oxproxion is the device&apos;s assistant app (Android Settings > Apps > Default apps). Each use starts a new chat, listed under Chats > Assistant chats. It starts with the New Chat Defaults; a model or prompt chosen here replaces them.&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/fragment_settings_assistant.xml"
+            line="35"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Assistant Model&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Assistant Model&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/fragment_settings_assistant.xml"
+            line="45"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Assistant System Prompt&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Assistant System Prompt&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/fragment_settings_assistant.xml"
+            line="62"
             column="25"/>
     </issue>
 
@@ -3391,23 +3182,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Server type&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Server type&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="87"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Authentication&quot;, should use `@string` resource"
         errorLine1="                android:text=&quot;Authentication&quot; />"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_lan.xml"
-            line="97"
+            line="81"
             column="17"/>
     </issue>
 
@@ -3418,40 +3198,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_lan.xml"
-            line="105"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;oMLX admin key&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;oMLX admin key&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="121"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Admin key&quot;, should use `@string` resource"
-        errorLine1="                android:hint=&quot;Admin key&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="131"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Used to show if model is loaded. Usually the same as your main oMLX API key.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Used to show if model is loaded. Usually the same as your main oMLX API key.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_lan.xml"
-            line="150"
+            line="89"
             column="17"/>
     </issue>
 
@@ -3462,7 +3209,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_lan.xml"
-            line="159"
+            line="108"
             column="17"/>
     </issue>
 
@@ -3490,9 +3237,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Local endpoint and provider&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Local endpoint and provider&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Endpoint and API key&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Endpoint and API key&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_network.xml"
             line="43"
@@ -3809,34 +3556,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Microphone&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Microphone&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="39"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Needed for voice input, push-to-talk, watermark transcription and audio message recording.&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Needed for voice input, push-to-talk, watermark transcription and audio message recording.&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="43"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Camera&quot;, should use `@string` resource"
         errorLine1="                        android:text=&quot;Camera&quot; />"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="59"
+            line="39"
             column="25"/>
     </issue>
 
@@ -3847,7 +3572,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="63"
+            line="43"
             column="25"/>
     </issue>
 
@@ -3858,7 +3583,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="79"
+            line="59"
             column="25"/>
     </issue>
 
@@ -3869,7 +3594,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="83"
+            line="63"
             column="25"/>
     </issue>
 
@@ -3880,18 +3605,18 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="99"
+            line="79"
             column="25"/>
     </issue>
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Required on Android 16+ to talk to LAN models (Ollama, LM Studio, llama.cpp, MLX LM, Hermes Agent).&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Required on Android 16+ to talk to LAN models (Ollama, LM Studio, llama.cpp, MLX LM, Hermes Agent).&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Required on Android 16+ to talk to the LAN server.&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;Required on Android 16+ to talk to the LAN server.&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="103"
+            line="83"
             column="25"/>
     </issue>
 
@@ -3902,7 +3627,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="113"
+            line="93"
             column="17"/>
     </issue>
 
@@ -3913,7 +3638,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="123"
+            line="103"
             column="25"/>
     </issue>
 
@@ -3924,7 +3649,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="127"
+            line="107"
             column="25"/>
     </issue>
 
@@ -3935,7 +3660,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="143"
+            line="123"
             column="25"/>
     </issue>
 
@@ -3946,7 +3671,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="147"
+            line="127"
             column="25"/>
     </issue>
 
@@ -3957,7 +3682,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="163"
+            line="143"
             column="25"/>
     </issue>
 
@@ -3968,7 +3693,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="167"
+            line="147"
             column="25"/>
     </issue>
 
@@ -3979,7 +3704,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="177"
+            line="157"
             column="17"/>
     </issue>
 
@@ -3990,7 +3715,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="187"
+            line="167"
             column="25"/>
     </issue>
 
@@ -4001,7 +3726,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_permissions.xml"
-            line="191"
+            line="171"
             column="25"/>
     </issue>
 
@@ -4101,127 +3826,6 @@
         <location
             file="src/main/res/layout/fragment_settings_utility_models.xml"
             line="41"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Speech-to-text&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Speech-to-text&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="32"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Voice Input&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Voice Input&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="42"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Speech is transcribed by a model on your LAN server&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Speech is transcribed by a model on your LAN server&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="46"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Speech-to-text model&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Speech-to-text model&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="62"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Watermark Transcription&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Watermark Transcription&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="84"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Push to Talk (auto-send)&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Push to Talk (auto-send)&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="103"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Digital Assistant&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Digital Assistant&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="114"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Used when oxproxion is the device&apos;s assistant app (Android Settings > Apps > Default apps). Each use starts a new chat, listed under Chats > Assistant chats. It starts with the New Chat Defaults; a model or prompt chosen here replaces them.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Used when oxproxion is the device&apos;s assistant app (Android Settings > Apps > Default apps). Each use starts a new chat, listed under Chats > Assistant chats. It starts with the New Chat Defaults; a model or prompt chosen here replaces them.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="121"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Assistant Opens&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Assistant Opens&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="131"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Assistant Model&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Assistant Model&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="148"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Assistant System Prompt&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Assistant System Prompt&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_settings_voice.xml"
-            line="165"
             column="25"/>
     </issue>
 
@@ -4436,17 +4040,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Unload all models&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Unload all models&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/lan_models_menu.xml"
-            line="12"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;In your models&quot;, should use `@string` resource"
         errorLine1="        android:contentDescription=&quot;In your models&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -4458,23 +4051,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Load status&quot;, should use `@string` resource"
-        errorLine1="        android:contentDescription=&quot;Load status&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_lan_model.xml"
-            line="46"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Unload model&quot;, should use `@string` resource"
         errorLine1="        android:contentDescription=&quot;Unload model&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/list_item_lan_model.xml"
-            line="55"
+            line="47"
             column="9"/>
     </issue>
 
@@ -4485,7 +4067,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/list_item_lan_model.xml"
-            line="67"
+            line="59"
             column="9"/>
     </issue>
 

@@ -12,7 +12,6 @@
     <string name="cd_remove_attachment">Remove attachment</string>
     <string name="cd_scroll_top">Scroll to top</string>
     <string name="cd_scroll_bottom">Scroll to bottom</string>
-    <string name="cd_copy_transcription">Copy transcription</string>
     <string name="cd_voice_input">Voice input</string>
     <string name="cd_clear_input">Clear input</string>
     <string name="cd_new_chat">New chat</string>

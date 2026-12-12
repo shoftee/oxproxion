@@ -27,8 +27,6 @@ data class ChatRequest(
     @SerialName("chat_template_kwargs")
     val chatTemplateKwargs: Map<String, JsonElement>? = null,
     @SerialName("reasoning_effort") val reasoningEffort: String? = null,
-    @SerialName("enable_thinking")
-    val enableThinking: Boolean? = null,
 )
 
 

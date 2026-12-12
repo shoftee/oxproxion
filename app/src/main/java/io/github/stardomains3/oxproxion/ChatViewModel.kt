@@ -33,8 +33,6 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.forms.formData
-import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -43,14 +41,11 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readLine
-import java.io.EOFException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Collections
@@ -173,10 +168,7 @@ class ChatViewModel(
     fun isReasoningModel(modelIdentifier: String?): Boolean =
         knownModel(modelIdentifier)?.isReasoningCapable ?: false
 
-    fun isTranscriptionModel(modelIdentifier: String?): Boolean =
-        knownModel(modelIdentifier)?.isTranscription ?: false
-
-    /** What all three clients share: lenient JSON bodies and the app's User-Agent. */
+    /** What both clients share: lenient JSON bodies and the app's User-Agent. */
     private fun HttpClientConfig<OkHttpConfig>.installJsonAndUserAgent() {
         install(ContentNegotiation) {
             json(Json {
@@ -217,31 +209,6 @@ class ChatViewModel(
                     callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                     writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                     connectTimeout(60_000L, TimeUnit.MILLISECONDS)
-                }
-            }
-        }
-    }
-
-    private fun createTransLanHttpClient(): HttpClient {
-        val timeoutMs = sharedPreferencesHelper.getTimeoutMinutes().toLong() * 60_000L
-        val allowInsecureTls = sharedPreferencesHelper.getAllowInsecureLanTls()
-        return HttpClient(OkHttp) {
-            installJsonAndUserAgent()
-            engine {
-                config {
-                    // Disable connection pooling specifically for STT to avoid stale socket errors
-                    connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.NANOSECONDS))
-                    retryOnConnectionFailure(true)
-                    // --- START SSL BYPASS (Strictly for LAN) ---
-                    if (allowInsecureTls) {
-                        applyInsecureLanTlsIfEnabled()
-                    }
-                    // --- END SSL BYPASS ---
-                    addInterceptor(CompressionInterceptor(Brotli, Gzip))
-                    readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                    callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                    writeTimeout(30_000L, TimeUnit.MILLISECONDS)
-                    connectTimeout(3_500L, TimeUnit.MILLISECONDS)
                 }
             }
         }
@@ -437,13 +404,12 @@ class ChatViewModel(
     private var httpClient: HttpClient
     private var lanHttpClient: HttpClient
     private var lanConnectionPool = okhttp3.ConnectionPool(3, 90, TimeUnit.SECONDS)
-    private var lanTranscriptionHttpClient: HttpClient
     private val sharedPreferencesHelper: SharedPreferencesHelper =
         SharedPreferencesHelper(application)
 
     // The clients are vars that get replaced, so the helpers ask for the current one each time.
     private val searchClients =
-        SearchClients(sharedPreferencesHelper, { httpClient }, { lanHttpClient })
+        SearchClients(sharedPreferencesHelper) { httpClient }
     private val workspaceFiles =
         WorkspaceFiles(application.applicationContext, sharedPreferencesHelper)
     private val toolDispatcher = ToolDispatcher(object : ToolEnvironment {
@@ -468,7 +434,6 @@ class ChatViewModel(
         })
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
-        lanTranscriptionHttpClient = createTransLanHttpClient()
 
         _activeChatModel.value = sharedPreferencesHelper.getPreferenceModelnew()
         _isStreamingEnabled.value = sharedPreferencesHelper.getStreamingPreference()
@@ -529,7 +494,6 @@ class ChatViewModel(
         _chatMessages.removeObserver(draftObserver)
         httpClient.close()
         lanHttpClient.close()
-        lanTranscriptionHttpClient.close()
     }
 
 
@@ -810,149 +774,6 @@ class ChatViewModel(
         }
     }
 
-    suspend fun transcribeAudioForInput(
-        audioBytes: ByteArray,
-        audioFormat: String,
-        fileName: String
-    ): String? {
-        if (!sharedPreferencesHelper.getVoiceInputEnabled()) {
-            _toastUiEvent.postValue(Event("Voice input is disabled"))
-            return null
-        }
-        val modelId = sharedPreferencesHelper.getVoiceInputModel()
-        if (modelId.isBlank()) {
-            _toastUiEvent.postValue(Event("Voice input model not set"))
-            return null
-        }
-
-        return withContext(Dispatchers.IO) {
-            // Try up to 2 times to handle stale sockets cleanly
-            repeat(2) { attempt ->
-                try {
-                    val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
-                    if (lanEndpoint.isNullOrBlank()) {
-                        _toastUiEvent.postValue(Event("LAN endpoint not configured"))
-                        return@withContext null
-                    }
-
-                    val response = executeWithLanFallback(null) { markConnected ->
-                        lanTranscriptionHttpClient.submitFormWithBinaryData(
-                            url = "$lanEndpoint/v1/audio/transcriptions",
-                            formData = formData {
-                                append("file", audioBytes, Headers.build {
-                                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
-                                    append(HttpHeaders.ContentType, "audio/$audioFormat")
-                                })
-                                append("model", modelId)
-                            }
-                        ) {
-                            header("Authorization", lanAuthorization())
-                            header(HttpHeaders.Connection, "close")
-                        }.also { markConnected() }
-                    }
-
-                    if (!response.status.isSuccess()) {
-                        val errorBody = try {
-                            response.bodyAsText()
-                        } catch (e: Exception) {
-                            e.rethrowIfCancelled()
-                            "No details"
-                        }
-                        _toastUiEvent.postValue(Event("LAN transcription failed: ${response.status} - $errorBody"))
-                        return@withContext null
-                    }
-                    val result = response.body<JsonObject>()
-                    return@withContext result["text"]?.jsonPrimitive?.content
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    val message = e.message ?: ""
-                    val isStaleSocket = e is EOFException ||
-                            message.contains("unexpected end of stream", ignoreCase = true) ||
-                            message.contains("Connection reset", ignoreCase = true) ||
-                            message.contains("Broken pipe", ignoreCase = true)
-
-                    if (!isStaleSocket || attempt == 1) {
-                        _toastUiEvent.postValue(Event("Transcription error: ${e.message}"))
-                        return@withContext null
-                    }
-
-                    delay(200L.milliseconds)
-                }
-            }
-            null
-        }
-    }
-
-    fun sendTranscriptionLan(audioBytes: ByteArray, audioFormat: String, fileName: String) {
-        val modelId = _activeChatModel.value ?: return
-        val lanEndpoint = sharedPreferencesHelper.getLanEndpoint() ?: return
-
-        val thinkingMessage = THINKING_MESSAGE
-        val uiMessages = _chatMessages.value?.toMutableList() ?: mutableListOf()
-        uiMessages.add(thinkingMessage)
-        _chatMessages.value = uiMessages
-        _isAwaitingResponse.value = true
-
-        networkJob = viewModelScope.launch {
-            try {
-                val response = withContext(Dispatchers.IO) {
-                    executeWithLanFallback(thinkingMessage) { markConnected ->
-                        lanHttpClient.submitFormWithBinaryData(
-                            url = "$lanEndpoint/v1/audio/transcriptions",
-                            formData = formData {
-                                append("file", audioBytes, Headers.build {
-                                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
-                                    append(HttpHeaders.ContentType, "audio/$audioFormat")
-                                })
-                                append("model", modelId)
-                            }
-                        ) {
-                            header("Authorization", lanAuthorization())
-                        }.also { markConnected() }
-                    }
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        "No details"
-                    }
-                    throw Exception("LAN Transcription failed: ${response.status} - $errorBody")
-                }
-
-                val result = response.body<JsonObject>()
-                val transcribedText =
-                    result["text"]?.jsonPrimitive?.content ?: "No transcription received."
-
-                withContext(Dispatchers.Main) {
-                    updateMessages { list ->
-                        val index = indexOfMessage(list, thinkingMessage)
-                        if (index != -1) {
-                            list[index] = FlexibleMessage(
-                                role = "assistant",
-                                content = JsonPrimitive(transcribedText)
-                            )
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                withContext(Dispatchers.Main) {
-                    handleError(e, thinkingMessage)
-                }
-            } finally {
-                _isAwaitingResponse.postValue(false)
-                _scrollToBottomEvent.postValue(Event(Unit))
-                // Only if a newer request has not taken the slot in the meantime.
-                if (networkJob === coroutineContext[Job]) networkJob = null
-            }
-        }
-    }
-
     // Specialized resend for existing user prompt (keeps original UI bubble intact)
     fun resendExistingPrompt(userMessageIndex: Int, systemMessage: String? = null) {
         if (userMessageIndex < 0 || userMessageIndex >= (_chatMessages.value?.size ?: 0)) {
@@ -1039,8 +860,6 @@ class ChatViewModel(
 
         // ---- ONE place decides which tools don't apply right now ----
         val excluded = buildSet {
-            // web_search runs on the server, and not every kind of server has it
-            if (!lanServer().hasWebSearch) add("web_search")
             // Brave and Exa run on the user's own keys; without one their tools can only fail
             if (!sharedPreferencesHelper.hasApiKey(SharedPreferencesHelper.ALIAS_BRAVE)) {
                 addAll(listOf("brave_search", "brave_news", "find_nearby_places"))
@@ -1215,7 +1034,7 @@ class ChatViewModel(
     ): ChatReply = withContext(Dispatchers.IO) {
         val url = chatCompletionsUrl() ?: throw IllegalStateException("LAN endpoint not configured")
         val chatRequest = buildChatRequest(
-            model, messages, stream, chatRequestSettings(model), lanServer()
+            model, messages, stream, chatRequestSettings(model)
         )
         // A call that cannot connect may bring the WireGuard tunnel up and run once more.
         val reply = if (stream) {
@@ -1244,13 +1063,11 @@ class ChatViewModel(
 
     private fun lanAuthorization(): String = sharedPreferencesHelper.lanAuthHeaderValue()
 
-    internal fun lanServer(): LanServer = sharedPreferencesHelper.getLanServer()
-
     /** The configured server, for a request to it. Throws when no endpoint is set. */
     private fun lanConnection(): LanConnection {
         val endpoint = sharedPreferencesHelper.getLanEndpoint()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("LAN endpoint not configured. Please set it in settings.")
-        return LanConnection(endpoint, lanAuthorization(), lanHttpClient) { it.isLanUnreachable() }
+        return LanConnection(endpoint, lanAuthorization(), lanHttpClient)
     }
 
     /** Whether a message can go out: there is a model and a server to send it to. Says so if not. */
@@ -1301,7 +1118,6 @@ class ChatViewModel(
                 modelCanReason = isReasoningModel(model),
                 advanced = prefs.getAdvancedReasoningEnabled(),
                 effort = prefs.getReasoningEffort(),
-                modelEfforts = knownModel(model)?.reasoningEfforts.orEmpty(),
             ),
         )
     }
@@ -1383,10 +1199,8 @@ class ChatViewModel(
     fun refreshHttpClient() {
         httpClient.close()
         lanHttpClient.close()
-        lanTranscriptionHttpClient.close()
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
-        lanTranscriptionHttpClient = createTransLanHttpClient()
     }
 
     private fun handleError(e: Throwable, thinkingMessage: FlexibleMessage?) {
@@ -1797,15 +1611,8 @@ class ChatViewModel(
     ): UtilityAnswer? {
         val model = resolveUtilityModel() ?: return null
         val url = chatCompletionsUrl() ?: return null
-        val known = knownModel(model)
-        val thinkingOff = lanServer().reasoningFields(
-            ReasoningSettings(
-                enabled = false,
-                modelCanReason = known?.isReasoningCapable == true,
-                advanced = false,
-                effort = "default",
-                modelEfforts = known?.reasoningEfforts.orEmpty(),
-            )
+        val thinkingOff = LlamaCppServer.reasoningFields(
+            ReasoningSettings(enabled = false, modelCanReason = isReasoningModel(model), advanced = false, effort = "default")
         )
         val request = ChatRequest(
             model = model,
@@ -1813,7 +1620,6 @@ class ChatViewModel(
             max_tokens = maxTokens,
             temperature = temperature,
             reasoningEffort = thinkingOff.reasoningEffort,
-            enableThinking = thinkingOff.enableThinking,
             chatTemplateKwargs = thinkingOff.chatTemplateKwargs,
         )
         return try {
@@ -1973,9 +1779,6 @@ class ChatViewModel(
         return utilityCompletion("Correction", messages, timeoutMs = 15_000L, maxTokens = 10_000)?.content
     }
 
-    fun getSupportedReasoningEfforts(modelId: String?): List<String> =
-        knownModel(modelId)?.reasoningEfforts.orEmpty()
-
 
     fun modelExists(apiIdentifier: String): Boolean {
         return sharedPreferencesHelper.getCustomModels().any { it.apiIdentifier.equals(apiIdentifier, ignoreCase = true) }
@@ -2001,13 +1804,12 @@ class ChatViewModel(
     }
 
     fun startLanModelsFetch() {
-        val server = lanServer()
         lanFetchJob?.cancel()  // Cancel prior fetch
         _lanModelsLoading.value = true
         lanFetchJob = viewModelScope.launch {
             try {
                 _lanModels.value = executeWithLanFallback(thinkingMessage = null) { markConnected ->
-                    server.fetchModels(lanConnection()).also { markConnected() }
+                    LlamaCppServer.fetchModels(lanConnection()).also { markConnected() }
                 }
                 _lanModelsLoading.value = false
             } catch (e: CancellationException) {
@@ -2015,23 +1817,20 @@ class ChatViewModel(
                     _lanModels.value = emptyList()
                     _lanModelsLoading.value = false
                     _toastUiEvent.value =
-                        Event("LAN models timeout (10s, ${server.name}). Check server/endpoint.")
+                        Event("The server did not list its models within 10 seconds. Check the server and the endpoint.")
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 _lanModels.value = emptyList()
                 _lanModelsLoading.value = false
-                _toastUiEvent.value = Event("LAN fetch failed (${server.name}): ${e.message}")
+                _toastUiEvent.value = Event("Could not list the server's models: ${e.message}")
             }
         }
     }
 
-    // What these do, and whether they do anything, is up to the kind of server: see LanServer.modelLoading.
-    suspend fun loadLanModel(model: LlmModel): Boolean = lanServer().loadModel(lanConnection(), model)
+    suspend fun loadLanModel(model: LlmModel): Boolean = LlamaCppServer.loadModel(lanConnection(), model)
 
-    suspend fun unloadLanModel(model: LlmModel): Boolean = lanServer().unloadModel(lanConnection(), model)
-
-    suspend fun unloadAllLanModels(): Boolean = lanServer().unloadAllModels(lanConnection())
+    suspend fun unloadLanModel(model: LlmModel): Boolean = LlamaCppServer.unloadModel(lanConnection(), model)
 
     /** Applies the user's proxy to a PUBLIC OkHttp client. Never call this on LAN clients. */
     private fun okhttp3.OkHttpClient.Builder.applyPublicProxy() {

@@ -30,6 +30,18 @@ class SharedPreferencesHelper(context: Context) {
 
     init {
         removeOpenRouterLeftovers()
+        removeServerKindLeftovers()
+    }
+
+    /** Removes, once, what the choice between kinds of server left behind: the choice and oMLX's admin key. */
+    private fun removeServerKindLeftovers() {
+        if (mainPrefs.getBoolean(KEY_SERVER_KINDS_REMOVED, false)) return
+        clearApiKey("lan_admin_key")
+        mainPrefs.edit {
+            remove("lan_admin_key")   // where the admin key was before it was encrypted
+            remove("lan_provider")
+            putBoolean(KEY_SERVER_KINDS_REMOVED, true)
+        }
     }
 
     /**
@@ -89,6 +101,7 @@ class SharedPreferencesHelper(context: Context) {
         private var timeoutListener: OnTimeoutChangedListener? = null
 
         private const val KEY_OPENROUTER_REMOVED = "openrouter_removed"
+        private const val KEY_SERVER_KINDS_REMOVED = "server_kinds_removed"
         const val ALIAS_BRAVE = "brave_search_api_key"
         const val ALIAS_EXA = "exa_api_key"
         private const val KEY_PROXY_ENABLED = "proxy_enabled"
@@ -97,11 +110,9 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_PROXY_PORT = "proxy_port"
         private const val KEY_PROXY_BYPASS = "proxy_bypass"
         private const val KEY_TOOL_APPROVAL = "tool_approval_enabled"
-        private const val PREF_LAN_ADMIN_KEY = "lan_admin_key"
         private const val KEY_WG_AUTO_ENABLED = "wg_auto_enabled"
         private const val KEY_WG_TUNNEL_NAME = "wg_tunnel_name"
         private const val PREF_ALLOW_INSECURE_LAN_TLS = "allow_insecure_lan_tls"
-        private const val KEY_WATERMARK_STT_ENABLED = "watermark_stt_enabled"
         private const val KEY_WATERMARK_ICON_VISIBLE = "watermark_icon_visible"
         private const val PREF_LAN_TLS_NOTICE_SHOWN = "lan_tls_notice_shown"
         const val NOTI_ACTION_COPY = "copy"
@@ -109,9 +120,6 @@ class SharedPreferencesHelper(context: Context) {
         const val NOTI_ACTION_DISMISS = "dismiss"
         // In companion object:
 
-        private const val KEY_VOICE_INPUT_MODEL = "voice_input_model"   // before per-provider models
-        private const val KEY_VOICE_INPUT_MODEL_LAN = "voice_input_model_lan"
-        private const val KEY_VOICE_INPUT_PROVIDER = "voice_input_provider" // "lan" or "off"
         private const val KEY_THEME_MODE = "theme_mode"
         const val THEME_SYSTEM = 0
         const val THEME_LIGHT = 1
@@ -146,7 +154,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_EXPANDABLE_INPUT = "expandable_input_enabled"
         const val LAN_API_KEY = "lan_api_key"
         private const val ALIAS_LAN_API_KEY = "lan_api_key"
-        private const val ALIAS_LAN_ADMIN_KEY = "lan_admin_key"
         const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val KEY_TIMEOUT_MINUTES = "timeout_minutes"
         const val BUBBLE_COLOR_UNSET = Int.MIN_VALUE   // -1 is a valid color (white), so use this
@@ -160,7 +167,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val MAX_TOKENS_ENABLED = "max_tokens_enabled"
         private const val KEY_CUSTOM_PROMPTS = "custom_prompts"
         private const val KEY_SCROLL_PROGRESS_ENABLED = "scroll_progress_enabled"
-        const val LAN_PROVIDER_KEY = "lan_provider"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         // Removed settings; read once by migrateNotiActionsIfNeeded.
         private const val KEY_USE_COPY_BUTTON = "use_copy_button"
@@ -170,11 +176,8 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_LAN_ENDPOINT = "lan_endpoint"
         private const val KEY_PRESETS =
             "user_presets"   // removed feature; read once by migrateAssistantPresets
-        private const val KEY_ASSISTANT_MODE = "assistant_mode"
         private const val KEY_ASSISTANT_MODEL = "assistant_model"
         private const val KEY_ASSISTANT_SYSTEM_MESSAGE = "assistant_system_message"
-        const val ASSISTANT_CHAT = "chat"
-        const val ASSISTANT_TRANSCRIPTION = "transcription"
         private const val KEY_SELECTED_FONT = "selected_font"
         private const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
         private const val KEY_CONVERSATION_MODE_ENABLED = "conversation_mode_enabled"
@@ -199,13 +202,6 @@ class SharedPreferencesHelper(context: Context) {
     }
 
 
-
-    fun getPushToTalkEnabled(): Boolean =
-        mainPrefs.getBoolean("push_to_talk_enabled", false)
-
-    fun savePushToTalkEnabled(enabled: Boolean) {
-        mainPrefs.edit { putBoolean("push_to_talk_enabled", enabled) }
-    }
 
     fun getCustomPrompts(): List<Prompt> {
         return decodeStored<List<Prompt>>(KEY_CUSTOM_PROMPTS)?.map { it.copy() } ?: emptyList()
@@ -245,12 +241,8 @@ class SharedPreferencesHelper(context: Context) {
     fun saveInferenceTopPValue(value: String) =
         mainPrefs.edit { putString(KEY_INFERENCE_TOP_P_VALUE, value) }
 
-    fun getLanAdminKey(): String = readLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY)
-
-    fun setLanAdminKey(key: String) = writeLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY, key)
-
     /**
-     * The LAN keys live in the Keystore-encrypted store like the cloud keys. Older
+     * The LAN key lives in the Keystore-encrypted store like the search keys. Older
      * versions kept them as plain text in the main preferences; the first read moves
      * them over, and only drops the plain copy once the encrypted one reads back.
      */
@@ -398,32 +390,6 @@ class SharedPreferencesHelper(context: Context) {
             effort
         )
     }
-
-    fun getVoiceInputModel(): String {
-        migrateVoiceInputModel()
-        return mainPrefs.getString(KEY_VOICE_INPUT_MODEL_LAN, "") ?: ""
-    }
-
-    fun setVoiceInputModel(model: String) {
-        migrateVoiceInputModel()
-        mainPrefs.edit { putString(KEY_VOICE_INPUT_MODEL_LAN, model) }
-    }
-
-    /** Older versions had one model setting, which belonged to whichever provider was chosen. */
-    private fun migrateVoiceInputModel() {
-        val old = mainPrefs.getString(KEY_VOICE_INPUT_MODEL, null) ?: return
-        val wasLan = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") != "cloud"
-        mainPrefs.edit {
-            if (old.isNotBlank() && wasLan) putString(KEY_VOICE_INPUT_MODEL_LAN, old)
-            remove(KEY_VOICE_INPUT_MODEL)
-        }
-    }
-
-    /** Stored as a provider name because OpenRouter used to be one; a stored "cloud" now counts as off. */
-    fun getVoiceInputEnabled(): Boolean = mainPrefs.getString(KEY_VOICE_INPUT_PROVIDER, "lan") == "lan"
-
-    fun setVoiceInputEnabled(enabled: Boolean) =
-        mainPrefs.edit { putString(KEY_VOICE_INPUT_PROVIDER, if (enabled) "lan" else "off") }
 
     fun saveChatMemoryCount(count: Int) {
         mainPrefs.edit { putInt(KEY_CHAT_MEMORY_COUNT, count) }
@@ -758,12 +724,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(KEY_KEEP_SCREEN_ON, enabled) }
     }
 
-    fun getWatermarkSttEnabled(): Boolean = mainPrefs.getBoolean(KEY_WATERMARK_STT_ENABLED, false)
-
-    fun saveWatermarkSttEnabled(enabled: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_WATERMARK_STT_ENABLED, enabled) }
-    }
-
     /** Whether an empty chat shows the robot watermark. */
     fun isWatermarkIconVisible(): Boolean = mainPrefs.getBoolean(KEY_WATERMARK_ICON_VISIBLE, true)
 
@@ -987,15 +947,7 @@ class SharedPreferencesHelper(context: Context) {
         val jsonString = json.encodeToString(systemMessage)
         mainPrefs.edit { putString(KEY_DEFAULT_SYSTEM_MESSAGE, jsonString) }
     }
-    // ---- Digital assistant (Settings > Voice) ----
-
-    /** What the system assistant gesture opens: [ASSISTANT_CHAT] or [ASSISTANT_TRANSCRIPTION]. */
-    fun getAssistantMode(): String {
-        migrateAssistantPresets()
-        return mainPrefs.getString(KEY_ASSISTANT_MODE, ASSISTANT_CHAT) ?: ASSISTANT_CHAT
-    }
-
-    fun saveAssistantMode(mode: String) = mainPrefs.edit { putString(KEY_ASSISTANT_MODE, mode) }
+    // ---- Digital assistant ----
 
     /** The model the assistant uses, or null for the open chat's model. */
     fun getAssistantModel(): String? {
@@ -1023,9 +975,9 @@ class SharedPreferencesHelper(context: Context) {
     }
 
     /**
-     * Presets were removed. The assistant used to be configured by presets titled "Digital
-     * Assistant" (its model and system prompt) and "Transcription" (open speech-to-text);
-     * those become the settings above, once, and the stored presets are dropped.
+     * Presets were removed. The assistant used to be configured by a preset titled "Digital
+     * Assistant" (its model and system prompt); that becomes the settings above, once, and the
+     * stored presets are dropped.
      */
     private fun migrateAssistantPresets() {
         val text = mainPrefs.getString(KEY_PRESETS, null) ?: return
@@ -1050,8 +1002,6 @@ class SharedPreferencesHelper(context: Context) {
                         it.toString()
                     )
                 }
-            } else if (titled("transcription") != null) {
-                putString(KEY_ASSISTANT_MODE, ASSISTANT_TRANSCRIPTION)
             }
             remove(KEY_PRESETS)
         }
@@ -1074,12 +1024,6 @@ class SharedPreferencesHelper(context: Context) {
     fun getLanEndpoint(): String? {
         // May be null if the user never set a value
         return mainPrefs.getString(KEY_LAN_ENDPOINT, null)
-    }
-
-    internal fun getLanServer(): LanServer = LanServer.byId(mainPrefs.getString(LAN_PROVIDER_KEY, null))
-
-    internal fun setLanServer(server: LanServer) {
-        mainPrefs.edit { putString(LAN_PROVIDER_KEY, server.id) }
     }
 
     fun getProxyConfig(): AppProxyConfig {

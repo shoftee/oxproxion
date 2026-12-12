@@ -78,7 +78,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             ShareActivity::class.java.name,
             SpellCheckActivity::class.java.name,
             AssistantActivity::class.java.name,
-            Transactivity::class.java.name
         )
         if (removedRoot in trampolineRoots) {
             // Not a user swipe — just a share trampoline task finishing.

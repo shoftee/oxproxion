@@ -106,11 +106,11 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Voice" />
+                        android:text="Digital Assistant" />
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Speech-to-text and the digital assistant" />
+                        android:text="Model and prompt when oxproxion is the assistant app" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />

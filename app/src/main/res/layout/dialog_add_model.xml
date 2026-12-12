@@ -61,17 +61,5 @@
             android:minHeight="48dp"
             android:text="Reasoning Capable"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchTranscription"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Transcription"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

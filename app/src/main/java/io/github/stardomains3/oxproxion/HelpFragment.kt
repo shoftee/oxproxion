@@ -193,14 +193,14 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             Welcome! This guide will help you understand how to use the **oxproxion** app.
 
-            **oxproxion** is an open-source Android app for chatting with LLMs served on your LAN by Ollama, LM Studio, llama.cpp, MLX LM, oMLX or Hermes Agent, supporting both text and image inputs for compatible models.
+            **oxproxion** is an open-source Android app for chatting with LLMs served on your LAN by a llama.cpp server, or one that answers like it, supporting both text and image inputs for compatible models.
 
             ---
 
             ## Getting Started
 
             To use the app, you need a model server on your network.
-            *   Enter its address and type in Settings > Network & API > LAN.
+            *   Enter its address in Settings > Network & API > LAN.
             *   Then tap the model name at the top of a chat, open the menu and choose **Browse LAN models** to add the server's models to your list.
 
             ---
@@ -271,7 +271,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Font Size Button** {{ic_format}} : Makes visible the font resizing buttons for to change the size of the font in the main chat screen.
             *   **Settings Button** {{ic_settings}} : Opens the Settings screen.
             *   **Paste Button** {{ic_paste}} : Pastes the contents of your clipboard to the prompt box; When long-pressed, pastes the clipboard to the prompt box and auto-sends it to your selected model. (This button only appears when extended dock is on.)
-            *   **Speech-to-Text Button** {{ic_mic}} : Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
+            *   **Speech-to-Text Button** {{ic_mic}} : Opens your device's speech recogniser and puts what it heard in the prompt box. Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
            
             ### Settings Screen
             *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.
@@ -281,7 +281,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Keep Screen On** {{ic_backlight}} : When active it overrides the system settings and keeps the screen on.
             *   **Biometric Check** {{ic_fingerprint}} : Toggles fingerprint biometric security on or off. If on, the app will not open without a successful fingerprint reading by the system. 
             *   **Notification** {{ic_notinew}} : Receive notifications when the app is backgrounded and you receive a response.
-            *   **LAN Button** {{ic_lan}} : Opens the LAN dialog where you can choose your LAN model provider and enter its endpoint.
+            *   **LAN Button** {{ic_lan}} : Opens the LAN settings where you enter your server's endpoint.
             *   **Prompt Library Button** {{ic_prompts}}: Opens the Prompt Library Screen
             *   **Inference Parameters** : Opens a screen to fine-tune model generation settings (Temperature, Top P, Top K, etc.).
             *   **Chat Memory : Allows the user to control context by limiting the amount of past messages sent in chat.
@@ -314,7 +314,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Search**: Tap to search through the models.
             *   **Discover Models**: Open the menu and choose **Browse LAN models** for a screen that displays the models your server offers.
 
-            ### "LAN Models" Screen (Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent served models)
+            ### "LAN Models" Screen
             *   **Add to Your List**: Tap any model to add it to your "Your Models" screen.
             *   **Refresh**: The list will refresh when opened.
             
@@ -329,7 +329,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Hold and Drag** to reorder.
             *   **Manage**: Tap the edit button on a message to **Edit** or **Delete** it.
             *   **Import/Export**: Use the menu bar icons to manage your System Messages.
-            *   **Blank System Prompts**: Create a system message with an empty prompt to use the model's default behavior (helpful for models without system prompt support, like Gemma 3, or custom Ollama templates).
+            *   **Blank System Prompts**: Create a system message with an empty prompt to use the model's default behavior (helpful for models without system prompt support, like Gemma 3).
             
              ### "Prompt Library" Screen
             *  **Access**: Settings > AI Behavior > Prompt Library.
@@ -340,19 +340,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *  **Manage**: Tap the edit button on a message to **Edit** or **Delete** it.
             *  **Import/Export**: Use the menu bar icons to manage your Prompt Library.
 
-            ---
-            
-            ## Audio Transcription Models
-            
-             *   Support for audio transcription models on oMLX(Other LAN model servers don't support it as far as I know.)
-             *   Click the mic icon on the main chat screen to load your audio file and then click send button.
-             *   Only returns the transcript. These models do not chat.
-             *   For a transcription model on oMLX, toggle the Transcription toggle in the edit model screen for it to be allowed to attach an audio file.
-             *   Different models may support a different set of audio file formats.
-             *   Non-streaming only. No tools are available for use.
-             *   You can use one of these models as an alternate speech-to-text engine by long-pressing the microphone icon in the chat box. Set your speech-to-text model in Settings > Voice.
-             *   If your have watermark transcription setting on, press and hold the watermark in the main chat screen while you talk. When you lift your finger, your speech is transcribed, copied to the clipboard and entered into the prompt box.
-             *   If you have a transcription model set, set Settings > Voice > Assistant Opens to "Transcription" and have oxproxion set as your system's digital assistant; when you call the app using it as the assistant it will act as speech to text transcriber. It will automatically put the transcribed text on your clipboard and quit.
             ---
             
             ## Advanced Reasoning Settings
@@ -377,45 +364,14 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while Saved Chats add new entries even when titles match, leaving all existing items intact.
             *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
             *   Share text from any app to oxproxion to start a new chat with it: a sheet lets you pick the system prompt, then send the text or edit it first. Afterwards, Back returns you to the app you shared from.
-            *   You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
-            *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent endpoint default is plain http, therefore the chat is passed via unencrypted text on your LAN. Unless you have an https endpoint for them.
-            *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent function is nascent and might not support all capabilities at this time. Furthermore you must set them to be served properly on your LAN.
+            *   A plain http endpoint passes the chat as unencrypted text on your LAN. Use an https endpoint to avoid that.
             *   Notifications and Connectivity Service: The "Connectivity Service Channel" runs and you can hide that; go into your app settings in the system and go to notifications and you can toggle that notification off. ("Connectivity Service Channel") And the only notifications you will receive(if in the app you have the notification bell active) is if the app is back-grounded and there's either an error or you receive the response from the model. Notifications won't show if app is in the foreground. Notifications are auto-dismissed when returning to the app. Closing the app by swiping it away in Recents will shut down the service properly.
             *   Notifications Buttons: "Dismiss" closes the notification. "Open" will bring oxproxion to the foreground. "Speak" will speak aloud the last AI response. You stop the audio here too by pressing stop, dismissing, or swiping the notification away. This is separate from the main app's text-to-speak function.
-            *   If oxproxion is your system digital assistant in your Android settings(Settings->Apps->Default apps), Settings > Voice > Digital Assistant chooses what it opens and, for the chat, which model and system prompt it uses. Each use starts a new chat with the New Chat Defaults, kept apart from your other chats: find them in the chat list's menu under "Assistant chats".
+            *   If oxproxion is your system digital assistant in your Android settings(Settings->Apps->Default apps), Settings > Digital Assistant chooses which model and system prompt it uses. Each use starts a new chat with the New Chat Defaults, kept apart from your other chats: find them in the chat list's menu under "Assistant chats".
             *   **Variable Substitution**: Use `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO), or `{{oxhdt}}` (human-readable) in prompts/system messages. Auto-replaces with current date/time on send.
             *   GitHub Changelogs: <br>[https://github.com/stardomains3/oxproxion/releases](https://github.com/stardomains3/oxproxion/releases)
             *   If tools are not working, you may not have selected the correct folder. The app requires the **Download/oxproxion** folder for tools to work. [Click here to re-select it.](action://reselect-folder)
 
-            
-            ## Hermes Agent Info:
-            
-            Use Hermes Agent v0.4.0 (v2026.3.23) or newer on your computer
-            Enable the API server
-            Add to `~/.hermes/.env`
-            
-             Environment Variables
-             | Variable | Default | Description |
-             |----------|---------|-------------|
-             | `API_SERVER_ENABLED` | `false` | Enable the API server |
-             | `API_SERVER_PORT` | `8642` | HTTP server port |
-             | `API_SERVER_HOST` | `127.0.0.1` | Bind address (localhost only by default) |
-             | `API_SERVER_KEY` | _(none)_ | Bearer token for auth |
-             
-             You would need to set API_SERVER_HOST to 0.0.0.0  and set a API_SERVER_KEY to be able to use it with oxproxion on your LAN.
-             Then enter the ip endpoint with port and API_SERVER_KEY you chose for the LAN setting in oxproxion.
-             The model will populate as "hermes-agent" in the LAN models list. Add it to your list and start chatting with the Hermes Agent on your computer.
-             
-             Use at own risk. See docs:
-             
-             https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/api-server.md
-             
-             Will not act like Telegram, etc in that it can't message you whenever. It is just for back and forth chat: "List all the files on my MacBook's Desktop", "Check out example.com and tell me what it says" etc.. 
-             Also it doesn't accept image input, nor tools from oxproxion(Hermes Agent uses its own tools on the computer you have it on.)
-             
-             Check out Hermes Agent docs for all it can do:
-             
-             https://hermes-agent.nousresearch.com/
             
             ## What You Can Do With oxproxion
 

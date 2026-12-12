@@ -114,9 +114,6 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
                 true
             }
         }
-        if (!sharedPreferencesHelper.getLanServer().hasWebSearch) {
-            allItems = allItems.filter { it.name != "web_search" }
-        }
 
 
         // Check Permissions

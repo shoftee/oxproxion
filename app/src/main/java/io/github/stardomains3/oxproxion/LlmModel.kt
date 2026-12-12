@@ -9,9 +9,6 @@ data class LlmModel(
     val apiIdentifier: String,
     val isVisionCapable: Boolean,
     val isReasoningCapable: Boolean = false,
-    val isTranscription: Boolean = false,  // For audio transcription models
     val created: Long = 0L,
     val isLoaded: Boolean = false,  // Used by llama.cpp to indicate if model is loaded
-    val reasoningEfforts: List<String> = emptyList(),
-    val reasoningDefaultEffort: String? = null,
 )
