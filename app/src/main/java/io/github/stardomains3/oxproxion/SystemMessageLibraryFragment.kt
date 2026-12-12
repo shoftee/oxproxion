@@ -160,7 +160,8 @@ class SystemMessageLibraryFragment : Fragment() {
 
         view.findViewById<FloatingActionButton>(R.id.fab_add_system_message).setOnClickListener {
             parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, AddEditSystemMessageFragment())
+                .hide(this)
+                .add(R.id.fragment_container, AddEditSystemMessageFragment())
                 .addToBackStack(null)
                 .commit()
         }
@@ -285,12 +286,23 @@ class SystemMessageLibraryFragment : Fragment() {
             }
         }
         parentFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, fragment)
+            .hide(this)
+            .add(R.id.fragment_container, fragment)
             .addToBackStack(null)
             .commit()
     }
     override fun onResume() {
         super.onResume()
+        refreshList()
+    }
+
+    /** Coming back from the editor, which is stacked on top with hide/add. */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden) refreshList()
+    }
+
+    private fun refreshList() {
         if (::systemMessageAdapter.isInitialized) {
             systemMessageAdapter.selectedMessage = currentSelection()
             loadSystemMessages()

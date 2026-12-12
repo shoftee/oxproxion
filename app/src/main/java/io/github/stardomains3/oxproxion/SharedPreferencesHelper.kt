@@ -114,7 +114,10 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_EXTENDED_TOP_BAR = "extended_top_bar_enabled"
         private const val KEY_OPENROUTER_TRANSFORMS_ENABLED = "openrouter_transforms_enabled"
         private const val KEY_EXPANDABLE_INPUT = "expandable_input_enabled"
-        const val LAN_API_KEY = "lan_api_key"  // NEW
+        const val LAN_API_KEY = "lan_api_key"
+        private const val ALIAS_LAN_API_KEY = "lan_api_key"
+        private const val ALIAS_LAN_ADMIN_KEY = "lan_admin_key"
+        const val LAN_KEY_PLACEHOLDER = "any-non-empty-string"
         private const val KEY_TIMEOUT_MINUTES = "timeout_minutes"
         private const val KEY_DISABLE_WEB_SEARCH_AFTER_SEND = "disable_web_search_after_send"
         const val BUBBLE_COLOR_UNSET = Int.MIN_VALUE   // -1 is a valid color (white), so use this
@@ -322,10 +325,33 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putInt(KEY_MODEL_LIST_SCHEMA_VERSION, version) }
     }
 
-    fun getLanAdminKey(): String = mainPrefs.getString(PREF_LAN_ADMIN_KEY, "")?.trim() ?: ""
+    fun getLanAdminKey(): String = readLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY)
 
-    fun setLanAdminKey(key: String) {
-        mainPrefs.edit { putString(PREF_LAN_ADMIN_KEY, key.trim()) }
+    fun setLanAdminKey(key: String) = writeLanSecret(PREF_LAN_ADMIN_KEY, ALIAS_LAN_ADMIN_KEY, key)
+
+    /**
+     * The LAN keys live in the Keystore-encrypted store like the cloud keys. Older
+     * versions kept them as plain text in the main preferences; the first read moves
+     * them over, and only drops the plain copy once the encrypted one reads back.
+     */
+    private fun readLanSecret(legacyPrefKey: String, alias: String): String {
+        val legacy = mainPrefs.getString(legacyPrefKey, null)?.trim()
+        if (legacy != null) {
+            if (legacy.isBlank() || legacy == LAN_KEY_PLACEHOLDER) {
+                mainPrefs.edit { remove(legacyPrefKey) }
+            } else {
+                saveApiKey(alias, legacy)
+                if (getApiKeyFromPrefs(alias) == legacy) mainPrefs.edit { remove(legacyPrefKey) }
+                return legacy
+            }
+        }
+        return getApiKeyFromPrefs(alias)
+    }
+
+    private fun writeLanSecret(legacyPrefKey: String, alias: String, value: String?) {
+        val key = value?.trim().orEmpty()
+        mainPrefs.edit { remove(legacyPrefKey) }
+        if (key.isBlank() || key == LAN_KEY_PLACEHOLDER) clearApiKey(alias) else saveApiKey(alias, key)
     }
 
     // --- WireGuard auto-activation for LAN models ---
@@ -1401,15 +1427,11 @@ class SharedPreferencesHelper(context: Context) {
         }
     }
 
-    fun getLanApiKey(): String {
-        return mainPrefs.getString(LAN_API_KEY, "any-non-empty-string") ?: "any-non-empty-string"
-    }
+    /** The saved LAN API key, or a placeholder: some servers reject an empty bearer token. */
+    fun getLanApiKey(): String =
+        readLanSecret(LAN_API_KEY, ALIAS_LAN_API_KEY).ifBlank { LAN_KEY_PLACEHOLDER }
 
-    fun setLanApiKey(apiKey: String?) {
-        mainPrefs.edit {
-            putString(LAN_API_KEY, apiKey ?: "any-non-empty-string")  // ALWAYS non-blank
-        }
-    }
+    fun setLanApiKey(apiKey: String?) = writeLanSecret(LAN_API_KEY, ALIAS_LAN_API_KEY, apiKey)
 
     fun getLanEndpoint(): String? {
         // May be null if the user never set a value

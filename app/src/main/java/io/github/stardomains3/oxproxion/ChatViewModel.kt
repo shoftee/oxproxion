@@ -121,6 +121,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.CompressionInterceptor
 import okhttp3.Gzip
 import okhttp3.OkHttpClient
@@ -595,6 +596,8 @@ class ChatViewModel(
     // var runningCost: Double = 0.0 // Updated on successful responses
 
     companion object {
+        /** Most rounds of tool calls one user message may trigger before the model is told to stop. */
+        private const val MAX_TOOL_ROUNDS = 25
         //  private const val TIMEOUT_MS = 300_000L
         val THINKING_MESSAGE = FlexibleMessage(
             role = "assistant",
@@ -704,7 +707,8 @@ class ChatViewModel(
                     draftFile.readText()
                 )
                 if (restored.isNotEmpty()) _chatMessages.value = restored
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 // Corrupt draft — delete it so we don't fail on every launch
                 runCatching { draftFile.delete() }
             }
@@ -795,6 +799,7 @@ class ChatViewModel(
                         content = try {
                             json.parseToJsonElement(it.content)
                         } catch (e: Exception) {
+                            e.rethrowIfCancelled()
                             JsonPrimitive(it.content)
                         },
                         reasoning = it.reasoning,
@@ -803,6 +808,7 @@ class ChatViewModel(
                                 json.decodeFromString(ListSerializer(ToolCall.serializer()), tc)
                             }
                         } catch (e: Exception) {
+                            e.rethrowIfCancelled()
                             null
                         },
                         toolCallId = it.toolCallId   // ← ADD
@@ -954,13 +960,14 @@ class ChatViewModel(
     }
 
     private var toolCallsHandledForTurn = false
-    private var toolRecursionDepth = 0
+    /** Tool rounds answered since the user's last message; see [MAX_TOOL_ROUNDS]. */
+    private var toolRoundsThisTurn = 0
     fun sendUserMessage(
         userContent: JsonElement,
         systemMessage: String? = null
     ) {
         toolCallsHandledForTurn = false
-        toolRecursionDepth = 0
+        toolRoundsThisTurn = 0
         var userMessage = FlexibleMessage(role = "user", content = userContent)
 
         pendingUserImageUri?.let { uriStr ->
@@ -1163,7 +1170,8 @@ class ChatViewModel(
                         if (!response.status.isSuccess()) {
                             val errorBody = try {
                                 response.bodyAsText()
-                            } catch (_: Exception) {
+                            } catch (e: Exception) {
+                                e.rethrowIfCancelled()
                                 "No details"
                             }
                             _toastUiEvent.postValue(Event("LAN transcription failed: ${response.status} - $errorBody"))
@@ -1225,7 +1233,8 @@ class ChatViewModel(
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
                         response.bodyAsText()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "No details"
                     }
                     throw Exception("Transcription failed: ${response.status} - $errorBody")
@@ -1250,6 +1259,7 @@ class ChatViewModel(
                     }
                 }
             } catch (e: Throwable) {
+                e.rethrowIfCancelled()
                 withContext(Dispatchers.Main) {
                     handleError(e, thinkingMessage)
                 }
@@ -1299,7 +1309,8 @@ class ChatViewModel(
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
                         response.bodyAsText()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "No details"
                     }
                     throw Exception("LAN Transcription failed: ${response.status} - $errorBody")
@@ -1343,7 +1354,7 @@ class ChatViewModel(
 
         // Reset tool-call state for this fresh turn (mirrors sendUserMessage)
         toolCallsHandledForTurn = false
-        toolRecursionDepth = 0
+        toolRoundsThisTurn = 0
 
 
         val currentMessages = _chatMessages.value ?: emptyList()
@@ -2378,10 +2389,37 @@ class ChatViewModel(
             return  // Guard: Skip if already handled in this turn
         }
         toolCallsHandledForTurn = true
-        toolRecursionDepth++
+        toolRoundsThisTurn++
 
-        if (toolRecursionDepth > 8) {  // Prevent infinite recursion
-
+        // A model that never stops calling tools would otherwise run until a timeout.
+        // Every tool_call_id still gets an answer so the history stays valid for the API.
+        if (toolRoundsThisTurn > MAX_TOOL_ROUNDS) {
+            val refusals = toolCalls.map { tc ->
+                FlexibleMessage(
+                    role = "tool",
+                    content = JsonPrimitive(
+                        "Not run: the limit of $MAX_TOOL_ROUNDS tool rounds for one message was reached. " +
+                                "Answer with what you have and do not call more tools."
+                    ),
+                    toolCallId = tc.id
+                )
+            }
+            // One round of grace lets the model write its answer; after that, stop.
+            val stop = toolRoundsThisTurn > MAX_TOOL_ROUNDS + 1
+            withContext(Dispatchers.Main) {
+                updateMessages {
+                    it.addAll(refusals)
+                    if (stop) {
+                        it.add(
+                            FlexibleMessage(
+                                role = "assistant",
+                                content = JsonPrimitive("Stopped: the model kept calling tools after $MAX_TOOL_ROUNDS rounds.")
+                            )
+                        )
+                    }
+                }
+            }
+            if (!stop) continueConversation(withSystemMessage(_chatMessages.value))
             return
         }
 
@@ -2390,8 +2428,6 @@ class ChatViewModel(
             .map { it.value.first() }
         // --- NEW: approval gate ---
         if (!awaitToolApproval(uniqueToolCalls)) {
-            toolRecursionDepth--   // mirror the decrement at the bottom of this function
-
             // Answer EVERY tool_call_id — including the duplicates we deduped —
             // so the follow-up request stays valid for the API.
             val denialResults = toolCalls.map { tc ->
@@ -2405,20 +2441,8 @@ class ChatViewModel(
                 updateMessages { it.addAll(denialResults) }
             }
 
-            // Same system-message prepend you already do at the bottom
-            val messagesForApi = _chatMessages.value?.toMutableList() ?: mutableListOf()
-            val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt.trim()
-            if (systemMessage.isNotBlank() &&
-                (messagesForApi.isEmpty() || messagesForApi[0].role != "system")
-            ) {
-                messagesForApi.add(
-                    0,
-                    FlexibleMessage(role = "system", content = JsonPrimitive(systemMessage))
-                )
-            }
-
             // Model gets told "no" and can respond (e.g., ask the user what to do instead)
-            continueConversation(messagesForApi)
+            continueConversation(withSystemMessage(_chatMessages.value))
             return
         }
 // --- END NEW ---
@@ -2465,6 +2489,7 @@ class ChatViewModel(
                             error
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         //   Log.e("ToolCall", "Error executing set_timer", e)
                         val error = "Failed to set timer: Error parsing arguments."
                         _toastUiEvent.postValue(Event(error))
@@ -2495,6 +2520,7 @@ class ChatViewModel(
                                 context.startActivity(intent)
                                 "Successfully opened settings page: $settingsAction"
                             } catch (e: Exception) {
+                                e.rethrowIfCancelled()
                                 "Error opening settings page '$settingsAction'. It might not exist on this device. Error: ${e.message}"
                             }
                         }
@@ -2507,6 +2533,7 @@ class ChatViewModel(
                                 resolvedPackage = try {
                                     pm.getPackageInfo(packageName, 0).packageName
                                 } catch (e: Exception) {
+                                    e.rethrowIfCancelled()
                                     null
                                 }
                             }
@@ -2552,6 +2579,7 @@ class ChatViewModel(
                             }
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error in open_app: ${e.localizedMessage}"
                     }
                 }
@@ -2567,6 +2595,7 @@ class ChatViewModel(
                             searchViaOmlxWebSearch(query)
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error: Failed to search – ${e.message}"
                     }
                 }
@@ -2610,6 +2639,7 @@ class ChatViewModel(
                             "No apps found matching '$query'."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error listing apps: ${e.message}"
                     }
                 }
@@ -2669,6 +2699,7 @@ class ChatViewModel(
 
                         resultJson.toString()
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error getting date/time: ${e.message}"
                     }
                 }
@@ -2713,6 +2744,7 @@ class ChatViewModel(
                             }
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error changing sound mode: ${e.localizedMessage}"
                     }
                 }
@@ -2741,6 +2773,7 @@ class ChatViewModel(
                             error
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         //   Log.e("ToolCall", "Error executing set_alarm", e)
                         val error = "Failed to set alarm: Error parsing arguments."
                         error
@@ -2796,6 +2829,7 @@ class ChatViewModel(
                             }
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error launching navigation: ${e.message}"
                     }
                 }
@@ -2815,6 +2849,7 @@ class ChatViewModel(
                             editFileViaSaf(filepath, content, mimeType)
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         Log.e("ToolCall", "Error executing edit_file", e)
                         "Error editing file: ${e.message}"
                     }
@@ -2833,6 +2868,7 @@ class ChatViewModel(
                             copyFileViaSaf(sourcePath, destPath)
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         Log.e("ToolCall", "Error executing copy_file", e)
                         "Error copying file: ${e.message}"
                     }
@@ -2850,6 +2886,7 @@ class ChatViewModel(
                         // Pass to the helper logic
                         performPlusCodeConversion(action, lat, lng, plusCode)
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error parsing plus code arguments: ${e.message}"
                     }
                 }
@@ -2866,6 +2903,7 @@ class ChatViewModel(
                             "Error: No folder_path provided."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error creating folder: ${e.message}"
                     }
                 }
@@ -2895,6 +2933,7 @@ class ChatViewModel(
                                 dateFormat.parse(startDateTimeStr)?.time
                                     ?: throw Exception("Invalid start date/time format")
                             } catch (e: Exception) {
+                                e.rethrowIfCancelled()
                                 throw Exception("Failed to parse start date/time: ${e.message}")
                             }
 
@@ -2913,6 +2952,7 @@ class ChatViewModel(
                                         dateFormat.parse(endDateTimeStr)?.time
                                             ?: throw Exception("Invalid end date/time format")
                                     } catch (e: Exception) {
+                                        e.rethrowIfCancelled()
                                         throw Exception("Failed to parse end date/time: ${e.message}")
                                     }
                                     val endCal = Calendar.getInstance()
@@ -2934,6 +2974,7 @@ class ChatViewModel(
                                         dateFormat.parse(endDateTimeStr)?.time
                                             ?: throw Exception("Invalid end date/time format")
                                     } catch (e: Exception) {
+                                        e.rethrowIfCancelled()
                                         throw Exception("Failed to parse end date/time: ${e.message}")
                                     }
                                 } else {
@@ -2967,6 +3008,7 @@ class ChatViewModel(
                             eventSummary
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         val error = "Failed to add calendar event: ${e.message}"
                         _toastUiEvent.postValue(Event(error))
                         error
@@ -2993,6 +3035,7 @@ class ChatViewModel(
                             "File “$filename” successfully created in Downloads/$displayPath."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         //  Log.e("ToolCall", "make_file failed", e)
                         "Error creating file: ${e.message}"
                     }
@@ -3010,6 +3053,7 @@ class ChatViewModel(
                             "Error: No filepaths provided."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error deleting files: ${e.message}"
                     }
                 }
@@ -3033,6 +3077,7 @@ class ChatViewModel(
                             "Error: Invalid seconds value. Must be between 10 and 600."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error executing wait: ${e.message}"
                     }
                 }
@@ -3053,6 +3098,7 @@ class ChatViewModel(
                             searchNearbyPlaces(query, latitude, longitude, radius, location)
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error finding nearby places: ${e.message}"
                     }
                 }
@@ -3075,6 +3121,7 @@ class ChatViewModel(
                             fetchCurrentLocation()
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error checking location permissions: ${e.message}"
                     }
                 }
@@ -3104,6 +3151,7 @@ class ChatViewModel(
                             )
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error: Failed to search with Brave LLM Context – ${e.message}"
                     }
                 }
@@ -3136,6 +3184,7 @@ class ChatViewModel(
                             )
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error: Failed to search with Exa – ${e.message}"
                     }
                 }
@@ -3156,6 +3205,7 @@ class ChatViewModel(
                             searchBraveNews(query, freshness, count, safesearch)
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error: Failed to search Brave News – ${e.message}"
                     }
                 }
@@ -3173,6 +3223,7 @@ class ChatViewModel(
                             "Error: No filepath provided."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error opening file: ${e.message}"
                     }
                 }
@@ -3185,6 +3236,7 @@ class ChatViewModel(
                         val path = arguments["path"]?.jsonPrimitive?.contentOrNull ?: ""
                         listOpenChatFilesViaSaf(path)
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error listing files: ${e.message}"
                     }
                 }
@@ -3200,6 +3252,7 @@ class ChatViewModel(
                             "Error: No filepath provided."
                         }
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "Error reading file: ${e.message}"
                     }
                 }
@@ -3212,6 +3265,7 @@ class ChatViewModel(
                          val filename = arguments["filename"]?.jsonPrimitive?.content
                          pdfToolHandler.handleGeneratePdf(content, filename)
                      } catch (e: Exception) {
+                         e.rethrowIfCancelled()
                          Log.e("ToolCall", "Error executing generate_pdf", e)
                          "Error: Could not generate PDF."
                      }
@@ -3248,28 +3302,21 @@ class ChatViewModel(
         withContext(Dispatchers.Main) {
             updateMessages { it.addAll(toolResults) }
         }
-        // Decrement so the depth reflects ACTIVE tool chains, not lifetime history.
-        // Without this, depth only ever grows and continueConversation eventually
-        // refuses to run (> 14), stranding the "working..." bubble.
-        toolRecursionDepth--
         // All tool calls now continue the conversation to report their status.
-        val messagesForApi = _chatMessages.value?.toMutableList() ?: mutableListOf()
-        val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt.trim()
-        if (systemMessage.isNotBlank() && (messagesForApi.isEmpty() || messagesForApi[0].role != "system")) {
-            messagesForApi.add(
-                0,
-                FlexibleMessage(role = "system", content = JsonPrimitive(systemMessage))
-            )
-        }
+        continueConversation(withSystemMessage(_chatMessages.value))
+    }
 
-        //  messagesForApi.addAll(toolResults)
-        continueConversation(messagesForApi)
+    /** The chat history with the selected system message in front, as the API expects it. */
+    private fun withSystemMessage(history: List<FlexibleMessage>?): List<FlexibleMessage> {
+        val messages = history?.toMutableList() ?: mutableListOf()
+        val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage().prompt.trim()
+        if (systemMessage.isNotBlank() && messages.firstOrNull()?.role != "system") {
+            messages.add(0, FlexibleMessage(role = "system", content = JsonPrimitive(systemMessage)))
+        }
+        return messages
     }
 
     private suspend fun continueConversation(messages: List<FlexibleMessage>) {
-        if (toolRecursionDepth > 12) {
-            return
-        }
         toolCallsHandledForTurn = false
 
         val toolThinkingMessage = FlexibleMessage(
@@ -3293,44 +3340,11 @@ class ChatViewModel(
                 handleNonStreamedResponse(modelForRequest, messages, toolThinkingMessage)
             }
         } catch (e: Throwable) {
+            e.rethrowIfCancelled()
             withContext(Dispatchers.Main) {
                 handleError(e, toolThinkingMessage)
             }
         }
-    }
-
-    private suspend fun continueConversationOLD(messages: List<FlexibleMessage>) { //Gemini fix
-        if (toolRecursionDepth > 8) {
-            return
-        }
-        toolCallsHandledForTurn = false
-
-        // 1. Create a new "working..." message so the user sees the AI is processing the tool data
-        val toolThinkingMessage = FlexibleMessage(
-            role = "assistant",
-            content = JsonPrimitive("working...")
-        )
-
-        // 2. Safely add the new bubble to the UI on the Main thread
-        withContext(Dispatchers.Main) {
-            updateMessages { it.add(toolThinkingMessage) }
-            _scrollToBottomEvent.value = Event(Unit)
-        }
-
-        // 3. Make the next network call within the SAME coroutine.
-        // We pass our new toolThinkingMessage so it gets replaced by the AI's final answer!
-        try {
-            val modelForRequest =
-                _activeChatModel.value ?: throw IllegalStateException("No active chat model")
-            handleNonStreamedResponse(modelForRequest, messages, toolThinkingMessage)
-        } catch (e: Throwable) {
-            withContext(Dispatchers.Main) {
-                handleError(e, toolThinkingMessage)
-            }
-        }
-
-        // Notice we removed the 'networkJob = viewModelScope.launch' wrapper and the 'finally' block!
-        // The original sendUserMessage coroutine's finally block will handle cleanup once the whole chain finishes.
     }
 
     private fun formatCitations(annotations: List<Annotation>?): String {
@@ -3396,7 +3410,8 @@ class ChatViewModel(
                         handler.removeCallbacksAndMessages(null)
                         try {
                             locationManager.removeUpdates(this)
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            e.rethrowIfCancelled()
                         }
                     }
                 }
@@ -3404,7 +3419,8 @@ class ChatViewModel(
                 val timeoutRunnable = Runnable {
                     try {
                         locationManager.removeUpdates(locationListener)
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                     }
 
                     // Fallback to Network Provider (equivalent to your doLocation2())
@@ -3453,7 +3469,8 @@ class ChatViewModel(
                     handler.removeCallbacksAndMessages(null)
                     try {
                         locationManager.removeUpdates(locationListener)
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                     }
                 }
             }
@@ -3559,7 +3576,8 @@ class ChatViewModel(
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
                         response.bodyAsText()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "No details"
                     }
                     return@withContext "Web search failed: ${response.status} - $errorBody"
@@ -3616,6 +3634,7 @@ class ChatViewModel(
 
                 sb.toString()
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Error: Web search failed – ${e.message}"
             }
         }
@@ -3687,6 +3706,7 @@ class ChatViewModel(
                 "File '$filepath' successfully updated."
 
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 Log.e("EditFile", "Error editing file", e)
                 "Error editing file: ${e.message}"
             }
@@ -3793,6 +3813,7 @@ class ChatViewModel(
                 "Successfully copied '$sourcePath' to '$actualPath'."
 
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 Log.e("CopyFile", "Error copying file", e)
                 "Error copying file: ${e.message}"
             }
@@ -3876,6 +3897,7 @@ class ChatViewModel(
                     val errorBody = try {
                         response.bodyAsText()
                     } catch (ex: Exception) {
+                        ex.rethrowIfCancelled()
                         "No details"
                     }
                     return@withContext "Brave Place Search Error: ${response.status} – $errorBody"
@@ -3970,6 +3992,7 @@ class ChatViewModel(
 
                 sb.toString()
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Error: Brave Place Search failed – ${e.message}"
             }
         }
@@ -4030,6 +4053,7 @@ class ChatViewModel(
                     val errorBody = try {
                         response.bodyAsText()
                     } catch (ex: Exception) {
+                        ex.rethrowIfCancelled()
                         "No details"
                     }
                     return@withContext "Brave LLM Context Error: ${response.status} – $errorBody"
@@ -4090,6 +4114,7 @@ class ChatViewModel(
 
                 sb.toString()
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Error: Brave LLM Context failed – ${e.message}"
             }
         }
@@ -4155,6 +4180,7 @@ class ChatViewModel(
                 val errorBody = try {
                     response.bodyAsText()
                 } catch (ex: Exception) {
+                    ex.rethrowIfCancelled()
                     "No details"
                 }
                 return@withContext "Exa Search Error: ${response.status} – $errorBody"
@@ -4194,6 +4220,7 @@ class ChatViewModel(
             }
             sb.toString()
         } catch (e: Exception) {
+            e.rethrowIfCancelled()
             "Error: Exa Search failed – ${e.message}"
         }
     }
@@ -4241,6 +4268,7 @@ class ChatViewModel(
                     val errorBody = try {
                         response.bodyAsText()
                     } catch (ex: Exception) {
+                        ex.rethrowIfCancelled()
                         "No details"
                     }
                     return@withContext "Brave News Error: ${response.status} – $errorBody"
@@ -4309,6 +4337,7 @@ class ChatViewModel(
 
                 sb.toString()
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Error: Brave News failed – ${e.message}"
             }
         }
@@ -4360,6 +4389,7 @@ class ChatViewModel(
                     val errorBody = try {
                         response.bodyAsText()
                     } catch (ex: Exception) {
+                        ex.rethrowIfCancelled()
                         "No details"
                     }
                     return@withContext "Brave Search Error: ${response.status} – $errorBody"
@@ -4419,6 +4449,7 @@ class ChatViewModel(
 
                 sb.toString()
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 // Log.e("BraveSearch", "Search failed", e)
                 "Error: Brave Search failed – ${e.message}"
             }
@@ -4438,6 +4469,7 @@ class ChatViewModel(
                 try {
                     sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
                 } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     12000
                 }
             } else null
@@ -4574,6 +4606,7 @@ class ChatViewModel(
                             val errorBody = try {
                                 httpResponse.bodyAsText()
                             } catch (ex: Exception) {
+                                ex.rethrowIfCancelled()
                                 "No details"
                             }
                             val openRouterError = parseOpenRouterError(errorBody)
@@ -4616,7 +4649,6 @@ class ChatViewModel(
                                     finish_reason = choice?.finish_reason ?: finish_reason
                                     lastChoice = choice
                                     val delta = choice?.delta
-                                    delta?.annotations?.forEach { accumulatedAnnotations.add(it) }
 
                                     var contentChanged = false
                                     var reasoningChanged = false
@@ -4644,7 +4676,6 @@ class ChatViewModel(
                                                     }
                                                 }
                                             }
-                                            continue
                                         }
                                     }
 
@@ -4717,6 +4748,7 @@ class ChatViewModel(
                                     delta?.images?.forEach { accumulatedImages.add(it.image_url.url) }
 
                                 } catch (e: Exception) {
+                                    e.rethrowIfCancelled()
 
                                 }
                             }
@@ -4868,6 +4900,7 @@ class ChatViewModel(
                 try {
                     sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
                 } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     12000
                 }
             } else null
@@ -4941,6 +4974,7 @@ class ChatViewModel(
                         val errorBody = try {
                             httpResponse.bodyAsText()
                         } catch (ex: Exception) {
+                            ex.rethrowIfCancelled()
                             "No details"
                         }
                         throw Exception(parseOpenRouterError(errorBody))
@@ -5011,7 +5045,6 @@ class ChatViewModel(
                                                 }
                                             }
                                         }
-                                        continue
                                     }
                                 }
 
@@ -5083,6 +5116,7 @@ class ChatViewModel(
                                 delta?.images?.forEach { accumulatedImages.add(it.image_url.url) }
 
                             } catch (e: Exception) {
+                                e.rethrowIfCancelled()
                                 //  Log.e("ChatViewModel", "Error parsing stream chunk: $jsonString", e)
                             }
                         }
@@ -5145,6 +5179,7 @@ class ChatViewModel(
                             saveBinaryFileToDownloads(filename, audioBytes, mimeType)
                             _toolUiEvent.postValue(Event("✅ Music saved: $filename"))
                         } catch (e: Exception) {
+                            e.rethrowIfCancelled()
                             _toolUiEvent.postValue(Event("❌ Audio save failed: ${e.message}"))
                         }
                     }
@@ -5211,6 +5246,7 @@ class ChatViewModel(
                     }
                 }
             } catch (e: Throwable) {
+                e.rethrowIfCancelled()
                 withContext(Dispatchers.Main) {
                     handleError(e, thinkingMessage)
                     if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
@@ -5239,6 +5275,7 @@ class ChatViewModel(
                     try {
                         sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         12000
                     }
                 } else null
@@ -5372,6 +5409,7 @@ class ChatViewModel(
                     val errorBody = try {
                         response.bodyAsText()
                     } catch (ex: Exception) {
+                        ex.rethrowIfCancelled()
                         "No details"
                     }
 
@@ -5476,7 +5514,8 @@ class ChatViewModel(
                                 list.add(assistantMessage)
                             }
                         }
-                        handleToolCalls(toolCalls, thinkingMessage)
+                        // Tools do network and file work; keep them off the main thread.
+                        withContext(Dispatchers.IO) { handleToolCalls(toolCalls, thinkingMessage) }
                     } else {
                         val downloadedUris = choice?.message?.images?.let { images ->
                             val imageUrls = images.map { it.image_url.url }
@@ -5551,7 +5590,8 @@ class ChatViewModel(
             if (!response.status.isSuccess()) {
                 val errorBody = try {
                     response.bodyAsText()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     "No details"
                 }
                 throw Exception(parseOpenRouterError(errorBody))
@@ -5650,6 +5690,7 @@ class ChatViewModel(
                     try {
                         sharedPreferencesHelper.getMaxTokens().toIntOrNull() ?: 12000
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         12000
                     }
                 } else null
@@ -5720,6 +5761,7 @@ class ChatViewModel(
                     val errorBody = try {
                         response.bodyAsText()
                     } catch (ex: Exception) {
+                        ex.rethrowIfCancelled()
                         "No details"
                     }
                     val openRouterError = parseOpenRouterError(errorBody)  // Use the parser!
@@ -5822,7 +5864,8 @@ class ChatViewModel(
                                 list.add(assistantMessage)  // Continuation: Add new bubble (fixes invisible)
                             }
                         }
-                        handleToolCalls(toolCalls, thinkingMessage)
+                        // Tools do network and file work; keep them off the main thread.
+                        withContext(Dispatchers.IO) { handleToolCalls(toolCalls, thinkingMessage) }
                     } else {
                         // Download images if present
                         val downloadedUris = choice?.message?.images?.let { images ->
@@ -5922,6 +5965,17 @@ class ChatViewModel(
     }
 
     private fun handleError(e: Throwable, thinkingMessage: FlexibleMessage?) {
+        // The user pressed stop: nothing failed. Drop a placeholder that never got a reply
+        // and keep whatever had already streamed in.
+        if (e.isCancellation) {
+            updateMessages { list ->
+                if (thinkingMessage != null) {
+                    val index = indexOfMessage(list, thinkingMessage)
+                    if (index != -1) list.removeAt(index)
+                }
+            }
+            return
+        }
         val errorMsg = when (e) {
             is ClientRequestException -> {
                 // Handle in a coroutine scope
@@ -5932,6 +5986,7 @@ class ChatViewModel(
                         val errorBody = e.response.bodyAsText()
                         errorText = "**Error:**\n---\n${parseOpenRouterError(errorBody)}"
                     } catch (parseError: Exception) {
+                        parseError.rethrowIfCancelled()
                         // Keep the default error text
                     }
                     // Replace the provisional text with what the server actually said.
@@ -5962,6 +6017,7 @@ class ChatViewModel(
                         val errorBody = e.response.bodyAsText()
                         errorText = "**Error:**\n---\n${parseOpenRouterError(errorBody)}"
                     } catch (parseError: Exception) {
+                        parseError.rethrowIfCancelled()
                         // Keep the default error text
                     }
                     // Replace the provisional text with what the server actually said.
@@ -5971,7 +6027,7 @@ class ChatViewModel(
             }
 
             is TimeoutCancellationException, is SocketTimeoutException ->
-                "**Error:**\n---\nRequest timed out after 90 seconds. Please try again."
+                "**Error:**\n---\nThe request timed out. Please try again."
 
             is IOException -> "**Error:**\n---\nNetwork error: Check your connection."
             else -> """
@@ -6598,6 +6654,7 @@ class ChatViewModel(
                 saveFileToDownloads(fullFileName, cleanContent, mimeType)
                 _toolUiEvent.postValue(Event("✅ Saved: $fullFileName"))
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))
             }
         }
@@ -6621,6 +6678,7 @@ class ChatViewModel(
                 saveFileToDownloads(filename, fullHtml, "text/html")
                 _toolUiEvent.postValue(Event("✅ HTML saved to Downloads!"))
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 _toolUiEvent.postValue(Event("❌ Save failed: ${e.message}"))
             }
         }
@@ -6742,7 +6800,8 @@ class ChatViewModel(
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
                         response.bodyAsText()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "No details"
                     }
                     throw Exception("API Error: ${response.status} - $errorBody")
@@ -6862,7 +6921,8 @@ class ChatViewModel(
                 if (!response.status.isSuccess()) {
                     val errorBody = try {
                         response.bodyAsText()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         "No details"
                     }
                     throw Exception("API Error: ${response.status} - $errorBody")
@@ -7064,6 +7124,7 @@ class ChatViewModel(
                 saveOpenRouterModels(allOpenRouterModels)
                 applySort()
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 _errorMessage.postValue("Error fetching models: ${e.message}")
             }
         }
@@ -7206,6 +7267,7 @@ class ChatViewModel(
                         ).show()
                     }
                 } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             getApplication<Application>().applicationContext,
@@ -7264,6 +7326,7 @@ class ChatViewModel(
                         Event("LAN models timeout (10s, $provider). Check server/endpoint.")
                 }
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 _lanModels.value = emptyList()
                 _lanModelsLoading.value = false
                 _toastUiEvent.value = Event("LAN fetch failed ($provider): ${e.message}")
@@ -7314,11 +7377,13 @@ class ChatViewModel(
                                 isLANModel = true
                             )
                         } catch (e: Exception) {
+                            e.rethrowIfCancelled()
                             // Log.e("LmStudioModels", "Failed to parse model: ${e.message}", e)
                             null // Skip malformed entries
                         }
                     }.sortedBy { it.displayName.lowercase() }
                 } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     // Log.e("LmStudioModels", "Failed to fetch LM Studio models", e)
                     throw e
                 }
@@ -7364,6 +7429,7 @@ class ChatViewModel(
                             isLoaded = loaded
                         )
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         null
                     }
                 }.sortedBy { it.displayName.lowercase() }
@@ -7390,7 +7456,8 @@ class ChatViewModel(
         if (!response.status.isSuccess()) {
             val errorBody = try {
                 response.bodyAsText()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Unknown error"
             }
             throw Exception("Failed to unload model: ${response.status} - $errorBody")
@@ -7410,7 +7477,8 @@ class ChatViewModel(
         if (!response.status.isSuccess()) {
             val errorBody = try {
                 response.bodyAsText()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Unknown error"
             }
             throw Exception("Failed to load model: ${response.status} - $errorBody")
@@ -7506,6 +7574,7 @@ class ChatViewModel(
                             isLoaded = isLoaded
                         )
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         null
                     }
                 }.sortedBy { it.displayName.lowercase() }
@@ -7535,7 +7604,8 @@ class ChatViewModel(
         if (!response.status.isSuccess()) {
             val errorBody = try {
                 response.bodyAsText()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Unknown error"
             }
             throw Exception("Failed to load model: ${response.status} - $errorBody")
@@ -7557,7 +7627,8 @@ class ChatViewModel(
         if (!response.status.isSuccess()) {
             val errorBody = try {
                 response.bodyAsText()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Unknown error"
             }
             throw Exception("Failed to unload model: ${response.status} - $errorBody")
@@ -7672,6 +7743,7 @@ class ChatViewModel(
                         isLANModel = true
                     )
                 } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     null
                 }
             }.sortedBy { it.displayName.lowercase() }
@@ -7715,6 +7787,7 @@ class ChatViewModel(
                             isLANModel = true
                         )
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         null // Skip malformed entries
                     }
                 }.sortedBy { it.displayName.lowercase() }
@@ -7770,10 +7843,12 @@ class ChatViewModel(
                                 isLANModel = true // All models from LAN endpoint are LAN models
                             )
                         } catch (e: Exception) {
+                            e.rethrowIfCancelled()
                             null // Skip malformed entries
                         }
                     }.sortedBy { it.displayName.lowercase() }
                 } catch (e: Exception) {
+                    e.rethrowIfCancelled()
                     // Log.e("OllamaModels", "Failed to fetch Ollama models", e)  // Uncomment if desired
                     throw e
                 }
@@ -7830,6 +7905,7 @@ class ChatViewModel(
                             isLoaded = isLoaded
                         )
                     } catch (e: Exception) {
+                        e.rethrowIfCancelled()
                         null // Skip malformed entries
                     }
                 }.sortedBy { it.displayName.lowercase() }
@@ -7854,7 +7930,8 @@ class ChatViewModel(
         if (!response.status.isSuccess()) {
             val errorBody = try {
                 response.bodyAsText()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Unknown error"
             }
             throw Exception("Failed to load model: ${response.status} - $errorBody")
@@ -7863,7 +7940,8 @@ class ChatViewModel(
         // Parse response to check for success field
         val responseBody = try {
             response.body<JsonObject>()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
             null
         }
         responseBody?.get("success")?.jsonPrimitive?.booleanOrNull == true
@@ -7885,7 +7963,8 @@ class ChatViewModel(
         if (!response.status.isSuccess()) {
             val errorBody = try {
                 response.bodyAsText()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Unknown error"
             }
             throw Exception("Failed to unload model: ${response.status} - $errorBody")
@@ -7894,7 +7973,8 @@ class ChatViewModel(
         // Parse response to check for success field
         val responseBody = try {
             response.body<JsonObject>()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
             null
         }
         responseBody?.get("success")?.jsonPrimitive?.booleanOrNull == true
@@ -7984,6 +8064,7 @@ class ChatViewModel(
                     maxInputReferences = maxRefs
                 ).also { imageGenCapsCache[modelId] = it }
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 ImageGenCapabilities()
             }
         }
@@ -8562,6 +8643,7 @@ class ChatViewModel(
                     "Available items:\n${fileList.joinToString("\n")}"
                 }
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Error accessing folder: ${e.message}"
             }
         }
@@ -8622,6 +8704,7 @@ class ChatViewModel(
                 } ?: return@withContext "Error: Could not open input stream."
 
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 return@withContext "Error reading file: ${e.message}"
             }
         }
@@ -8684,6 +8767,7 @@ class ChatViewModel(
                 }
 
             } catch (e: Exception) {
+                e.rethrowIfCancelled()
                 "Error opening file: ${e.message}"
             }
         }
@@ -8892,7 +8976,8 @@ class ChatViewModel(
             val port = if (uri.port > 0) uri.port else if (uri.scheme == "https") 443 else 80
             Socket().use { it.connect(InetSocketAddress(host, port), 1500) }
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
             false
         }
     }
@@ -9091,8 +9176,10 @@ class ChatViewModel(
     fun utilityModelIsLan(): Boolean = isLanModel(resolveUtilityModel())
 
     /**
-     * Trust-all TLS configuration, applied ONLY when the user has explicitly opted in
-     * via settings. Off by default — standard certificate validation is used otherwise.
+     * Accepts any certificate, applied ONLY when the user has explicitly opted in via
+     * settings, and only for the configured LAN host: a request this client makes to any
+     * other host (a redirect, say) fails the host check instead of being trusted blindly.
+     * Off by default — standard certificate validation is used otherwise.
      */
     private fun OkHttpClient.Builder.applyInsecureLanTlsIfEnabled(): OkHttpClient.Builder {
         val trustAllCerts = object : X509TrustManager {
@@ -9110,10 +9197,13 @@ class ChatViewModel(
 
             override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
         }
-        val sslContext = SSLContext.getInstance("SSL")
+        val sslContext = SSLContext.getInstance("TLS")
         sslContext.init(null, arrayOf(trustAllCerts), SecureRandom())
         sslSocketFactory(sslContext.socketFactory, trustAllCerts)
-        hostnameVerifier { _, _ -> true }
+        hostnameVerifier { hostname, _ ->
+            val lanHost = sharedPreferencesHelper.getLanEndpoint()?.toHttpUrlOrNull()?.host
+            lanHost != null && hostname.equals(lanHost, ignoreCase = true)
+        }
         return this
     }
 

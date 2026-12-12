@@ -178,6 +178,7 @@ class LlmService(
             val creditsResponse = response.body<CreditsResponse>()
             return creditsResponse.data.totalCredits - creditsResponse.data.totalUsage
         } catch (e: Exception) {
+            e.rethrowIfCancelled()
            // Log.e(TAG, "Failed to fetch credits", e)
             return null
         }
