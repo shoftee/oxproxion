@@ -207,9 +207,9 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ## Prompts
 
-            *   **System prompts** are chosen in a chat's settings. Add, edit, reorder by dragging, import and export them there. A prompt left empty sends none, for models that do not accept one.
-            *   **Prompt Library** (Settings > AI Behavior) holds text you send often. Tap one to put it in the input, or use its copy button. Drag to reorder.
-            *   **Variables**: in prompts and system prompts, `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO) and `{{oxhdt}}` (for reading) are replaced with the current date and time when sent.
+            *   **System prompts** are chosen in a chat's settings: tap one to use it in that chat. To look at or edit them without changing a chat, use **Settings > AI Behavior > System Prompts**, where a tap opens the prompt.
+            *   Each prompt's menu edits or deletes it; the default prompt can only be edited. Add, reorder by dragging, import and export in either place. A prompt left empty sends none, for models that do not accept one.
+            *   **Variables**: in your messages and system prompts, `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO) and `{{oxhdt}}` (for reading) are replaced with the current date and time when sent.
 
             ---
 

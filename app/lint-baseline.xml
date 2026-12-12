@@ -57,17 +57,6 @@
     </issue>
 
     <issue
-        id="InflateParams"
-        message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout&apos;s root element)"
-        errorLine1="        val menuView = inflater.inflate(R.layout.menu_popup_layout, null)"
-        errorLine2="                                                                    ~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/PromptLibraryFragment.kt"
-            line="249"
-            column="69"/>
-    </issue>
-
-    <issue
         id="AndroidGradlePluginVersion"
         message="A newer version of Gradle than 9.9.3 is available: 9.9.4"
         errorLine1="distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.3-bin.zip"
@@ -195,7 +184,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="199"
+            line="197"
             column="31"/>
     </issue>
 
@@ -206,7 +195,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="589"
+            line="587"
             column="17"/>
     </issue>
 
@@ -235,34 +224,12 @@
     <issue
         id="NotifyDataSetChanged"
         message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort."
-        errorLine1="            promptAdapter.notifyDataSetChanged()"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                    systemMessageAdapter.notifyDataSetChanged()"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/stardomains3/oxproxion/PromptLibraryFragment.kt"
-            line="323"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="NotifyDataSetChanged"
-        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort."
-        errorLine1="        promptAdapter.notifyDataSetChanged()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/PromptLibraryFragment.kt"
-            line="336"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="NotifyDataSetChanged"
-        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort."
-        errorLine1="            notifyDataSetChanged()"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/stardomains3/oxproxion/SystemMessageAdapter.kt"
-            line="39"
-            column="13"/>
+            file="src/main/java/io/github/stardomains3/oxproxion/SystemMessageLibraryFragment.kt"
+            line="202"
+            column="21"/>
     </issue>
 
     <issue
@@ -272,7 +239,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/SystemMessageLibraryFragment.kt"
-            line="323"
+            line="345"
             column="13"/>
     </issue>
 
@@ -283,7 +250,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/SystemMessageLibraryFragment.kt"
-            line="341"
+            line="363"
             column="9"/>
     </issue>
 
@@ -324,17 +291,6 @@
         <location
             file="src/main/res/layout/dialog_tool_approval.xml"
             line="7"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.Oxproxion`)"
-        errorLine1="    android:background=&quot;?attr/colorSurface&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_add_edit_prompt.xml"
-            line="8"
             column="5"/>
     </issue>
 
@@ -433,17 +389,6 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_licenses_list.xml"
-            line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.Oxproxion`)"
-        errorLine1="    android:background=&quot;?attr/colorSurface&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_prompt_library.xml"
             line="8"
             column="5"/>
     </issue>
@@ -1196,7 +1141,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/io/github/stardomains3/oxproxion/ChatFragment.kt"
-            line="636"
+            line="634"
             column="28"/>
     </issue>
 
@@ -1418,17 +1363,6 @@
             file="src/main/java/io/github/stardomains3/oxproxion/ToolsFragment.kt"
             line="164"
             column="47"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Save&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Save&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/add_edit_prompt_menu.xml"
-            line="7"
-            column="9"/>
     </issue>
 
     <issue
@@ -1891,28 +1825,6 @@
             file="src/main/res/layout/dialog_tool_approval.xml"
             line="109"
             column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Title&quot;, should use `@string` resource"
-        errorLine1="            android:hint=&quot;Title&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_add_edit_prompt.xml"
-            line="26"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Prompt&quot;, should use `@string` resource"
-        errorLine1="            android:hint=&quot;Prompt&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_add_edit_prompt.xml"
-            line="42"
-            column="13"/>
     </issue>
 
     <issue
@@ -2423,17 +2335,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Add new prompt&quot;, should use `@string` resource"
-        errorLine1="            android:contentDescription=&quot;Add new prompt&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_prompt_library.xml"
-            line="43"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;Network &amp; API&quot;, should use `@string` resource"
         errorLine1="                        android:text=&quot;Network &amp;amp; API&quot; />"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -2720,8 +2621,8 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Prompt Library&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Prompt Library&quot; />"
+        message="Hardcoded string &quot;System Prompts&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;System Prompts&quot; />"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_ai_behavior.xml"
@@ -2731,9 +2632,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Text you send often&quot;, should use `@string` resource"
-        errorLine1="                        android:text=&quot;Text you send often&quot; />"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;View and edit your system prompts&quot;, should use `@string` resource"
+        errorLine1="                        android:text=&quot;View and edit your system prompts&quot; />"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_ai_behavior.xml"
             line="96"
@@ -4194,61 +4095,6 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Title&quot;, should use `@string` resource"
-        errorLine1="                    android:text=&quot;Title&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_prompt.xml"
-            line="34"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Edit&quot;, should use `@string` resource"
-        errorLine1="                    android:contentDescription=&quot;Edit&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_prompt.xml"
-            line="50"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Expand/collapse&quot;, should use `@string` resource"
-        errorLine1="                    android:contentDescription=&quot;Expand/collapse&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_prompt.xml"
-            line="64"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Copy prompt&quot;, should use `@string` resource"
-        errorLine1="                    android:contentDescription=&quot;Copy prompt&quot;"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_prompt.xml"
-            line="81"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Prompt text&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Prompt text&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_prompt.xml"
-            line="94"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
         message="Hardcoded string &quot;In use&quot;, should use `@string` resource"
         errorLine1="        android:contentDescription=&quot;In use&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -4260,78 +4106,12 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Edit&quot;, should use `@string` resource"
-        errorLine1="        android:contentDescription=&quot;Edit&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Prompt options&quot;, should use `@string` resource"
+        errorLine1="        android:contentDescription=&quot;Prompt options&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/list_item_system_message.xml"
             line="43"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Delete&quot;, should use `@string` resource"
-        errorLine1="        android:contentDescription=&quot;Delete&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/list_item_system_message.xml"
-            line="55"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Edit&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;Edit&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/menu_popup_layout.xml"
-            line="19"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Delete&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;Delete&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/menu_popup_layout.xml"
-            line="38"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Search&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Search&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/prompt_library_menu.xml"
-            line="8"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Import&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Import&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/prompt_library_menu.xml"
-            line="14"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Export&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Export&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/prompt_library_menu.xml"
-            line="18"
             column="9"/>
     </issue>
 

@@ -76,8 +76,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         const val UI_ACTION_FONT_SIZE = "font_size"
         const val WATERMARK_VISIBILITY_KEY = "watermark_icon_visibility"
         const val WATERMARK_VISIBLE = "visible"
-        const val PROMPT_REQUEST_KEY = "prompt_request"
-        const val PROMPT_TEXT = "prompt"
 
         // Arguments the activity passes when it opens the chat.
         const val ARG_START_STT = "start_stt_on_launch"
@@ -926,13 +924,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             } else {
                 viewModel.setModel(modelString)
                 checkLocalNetworkPermission()
-            }
-        }
-        parentFragmentManager.setFragmentResultListener(PROMPT_REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
-            val prompt = bundle.getString(PROMPT_TEXT)
-            prompt?.let {
-                binding.chatEditText.text.clear()
-                binding.chatEditText.setText(it)
             }
         }
     }

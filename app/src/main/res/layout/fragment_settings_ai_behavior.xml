@@ -82,18 +82,18 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/promptsButton"
+                android:id="@+id/systemPromptsButton"
                 style="@style/Settings.Row">
 
                 <LinearLayout style="@style/Settings.Texts">
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Prompt Library" />
+                        android:text="System Prompts" />
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Text you send often" />
+                        android:text="View and edit your system prompts" />
                 </LinearLayout>
 
                 <ImageView

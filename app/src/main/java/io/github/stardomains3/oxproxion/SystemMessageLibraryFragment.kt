@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -24,11 +25,15 @@ import java.util.Collections
 
 /**
  * The saved system prompts. Tapping one makes it the prompt of the open chat, or of new chats
- * when opened with [forDefaults]; the row menu edits or deletes it.
+ * when opened with [forDefaults]; when opened with [forManaging], tapping one opens it for
+ * editing instead. The row menu edits or deletes it.
  */
 class SystemMessageLibraryFragment : Fragment() {
 
     private val editingDefaults get() = arguments?.getBoolean(ARG_DEFAULTS) == true
+
+    /** Opened from Settings: no chat's prompt is being chosen. */
+    private val managing get() = arguments?.getBoolean(ARG_MANAGE) == true
 
     private lateinit var systemMessageAdapter: SystemMessageAdapter
     private lateinit var sharedPreferencesHelper: SharedPreferencesHelper
@@ -189,13 +194,18 @@ class SystemMessageLibraryFragment : Fragment() {
         val recyclerView = view.findViewById<RecyclerView>(R.id.system_message_recycler_view)
         systemMessageAdapter = SystemMessageAdapter(systemMessages, selectedMessage,
             onItemClick = { systemMessage ->
-                saveSelection(systemMessage)
-                view.postDelayed({
-                    parentFragmentManager.popBackStack()
-                }, 200)
+                if (managing) {
+                    navigateToEditScreen(systemMessage)
+                } else {
+                    saveSelection(systemMessage)
+                    systemMessageAdapter.selectedMessage = systemMessage
+                    systemMessageAdapter.notifyDataSetChanged()
+                    view.postDelayed({
+                        parentFragmentManager.popBackStack()
+                    }, 200)
+                }
             },
-            onEdit = ::navigateToEditScreen,
-            onDelete = ::showDeleteConfirmationDialog
+            onOptions = ::showOptionsMenu
         )
 
         recyclerView.apply {
@@ -258,10 +268,22 @@ class SystemMessageLibraryFragment : Fragment() {
         }
     }
 
-    /** The prompt this screen picks for: the open chat's, or the new-chat default. */
-    private fun currentSelection(): SystemMessage =
-        if (editingDefaults) sharedPreferencesHelper.getDefaultChatSettings().systemMessage
-        else sharedPreferencesHelper.getSelectedSystemMessage()
+    /** The prompt this screen picks for: the open chat's, the new-chat default, or none. */
+    private fun currentSelection(): SystemMessage? = when {
+        managing -> null
+        editingDefaults -> sharedPreferencesHelper.getDefaultChatSettings().systemMessage
+        else -> sharedPreferencesHelper.getSelectedSystemMessage()
+    }
+
+    /** The default prompt can be edited but not deleted. */
+    private fun showOptionsMenu(anchor: View, systemMessage: SystemMessage) {
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add("Edit").setOnMenuItemClickListener { navigateToEditScreen(systemMessage); true }
+            if (!systemMessage.isDefault) {
+                menu.add("Delete").setOnMenuItemClickListener { showDeleteConfirmationDialog(systemMessage); true }
+            }
+        }.show()
+    }
 
     private fun saveSelection(message: SystemMessage) {
         if (editingDefaults) {
@@ -370,7 +392,9 @@ class SystemMessageLibraryFragment : Fragment() {
 
             // If the deleted prompt was in use here, fall back to the default prompt.
             val currentSelected = currentSelection()
-            if (currentSelected.title == systemMessage.title && currentSelected.prompt == systemMessage.prompt) {
+            if (currentSelected != null &&
+                currentSelected.title == systemMessage.title && currentSelected.prompt == systemMessage.prompt
+            ) {
                 val defaultMessage = sharedPreferencesHelper.getDefaultSystemMessage()
                 saveSelection(defaultMessage)
                 systemMessageAdapter.selectedMessage = defaultMessage
@@ -383,8 +407,12 @@ class SystemMessageLibraryFragment : Fragment() {
 
     companion object {
         private const val ARG_DEFAULTS = "defaults"
+        private const val ARG_MANAGE = "manage"
 
         /** Picks the system prompt for new chats instead of the open chat. */
         fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = Bundle().apply { putBoolean(ARG_DEFAULTS, true) } }
+
+        /** Views and edits the prompts without choosing one for any chat. */
+        fun forManaging() = SystemMessageLibraryFragment().apply { arguments = Bundle().apply { putBoolean(ARG_MANAGE, true) } }
     }
 }

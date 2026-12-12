@@ -31,6 +31,8 @@ class SharedPreferencesHelper(context: Context) {
     init {
         removeOpenRouterLeftovers()
         removeServerKindLeftovers()
+        // The prompt library (text to paste into the chat input) was removed; drop what it stored.
+        if (mainPrefs.contains(KEY_CUSTOM_PROMPTS)) mainPrefs.edit { remove(KEY_CUSTOM_PROMPTS) }
     }
 
     /** Removes, once, what the choice between kinds of server left behind: the choice and oMLX's admin key. */
@@ -203,10 +205,6 @@ class SharedPreferencesHelper(context: Context) {
 
 
 
-    fun getCustomPrompts(): List<Prompt> {
-        return decodeStored<List<Prompt>>(KEY_CUSTOM_PROMPTS)?.map { it.copy() } ?: emptyList()
-    }
-
     /** The model for AI Fix, Correct Text and suggested titles; blank for the chat's own model. */
     fun getUtilityModel(): String =
         mainPrefs.getString(KEY_UTILITY_MODEL, "")?.trim() ?: ""
@@ -328,11 +326,6 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveInferencePresencePenaltyValue(value: String) =
         mainPrefs.edit { putString(KEY_INFERENCE_PRESENCE_PENALTY_VALUE, value) }
-
-    fun saveCustomPrompts(prompts: List<Prompt>) {
-        val jsonString = json.encodeToString(prompts)
-        mainPrefs.edit { putString(KEY_CUSTOM_PROMPTS, jsonString) }
-    }
 
     fun getAllowInsecureLanTls(): Boolean =
         mainPrefs.getBoolean(PREF_ALLOW_INSECURE_LAN_TLS, false)   // secure by default
