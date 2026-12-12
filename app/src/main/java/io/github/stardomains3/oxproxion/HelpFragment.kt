@@ -3,17 +3,14 @@ package io.github.stardomains3.oxproxion
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import com.google.android.material.color.MaterialColors
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.Spannable
-import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
-import android.text.style.ImageSpan
 import android.text.style.URLSpan
 import android.text.util.Linkify
 import android.view.View
@@ -33,7 +30,6 @@ import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.coil.CoilImagesPlugin
 import io.noties.markwon.linkify.LinkifyPlugin
-import kotlin.math.roundToInt
 import androidx.core.net.toUri
 
 class HelpFragment : Fragment(R.layout.fragment_help) {
@@ -60,52 +56,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
         toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
-         val dp24 = with(requireContext().resources.displayMetrics) {
-            (24 * density).roundToInt()
-        }
-         val icons = mapOf(
-            "ic_send" to R.drawable.ic_send,
-            "ic_stop" to R.drawable.ic_stop,
-            "ic_attachdoc" to R.drawable.ic_attachdoc,
-            "ic_imgup" to R.drawable.ic_imgup,
-            "ic_tune" to R.drawable.ic_tune,
-            "ic_schats" to R.drawable.ic_schats,
-            "ic_savechat" to R.drawable.ic_savechat,
-            "ic_copi" to R.drawable.ic_copi,
-            "ic_html" to R.drawable.ic_html,
-            "ic_print" to R.drawable.ic_print,
-            "ic_stream" to R.drawable.ic_stream,
-             "ic_tools" to R.drawable.ic_tools,
-            "ic_reasoning" to R.drawable.ic_reasoning,
-            "ic_ruler" to R.drawable.ic_ruler,
-            "ic_key" to R.drawable.ic_key,
-            "ic_notinew" to R.drawable.ic_notinew,
-            "ic_scrollers" to R.drawable.ic_scrollers,
-            "ic_extend" to R.drawable.ic_extend,
-            "ic_paste" to R.drawable.ic_paste,
-            "ic_mic" to R.drawable.ic_mic,
-            "ic_convo" to R.drawable.ic_convo,
-            "ic_fingerprint" to R.drawable.ic_fingerprint,
-            "ic_fonts" to R.drawable.ic_fonts,
-             "ic_format" to R.drawable.ic_format,
-            "ic_backlight" to R.drawable.ic_backlight,
-             "ic_lan" to R.drawable.ic_lan,
-             "ic_menudot" to R.drawable.ic_menudot,
-             "ic_prompts" to R.drawable.ic_prompts,
-             "ic_settings" to R.drawable.ic_settings,
-        )
-
-         // The icon drawables are drawn light for the dark chat dock; tint them to the
-         // theme's text colour so they stay visible in light mode.
-         val iconTint = MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurface)
-         val iconSpans: Map<String, ImageSpan> = icons.mapValues { [_, resId] ->
-            val drawable = ContextCompat.getDrawable(requireContext(), resId)!!.mutate().apply {
-                setBounds(0, 0, dp24, dp24)
-                setTint(iconTint)
-            }
-            ImageSpan(drawable)
-        }
-
         val helpContentTextView = view.findViewById<TextView>(R.id.helpContentTextView)
         val sharedPreferencesHelper = SharedPreferencesHelper(requireContext())
         val selectedFontName = sharedPreferencesHelper.getSelectedFont()
@@ -187,232 +137,101 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
 
         val markdownContent = """
-            # oxproxion Help Guide
-            
-             **App Version: $versionName**
+            # oxproxion Help
 
-            Welcome! This guide will help you understand how to use the **oxproxion** app.
+            **Version $versionName**
 
-            **oxproxion** is an open-source Android app for chatting with LLMs served on your LAN by a llama.cpp server, or one that answers like it, supporting both text and image inputs for compatible models.
+            oxproxion is a chat app for language models served on your network by llama.cpp, or by a server that answers like it.
 
             ---
 
-            ## Getting Started
+            ## Getting started
 
-            To use the app, you need a model server on your network.
-            *   Enter its address in Settings > Network & API > LAN.
-            *   Then tap the model name at the top of a chat, open the menu and choose **Browse LAN models** to add the server's models to your list.
-
-            ---
-
-            ## Important Links
-
-            *   **GitHub Repo**: <br>[https://github.com/stardomains3/oxproxion](https://github.com/stardomains3/oxproxion)
-            <!---->
-            *   **F-Droid App Link**: <br>[oxproxion](https://f-droid.org/en/packages/io.github.stardomains3.oxproxion/)
-            <!---->
-            *   **Support the Dev**(I could use it): <br>[https://www.buymeacoffee.com/oxproxion](https://www.buymeacoffee.com/oxproxion) 
-            <!---->
-           
-            ---
-
-            ## Core Features
-
-            *   **Multi-Model Support**: Easily switch between different LLM models.
-            *   **Chats**: Every conversation is kept automatically and can be continued later.
-            *   **Import & Export**: Manage your chat histories.
-            *   **Streaming Responses**: Choose between real-time streaming or full responses.
-            *   **Chat with Images**: Use models that support vision.
-            *   **System Messages**: Customize the AI's behavior and persona.
-            *   **Modern Tech**: Built for Android using native tools like Kotlin, Jetpack, Coroutines, and Ktor.
+            1.  Enter the server's address in **Settings > Network & API > LAN Settings**. An API key is optional.
+            2.  Tap the model name at the top of a chat, open the menu and choose **Browse LAN models**. Tap a model to add it to your list.
+            3.  Pick the model and send a message.
 
             ---
 
-            ## Main Chat Interface
+            ## Chat screen
 
-            ### Interacting with Messages
-            *   **Copy AI Response**: Tap the **copy icon** to copy the AI's message. Long Press to copy Markdown RAW.
-            *   **Copy User Message**: Tap the **copy icon** to copy your message.
-            *   **Speak AI Response**: Tap the **speaker icon** to speak out loud the AI's response(Up to 3900 characters.) Will not display if your device's text-to-speech engine isn't available. Long-press to save an audio wav file of the AI's response to your downloads folder. (Made on device using Android tools. Generation usually done in seconds.)
-            *   **Save File of Response**: Tap the **Save File icon** to save just that response as a file in your device's Downloads folder. A dialog will appear asking for the name and extension of the file to be saved.
-            *   **Edit User Message**: Tap the **edit icon** on a user message to load its text into the input box for editing. Caution: this removes the message and all subsequent messages from the history.
-            *   **Resend User Message**: Tap the **resend icon** on a user message to resend the prompt and generate a new response. Caution: this removes all messages after it while keeping the original prompt.
+            ### Messages
+            *   **Copy**: long-press copies the raw Markdown.
+            *   **Speak** (replies): reads the reply aloud, up to 3900 characters. Long-press saves the speech as a WAV file in Downloads.
+            *   **Save as file** (replies): saves the reply to Downloads under a name and extension you choose.
+            *   **Edit** (your messages): puts the text back in the input. The message and everything after it are removed.
+            *   **Resend** (your messages): asks for a new reply. Everything after the message is removed.
+            *   **Delete** (your messages): removes the message and everything after it.
 
-            ### Sending Prompts
-            *   **Text Box**: Enter your prompt.
-            *   **Send Button** {{ic_send}} : Send your prompt to the LLM. **Long-press** will go to latest message when long pressed.
-            *   **Stop Button** {{ic_stop}} : During an api call, tap the Stop Button to end the api call.
-            *   **Attach Button** (paperclip, bottom left) : Opens a menu of everything you can attach. **Text files**: attach text-based files to send with your prompt. Files already attached are listed in the same menu; tap one to remove it.
-            *   **Images** (in the Attach menu) : Shown for vision models. Take a photo or attach a single image up to 12MB in size. Also, PDF pages. Select a PDF, then select a page to send(if single page, no page selection appears.) Uses on-device native Android tools to convert to data for the vision model. Select additional pages in following rounds of the chat. Note: if the page has a white background the conversion may make that transparent, but this shouldn't be an issue with the vision model; It just may look different in the image preview you see.
-            
-            ### Other Buttons
-            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, reasoning, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
-            *   **Chats** : Back arrow at the top left returns to the list of your chats.
-            *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
-            
-            ---
+            ### Input
+            *   **Send**: long-press jumps to the latest message. While a reply is coming, the button stops it.
+            *   **Attach** (paperclip): text files, and for vision models a photo, an image from the gallery (up to 12 MB) or a page of a PDF. Tap an attached file in the same menu to remove it.
+            *   **Extended dock** (Settings > General Chat Settings) adds a second row:
+                *   **Paste**: long-press pastes and sends.
+                *   **Speech input**: opens the device's speech recogniser. It is replaced by **Clear** once there is text.
+                *   **Clear**: long-press copies the text first.
 
-            ##  Menu
-
-            Tap the **three-dot button** at the top right of the chat for actions on the whole conversation.
-            **Correct typed text** runs a grammar and spelling correction on your prompt. This will use the utility model (Settings > AI Behavior > Utility Model), or else the chat's own model, to automatically fix your text in the input box.
-
-            ### Contextual Buttons (Enabled during a chat)
-            *   **Copy chat** : Copies the full conversation to your clipboard. **Copy chat as Markdown** copies the raw Markdown.
-            *   **Save to HTML** {{ic_html}} : Saves the full conversation to an HTML file in your downloads folder.
-            *   **Print Chat** {{ic_print}} : Prints the full conversation. You can save as PDF here too. You can select page size too.
-            
-            ### Standard Buttons
-            *   **Reasoning** (in Chat Settings) : Appears only for models that support reasoning. When enabled, the model thinks before answering; when disabled, it is explicitly told not to. Advanced Reasoning (effort level) is the row below it.
-            *   **Stream Button** {{ic_stream}} : Toggles streaming responses on or off.
-            *   **Tools Button**  {{ic_tools}} : **Experimental, use at own risk!**. Many models do not run tools well/correctly. Exit app by swiping upwards if model misuses/repeats etc tools. Toggles tools on/off. Long press to see available tools: There you can toggle which tools you want available to the model. Available tools are: create file, set timer, brave search,  set alarm, add calendar event, list file in folder, open file, delete file(s), get location, find nearby places, read file in folder. Not all models support tool use. It is recommended to have tools on only when wanted as if adds to your input token count. When you first press this button it will ask which folder to use for reading and listing files; It is recommended you select oxproxion folder that is in Download folder as that where create file tool makes sends created files. For now only 9 tool uses can be used sequentially.
-            *   **Conversation Button** {{ic_convo}} : Toggles "Audio Conversation" mode on or off. When enabled, Speech-to-Text automatically sends recognized prompts to the model, and responses are automatically read aloud via Text-to-Speech.
-            *   **Fonts Button** {{ic_fonts}} : Opens the fonts dialog where you can choose one of many different fonts for the main chat screen.
-            *   **Font Size Button** {{ic_format}} : Makes visible the font resizing buttons for to change the size of the font in the main chat screen.
-            *   **Settings Button** {{ic_settings}} : Opens the Settings screen.
-            *   **Paste Button** {{ic_paste}} : Pastes the contents of your clipboard to the prompt box; When long-pressed, pastes the clipboard to the prompt box and auto-sends it to your selected model. (This button only appears when extended dock is on.)
-            *   **Speech-to-Text Button** {{ic_mic}} : Opens your device's speech recogniser and puts what it heard in the prompt box. Appears when the prompt box is empty, or a Clear Prompt button when the prompt box has some text. (This button only appears when extended dock is on.)
-           
-            ### Settings Screen
-            *   **Extended Dock** {{ic_extend}} : Toggles extended dock on or off. If on, an extra row is added to the bottom dock.
-            *   **Scroll Progress Indicator** : It gives you an indication where you are in the chat.
-            *   **Scroll Buttons on screen** {{ic_scrollers}} : If toggled on, shows up and down buttons to scroll on the chat screen. Tap them to go to top or bottom of chat respectively. Long-press them to scroll one screen's length in respective direction.
-            *   **Volume Keys Scroll to Top/Bottom** : On the main chat screen, if this setting is enabled, single click of volume button up/down takes you one page up/down respectively. Long-click of volume button up/down takes you to chat very top/bottom respectively. If no messages are present it will work as a normal volume key.  
-            *   **Keep Screen On** {{ic_backlight}} : When active it overrides the system settings and keeps the screen on.
-            *   **Biometric Check** {{ic_fingerprint}} : Toggles fingerprint biometric security on or off. If on, the app will not open without a successful fingerprint reading by the system. 
-            *   **Notification** {{ic_notinew}} : Receive notifications when the app is backgrounded and you receive a response.
-            *   **LAN Button** {{ic_lan}} : Opens the LAN settings where you enter your server's endpoint.
-            *   **Prompt Library Button** {{ic_prompts}}: Opens the Prompt Library Screen
-            *   **Inference Parameters** : Opens a screen to fine-tune model generation settings (Temperature, Top P, Top K, etc.).
-            *   **Chat Memory : Allows the user to control context by limiting the amount of past messages sent in chat.
-            *   **Brave Search API Key Button** {{ic_key}} : Opens a dialog to enter your Brave Search API key. The option for the tool will appear when long-pressing tools button. Allows models to have Brave search results injected into context.
-            *   **Exa Search API Key Button** {{ic_key}} : Opens a dialog to enter your Exa API key. With a key saved, the Exa Search tool appears in the tools list.
-            *   **Home Button in Top Bar** : Shows a button in the chat that goes to the home screen.
-            *   **Auto Back after receiving a Share** : If on, sending shared text takes you straight back to the app you shared it from; the reply arrives in the background.
-            *   **Copy Button on Notification** : If on it will replace the standard button with a Copy button on the notification which will copy the last AI response and dismiss the notification.
-            
-            ### Inference Parameters
-            Fine-tune the model's response behavior:
-            * **Max Tokens**: Limits the length of the AI's response. You can toggle this off to omit the limit entirely.
-            * **Temperature**: Controls randomness. Lower values are more deterministic/focused; higher values are more creative/diverse.
-            * **Top P**: Nucleus sampling; filters tokens based on cumulative probability.
-            * **Top K**: Limits the model to the top K most likely tokens.
-            * **Min P**: Filters tokens based on a probability threshold relative to the top token.
-            * **Repetition Penalty**: Reduces the likelihood of the model repeating the same words or phrases.
-            * **Presence Penalty**: Encourages the model to introduce new topics.
-            
-            ---
-
-            ## App Screens
-
-            ### Model Selection
-            *   **Access**: Tap the **model name** at the top of the chat screen.
-            *   **"Your Models" Screen**: Shows your list of available models. Tap a model in the list to change the model for the current chat.
-            *   **Vision**: If the model supports image upload the icon to the left of the name will show an image icon.
-            *   **Add a Model**: Use the floating action button to add a custom model.
-            *   **Manage**: Tap the edit button on a model to **Edit** or **Delete** it.
-            *   **Search**: Tap to search through the models.
-            *   **Discover Models**: Open the menu and choose **Browse LAN models** for a screen that displays the models your server offers.
-
-            ### "LAN Models" Screen
-            *   **Add to Your List**: Tap any model to add it to your "Your Models" screen.
-            *   **Refresh**: The list will refresh when opened.
-            
-            ### "Chats" Screen
-            *   **Import/Export**: Use the menu to import or export your chats.
-            *   **Manage**: Tap the menu button on a chat to **Pin**, **Rename**, **Archive** or **Delete** it.
-            *   **Delete several**: Long-press a chat, or choose **Select chats** in the menu, then tap the chats to delete.
-            *   **Search**: Tap to search through your chats.
-
-            ### "System Message" Screen
-            *   **Defaults**: Comes with "Default", "Spelling and Grammar corrector", and "Summarizer".
-            *   **Add New**: Use the floating action button to create your own.
-            *   **Hold and Drag** to reorder.
-            *   **Manage**: Tap the edit button on a message to **Edit** or **Delete** it.
-            *   **Import/Export**: Use the menu bar icons to manage your System Messages.
-            *   **Blank System Prompts**: Create a system message with an empty prompt to use the model's default behavior (helpful for models without system prompt support, like Gemma 3).
-            
-             ### "Prompt Library" Screen
-            *  **Access**: Settings > AI Behavior > Prompt Library.
-            *  Stores a library of prompts you may frequently use.  
-            *  **Add New**: Use the floating action button to create a new one.
-            *  **Hold and Drag** to reorder.
-            *  **Tap** to copy to the clipboard.
-            *  **Manage**: Tap the edit button on a message to **Edit** or **Delete** it.
-            *  **Import/Export**: Use the menu bar icons to manage your Prompt Library.
+            ### Top bar
+            *   **Back arrow**: the chat list.
+            *   **Model name**: the model list.
+            *   **Sliders**: this chat's settings: system prompt, reasoning, tools, streaming, conversation mode and how many past messages are sent. Each chat keeps its own; new chats start from **Settings > New Chat Defaults**.
+            *   **Menu**:
+                *   copy the chat (plain or Markdown), save it as HTML, or print it
+                *   **Correct typed text**: fixes the spelling and grammar of what is in the input
+                *   start or stop the WireGuard tunnel, when one is set
+                *   Settings
 
             ---
-            
-            ## Advanced Reasoning Settings
-            
-             *   You can enable it and make additional reasoing settings here. Long-press on reasoning button to make its screen appear.
-             *   Enable reasoning traces in response and effort can be set here.
-             *   Reasoning traces are not passed in the chat(they display only). Nor are they included in the whole chat pdf(but they will be in a singular response pdf). They are not saved when you save a chat.
-             *   When enabled the Reasoning button will have a bright orange outline.
-             
+
+            ## Chat list
+
+            Chats are kept automatically; images are not. A title is written after the first reply.
+            *   **Row menu**: pin, rename, archive or delete.
+            *   **Delete several**: long-press a chat, or choose **Select chats** in the menu.
+            *   **Menu**:
+                *   archived chats
+                *   chats started by the digital assistant
+                *   import and export
+
+            Imports never overwrite: imported chats are added even when a title already exists. Export before uninstalling, or the chats are lost.
+
             ---
 
-            ## Other Info
+            ## Models
 
-            *   If you want the app to work well while backgrounded, turn off battery optimization and allow background data usage in the system's settings for the app; Android Settings->Apps->oxproxion->App battery usage->Allow Background usage->Unrestricted and Android Settings->Apps->oxproxion->Mobile data usage->enable background data
-            *   oxproxion app does not have trackers, analytics, nor ads.
-            *   This app is intended for use by persons 18 and over.
-            *   Chats saved to your device are unencrypted.
-            *   The app is licensed under the Apache License 2.0.
-            *   Pasting in to the prompt box strips any unnecessary rich text formatting automatically.
-            *   Markdown content is well-supported in AI response chat messages.
-            *   If you want to keep your chats and/or System Messages, be sure to export them before you uninstall the app, otherwise they will be gone for good.
-            *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while chats add new entries even when titles match, leaving all existing items intact.
-            *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
-            *   Share text from any app to oxproxion to start a new chat with it: a sheet lets you pick the system prompt, then send the text or edit it first. Afterwards, Back returns you to the app you shared from.
-            *   A plain http endpoint passes the chat as unencrypted text on your LAN. Use an https endpoint to avoid that.
-            *   Notifications and Connectivity Service: The "Connectivity Service Channel" runs and you can hide that; go into your app settings in the system and go to notifications and you can toggle that notification off. ("Connectivity Service Channel") And the only notifications you will receive(if in the app you have the notification bell active) is if the app is back-grounded and there's either an error or you receive the response from the model. Notifications won't show if app is in the foreground. Notifications are auto-dismissed when returning to the app. Closing the app by swiping it away in Recents will shut down the service properly.
-            *   Notifications Buttons: "Dismiss" closes the notification. "Open" will bring oxproxion to the foreground. "Speak" will speak aloud the last AI response. You stop the audio here too by pressing stop, dismissing, or swiping the notification away. This is separate from the main app's text-to-speak function.
-            *   If oxproxion is your system digital assistant in your Android settings(Settings->Apps->Default apps), Settings > Digital Assistant chooses which model and system prompt it uses. Each use starts a new chat with the New Chat Defaults, kept apart from your other chats: find them in the chat list's menu under "Assistant chats".
-            *   **Variable Substitution**: Use `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO), or `{{oxhdt}}` (human-readable) in prompts/system messages. Auto-replaces with current date/time on send.
-            *   GitHub Changelogs: <br>[https://github.com/stardomains3/oxproxion/releases](https://github.com/stardomains3/oxproxion/releases)
-            *   If tools are not working, you may not have selected the correct folder. The app requires the **Download/oxproxion** folder for tools to work. [Click here to re-select it.](action://reselect-folder)
+            *   Tap a model to use it in the open chat. Models that accept images are marked **Vision**.
+            *   **+** adds a model by hand.
+            *   Both the model list and the LAN models screen show which models the server has loaded; the eject button unloads one.
 
-            
-            ## What You Can Do With oxproxion
+            ---
 
-            oxproxion puts the power of multiple AI models at your fingertips. With custom system messages, you can tailor your experience for virtually any task. Here are some popular use cases:
+            ## Prompts
 
-            ### Language Translation
-            Seamlessly translate conversations by setting a system message like:  
-            "You are a professional translator. Translate all responses to [target language] while maintaining the original meaning and tone."
+            *   **System prompts** are chosen in a chat's settings. Add, edit, reorder by dragging, import and export them there. A prompt left empty sends none, for models that do not accept one.
+            *   **Prompt Library** (Settings > AI Behavior) holds text you send often. Tap one to put it in the input, or use its copy button. Drag to reorder.
+            *   **Variables**: in prompts and system prompts, `{{oxdate}}` (yyyy-MM-dd), `{{oxtime}}` (HH:mm:ss), `{{oxdatetime}}` (ISO) and `{{oxhdt}}` (for reading) are replaced with the current date and time when sent.
 
-            ### Content Summarization
-            Get concise overviews of lengthy articles with:  
-            "You are a professional summarizer. Provide a clear, 3-paragraph summary of the following text, highlighting key points, evidence, and conclusions."
+            ---
 
-            ### Image Analysis & Learning
-            Upload images and engage with them using vision models to get detailed descriptions, identify objects, explain concepts in diagrams, or learn from visual content.
+            ## Tools
 
-            ### Code Development & Debugging
-            Receive expert assistance with programming tasks across multiple languages. Ask for explanations, bug fixes, or new feature implementations with context-aware help.
+            Turn tools on in a chat's settings. **Settings > AI Behavior > Manage AI Tools** chooses which ones the model may call, and **Approve Tool Calls Before Running** asks before each call. Search tools appear once their API key is set (Settings > Network & API). Tools add to the prompt size, and many models use them poorly.
 
-            ### Personalized Companionship
-            Create meaningful interactions with a virtual companion using:  
-            "You are my supportive companion who shows genuine interest in my life, and provides thoughtful, caring responses."
+            The file tools work in the **Download/oxproxion** folder. If they fail, [re-select the folder](action://reselect-folder).
 
-            ### Educational Tutoring
-            Get personalized learning experiences across subjects with:  
-            "You are a patient tutor who explains complex concepts in simple terms with relevant examples, checks for understanding, and adapts to my learning pace."
+            ---
 
-            ### Creative Content Generation
-            Craft stories, poems, scripts, or marketing copy with specific styles, tones, and requirements by setting appropriate system instructions.
+            ## Other
 
-            ### Research & Analysis
-            Conduct deeper investigations on topics with assistance in finding information, analyzing data, and synthesizing findings into coherent insights.
+            *   **Utility model** (Settings > AI Behavior): the model for chat titles, Correct typed text and **Fix with oxproxion**, the text-selection action in other apps. By default it is the chat's own model.
+            *   **Sharing**: share text from any app to start a chat with it. Pick the system prompt, then send it or edit it first.
+            *   **Digital assistant**: when oxproxion is the device's assistant app, each use starts a new chat (Settings > Digital Assistant).
+            *   **Notifications**: when a reply arrives while the app is in the background. The buttons are set in Settings > Notifications. The "Connectivity Service Channel" notification can be hidden in Android's notification settings for the app.
+            *   **Background replies**: set battery usage to Unrestricted (Settings > Permissions) so replies finish while the app is in the background. Swipe the app away in Recents to stop it.
+            *   **Security**: chats are stored unencrypted on the device. With a plain http endpoint, chats cross your network unencrypted; use https to avoid that.
+            *   The app has no trackers, analytics or ads, and is provided as is, without warranty, under the Apache License 2.0.
+            *   Source: [github.com/stardomains3/oxproxion](https://github.com/stardomains3/oxproxion)
 
-            ### Language Practice
-            Improve your language skills through conversation with a patient partner who corrects mistakes gently and explains grammar rules contextually. "You are a friendly language tutor who helps me practice [target language]. Correct my mistakes gently, explain grammar rules in simple terms, and respond using vocabulary appropriate for an intermediate learner. Keep the conversation natural and engaging."
-
-            ### Professional Development
-            Get tailored career advice, resume feedback, interview preparation, and industry-specific guidance to advance your professional journey. "You are a career coach who provides actionable advice on resume improvement, interview preparation, and professional growth. Be specific, constructive, and tailored to my industry and experience level."
-                
-            
             ---
             
             *   **Third-Party Licenses**: 
@@ -483,21 +302,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
         """.trimIndent()
 
         markwon.setMarkdown(helpContentTextView, markdownContent)
-        val text = helpContentTextView.text
-        val spannable1 = SpannableStringBuilder(text)
-        iconSpans.forEach { [name, span] ->
-            val placeholder = "{{$name}}"
-            var start = 0
-            while (true) {
-                start = spannable1.indexOf(placeholder, start)
-                if (start == -1) break
-                val end = start + placeholder.length
-                spannable1.replace(start, end, " ")  // Single space for icon slot
-                spannable1.setSpan(span, start, start + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                start += 1
-            }
-        }
-        helpContentTextView.setText(spannable1, TextView.BufferType.SPANNABLE)
         helpContentTextView.movementMethod = LinkMovementMethod.getInstance()
         // Custom handler for licenses link
         val spannable = helpContentTextView.text as? Spannable ?: return
