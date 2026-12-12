@@ -21,7 +21,7 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
         val prefs = SharedPreferencesHelper(requireContext())
         val toolApprovalSwitch = view.findViewById<MaterialSwitch>(R.id.toolApprovalSwitch)
         val inferenceParamsButton = view.findViewById<View>(R.id.inferenceParamsButton)
-        val promptsButton = view.findViewById<View>(R.id.promptsButton)
+        val systemPromptsButton = view.findViewById<View>(R.id.systemPromptsButton)
         val toolsButton = view.findViewById<View>(R.id.toolsButton)
         val advancedReasoningButton =
             view.findViewById<View>(R.id.advancedReasoningButton)
@@ -56,10 +56,10 @@ class AiBehaviorSettingsFragment : Fragment(R.layout.fragment_settings_ai_behavi
                 .commit()
         }
 
-        promptsButton.setOnClickListener {
+        systemPromptsButton.setOnClickListener {
             parentFragmentManager.beginTransaction()
                 .hide(this)
-                .add(R.id.fragment_container, PromptLibraryFragment())
+                .add(R.id.fragment_container, SystemMessageLibraryFragment.forManaging())
                 .addToBackStack(null)
                 .commit()
         }

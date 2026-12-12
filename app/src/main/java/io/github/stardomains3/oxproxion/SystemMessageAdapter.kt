@@ -7,13 +7,15 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
-/** Rows of the system prompt list. Tapping a row picks it; the trailing buttons edit or delete it. */
+/**
+ * Rows of the system prompt list. Tapping a row runs [onItemClick]; the trailing button opens
+ * the row's menu. [selectedMessage] is marked with a check, or nothing is when it is null.
+ */
 class SystemMessageAdapter(
     private val systemMessages: MutableList<SystemMessage>,
-    var selectedMessage: SystemMessage,
+    var selectedMessage: SystemMessage?,
     private val onItemClick: (SystemMessage) -> Unit,
-    private val onEdit: (SystemMessage) -> Unit,
-    private val onDelete: (SystemMessage) -> Unit
+    private val onOptions: (anchor: View, SystemMessage) -> Unit,
 ) : RecyclerView.Adapter<SystemMessageAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -34,18 +36,12 @@ class SystemMessageAdapter(
         }
         holder.selected.visibility = if (isSelected(systemMessage)) View.VISIBLE else View.GONE
 
-        holder.itemView.setOnClickListener {
-            selectedMessage = systemMessage
-            notifyDataSetChanged()
-            onItemClick(systemMessage)
-        }
-        holder.editButton.setOnClickListener { onEdit(systemMessage) }
-        holder.deleteButton.visibility = if (systemMessage.isDefault) View.INVISIBLE else View.VISIBLE
-        holder.deleteButton.setOnClickListener { onDelete(systemMessage) }
+        holder.itemView.setOnClickListener { onItemClick(systemMessage) }
+        holder.optionsButton.setOnClickListener { onOptions(it, systemMessage) }
     }
 
     private fun isSelected(message: SystemMessage) =
-        message.title == selectedMessage.title && message.prompt == selectedMessage.prompt
+        message.title == selectedMessage?.title && message.prompt == selectedMessage?.prompt
 
     override fun getItemCount() = systemMessages.size
 
@@ -53,7 +49,6 @@ class SystemMessageAdapter(
         val title: TextView = view.findViewById(R.id.system_message_title)
         val prompt: TextView = view.findViewById(R.id.system_message_prompt)
         val selected: ImageView = view.findViewById(R.id.iconSelected)
-        val editButton: ImageView = view.findViewById(R.id.editButton)
-        val deleteButton: ImageView = view.findViewById(R.id.deleteButton)
+        val optionsButton: ImageView = view.findViewById(R.id.optionsButton)
     }
 }
