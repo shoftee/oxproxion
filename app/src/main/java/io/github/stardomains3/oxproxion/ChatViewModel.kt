@@ -698,6 +698,7 @@ class ChatViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        sharedPreferencesHelper.setTimeoutChangedListener(null)
         _chatMessages.removeObserver(draftObserver)
         httpClient.close()
         lanHttpClient.close()
