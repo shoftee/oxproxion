@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
@@ -28,7 +27,10 @@ class SaveSearchApiKeyDialogFragment : DialogFragment() {
 
         /** [service] is the name shown to the user, e.g. "Brave Search". */
         fun newInstance(alias: String, service: String) = SaveSearchApiKeyDialogFragment().apply {
-            arguments = bundleOf(ARG_ALIAS to alias, ARG_SERVICE to service)
+            arguments = Bundle().apply {
+                putString(ARG_ALIAS, alias)
+                putString(ARG_SERVICE, service)
+            }
         }
     }
 

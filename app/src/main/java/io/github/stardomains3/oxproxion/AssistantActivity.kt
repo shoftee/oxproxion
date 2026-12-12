@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.os.bundleOf
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 
@@ -15,7 +14,7 @@ class AssistantActivity : AppCompatActivity() {
     /** Its own chat, apart from the app's open chat (see ChatViewModel.ARG_ASSISTANT_SESSION). */
     private val vm: ChatViewModel by viewModels(extrasProducer = {
         MutableCreationExtras(defaultViewModelCreationExtras).apply {
-            set(DEFAULT_ARGS_KEY, bundleOf(ChatViewModel.ARG_ASSISTANT_SESSION to true))
+            set(DEFAULT_ARGS_KEY, Bundle().apply { putBoolean(ChatViewModel.ARG_ASSISTANT_SESSION, true) })
         }
     })
 

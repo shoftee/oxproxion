@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -386,6 +385,6 @@ class SystemMessageLibraryFragment : Fragment() {
         private const val ARG_DEFAULTS = "defaults"
 
         /** Picks the system prompt for new chats instead of the open chat. */
-        fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = bundleOf(ARG_DEFAULTS to true) }
+        fun forDefaults() = SystemMessageLibraryFragment().apply { arguments = Bundle().apply { putBoolean(ARG_DEFAULTS, true) } }
     }
 }

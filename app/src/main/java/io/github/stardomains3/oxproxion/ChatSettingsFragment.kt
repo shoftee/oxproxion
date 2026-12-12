@@ -10,7 +10,6 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
@@ -160,6 +159,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         private const val ARG_DEFAULTS = "defaults"
 
         /** Edits the defaults for new chats instead of the open chat. */
-        fun forDefaults() = ChatSettingsFragment().apply { arguments = bundleOf(ARG_DEFAULTS to true) }
+        fun forDefaults() = ChatSettingsFragment().apply { arguments = Bundle().apply { putBoolean(ARG_DEFAULTS, true) } }
     }
 }

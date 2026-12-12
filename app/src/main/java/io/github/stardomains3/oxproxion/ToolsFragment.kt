@@ -117,9 +117,8 @@ class ToolsFragment : Fragment(R.layout.fragment_tools) {
         }
         val lanProvider = sharedPreferencesHelper.getLanProvider()
         val activeModelId = sharedPreferencesHelper.getPreferenceModelnew()
-        val activeIsLan = activeModelId?.let { id ->
-            sharedPreferencesHelper.getCustomModels().any { it.apiIdentifier == id && it.isLANModel }
-        } ?: false
+        val activeIsLan = sharedPreferencesHelper.getCustomModels()
+            .any { it.apiIdentifier == activeModelId && it.isLANModel }
 
         allItems = allItems.filter { item ->
             when {

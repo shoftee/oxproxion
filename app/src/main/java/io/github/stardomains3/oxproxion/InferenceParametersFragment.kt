@@ -40,7 +40,7 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
             inputLayoutId = R.id.tempInputLayout,
             editId = R.id.tempEdit,
             isEnabled = prefs.getInferenceTempEnabled(),
-            currentValue = prefs.getInferenceTempValue().toString(),
+            currentValue = prefs.getInferenceTempValue(),
             onSwitchChanged = { prefs.saveInferenceTempEnabled(it) },
             onValueChanged = { text ->
                 // Only save if valid number, else fallback
@@ -55,7 +55,7 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
             inputLayoutId = R.id.topPInputLayout,
             editId = R.id.topPEdit,
             isEnabled = prefs.getInferenceTopPEnabled(),
-            currentValue = prefs.getInferenceTopPValue().toString(),
+            currentValue = prefs.getInferenceTopPValue(),
             onSwitchChanged = { prefs.saveInferenceTopPEnabled(it) },
             onValueChanged = { text ->
                 if (text.toDoubleOrNull() != null) prefs.saveInferenceTopPValue(text)
@@ -83,7 +83,7 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
             inputLayoutId = R.id.minPInputLayout,
             editId = R.id.minPEdit,
             isEnabled = prefs.getInferenceMinPEnabled(),
-            currentValue = prefs.getInferenceMinPValue().toString(),
+            currentValue = prefs.getInferenceMinPValue(),
             onSwitchChanged = { prefs.saveInferenceMinPEnabled(it) },
             onValueChanged = { text ->
                 if (text.toDoubleOrNull() != null) prefs.saveInferenceMinPValue(text)
@@ -97,7 +97,7 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
             inputLayoutId = R.id.repPenaltyInputLayout,
             editId = R.id.repPenaltyEdit,
             isEnabled = prefs.getInferenceRepetitionPenaltyEnabled(),
-            currentValue = prefs.getInferenceRepetitionPenaltyValue().toString(),
+            currentValue = prefs.getInferenceRepetitionPenaltyValue(),
             onSwitchChanged = { prefs.saveInferenceRepetitionPenaltyEnabled(it) },
             onValueChanged = { text ->
                 if (text.toDoubleOrNull() != null) prefs.saveInferenceRepetitionPenaltyValue(text)
@@ -111,7 +111,7 @@ class InferenceParametersFragment : Fragment(R.layout.fragment_inference_paramet
             inputLayoutId = R.id.presPenaltyInputLayout,
             editId = R.id.presPenaltyEdit,
             isEnabled = prefs.getInferencePresencePenaltyEnabled(),
-            currentValue = prefs.getInferencePresencePenaltyValue().toString(),
+            currentValue = prefs.getInferencePresencePenaltyValue(),
             onSwitchChanged = { prefs.saveInferencePresencePenaltyEnabled(it) },
             onValueChanged = { text ->
                 if (text.toDoubleOrNull() != null) prefs.saveInferencePresencePenaltyValue(text)

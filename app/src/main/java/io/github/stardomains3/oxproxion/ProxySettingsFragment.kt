@@ -3,7 +3,6 @@ package io.github.stardomains3.oxproxion
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
-import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -122,7 +121,7 @@ class ProxySettingsFragment : Fragment(R.layout.fragment_settings_proxy) {
         private const val ARG_ENABLE_ON_SAVE = "enable_on_save"
 
         fun newInstance(enableOnSave: Boolean = false) = ProxySettingsFragment().apply {
-            arguments = bundleOf(ARG_ENABLE_ON_SAVE to enableOnSave)
+            arguments = Bundle().apply { putBoolean(ARG_ENABLE_ON_SAVE, enableOnSave) }
         }
     }
 }

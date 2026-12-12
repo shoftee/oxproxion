@@ -491,7 +491,7 @@ class ChatViewModel(
     val lanModelsLoading: LiveData<Boolean> = _lanModelsLoading
     private val draftFile: File
         get() = File(getApplication<Application>().filesDir, "draft_chat.json")
-    private val draftObserver = Observer<List<FlexibleMessage>> { messages ->
+    private val draftObserver = Observer<List<FlexibleMessage>?> { messages ->
         if (messages != null) {
             draftUpdates.tryEmit(messages)
             scheduleAutosave()
@@ -676,7 +676,7 @@ class ChatViewModel(
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 // Corrupt draft — delete it so we don't fail on every launch
-                runCatching { draftFile.delete() }
+                draftFile.delete()
             }
         }
 
@@ -685,7 +685,7 @@ class ChatViewModel(
             draftUpdates.collect { messages ->
                 if (isAssistantSession) return@collect   // the file is the app's open chat
                 if (messages.isEmpty()) {
-                    runCatching { draftFile.delete() }
+                    draftFile.delete()
                 } else {
                     writeDraft(messages)
                 }
@@ -3329,6 +3329,7 @@ class ChatViewModel(
                         }
                     }
 
+                    @Deprecated("Deprecated in Java")
                     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
 
                     private fun cleanup() {
@@ -5299,7 +5300,7 @@ class ChatViewModel(
 // -------------------------
                         val assistantMessage = FlexibleMessage(
                             role = "assistant",
-                            content = JsonPrimitive((cleanContent ?: "") + citationsMarkdown),
+                            content = JsonPrimitive(cleanContent + citationsMarkdown),
                             toolCalls = toolCalls,
                             reasoning = reasoningForDisplay
                         )
@@ -6043,7 +6044,7 @@ class ChatViewModel(
                         repository.setSettings(existing.id, snapshot.settings)
                     }
                 }
-                id!! to (existing?.title ?: placeholderTitle)
+                id to (existing?.title ?: placeholderTitle)
             }
         }
 

@@ -2844,7 +2844,7 @@ $cleanContent
                 }
                 menu.add("Image from gallery").setOnMenuItemClickListener {
                     val allowedMimeTypes: Array<String> = when {
-                        model!!.lowercase().contains("grok") -> arrayOf("image/jpeg", "image/png")
+                        model.lowercase().contains("grok") -> arrayOf("image/jpeg", "image/png")
                         else -> arrayOf("image/jpeg", "image/png", "image/webp")
                     }
                     imagePicker.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
