@@ -30,11 +30,6 @@
         <item name="trackTint">@color/switch_track</item>
     </style>
 
-    <style name="Widget.App.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
-        <item name="buttonTint">@color/button_tint</item>
-        <item name="buttonIconTint">@color/button_icon_tint</item>
-    </style>
-
     <style name="Widget.App.RadioButton" parent="Widget.Material3.CompoundButton.RadioButton">
         <item name="buttonTint">@color/button_tint</item>
     </style>

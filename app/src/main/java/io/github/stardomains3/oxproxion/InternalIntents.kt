@@ -9,14 +9,15 @@ import java.util.UUID
  * MainActivity is exported (launcher, share target), so any app can start it with any
  * extras. The extras that make it act without the user (send a prompt, replace the chat)
  * are only honoured when the intent carries this process's token, which other apps cannot
- * know. The share and assistant trampolines run in this process and add it.
+ * know. [ShareActivity] runs in this process and adds it after the user confirms.
  */
 object InternalIntents {
     private const val EXTRA_TOKEN = "internal_token"
     const val EXTRA_AUTOSEND = "autosend"
     const val EXTRA_INPUT_ONLY = "input_only"
     const val EXTRA_SHARED_TEXT = "shared_text"
-    const val EXTRA_CLEAR_CHAT = "clear_chat"
+    /** The system prompt picked in the share sheet, as JSON. */
+    const val EXTRA_SYSTEM_MESSAGE = "system_message"
 
     /** Set on the notification's launch intent; only scrolls the chat, so it needs no token. */
     const val EXTRA_FROM_NOTIFICATION = "from_notification"
@@ -31,6 +32,6 @@ object InternalIntents {
         removeExtra(EXTRA_AUTOSEND)
         removeExtra(EXTRA_INPUT_ONLY)
         removeExtra(EXTRA_SHARED_TEXT)
-        removeExtra(EXTRA_CLEAR_CHAT)
+        removeExtra(EXTRA_SYSTEM_MESSAGE)
     }
 }

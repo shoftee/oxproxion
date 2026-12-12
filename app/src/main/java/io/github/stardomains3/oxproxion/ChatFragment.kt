@@ -114,11 +114,22 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     // ---- Screen state ----
 
     private var toolApprovalDialog: AlertDialog? = null
+    /**
+     * Enabled while the chat was opened from outside the app (a share, the notification):
+     * Back then returns to the previous app by moving this one to the background. One use,
+     * and it ends as soon as the user opens another screen or leaves.
+     */
+    private val returnToPreviousApp = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            isEnabled = false
+            activity?.moveTaskToBack(true)
+        }
+    }
+
     private var wasAwaitingResponse = false
     private var isInputExpanded = false
 
     /** The message being answered was shared into the app and sent by itself. */
-    private var isShare = false
     private var doVolScroll: Boolean = false
 
     // Back is only intercepted while the expanded input is showing; otherwise the system
@@ -201,6 +212,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentChatBinding.bind(view).also { _binding = it }
         keepRootClearOfSideInsets()
+        // Added first so that closing the expanded input, added after it, takes precedence.
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, returnToPreviousApp)
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeMenuOnBack)
         originalSendIcon = binding.sendChatButton.icon
         if (!sharedPreferencesHelper.isWatermarkIconVisible()) {
@@ -277,6 +290,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
+        if (hidden) returnToPreviousApp.isEnabled = false
         if (!hidden && _binding != null) {
             updateSystemMessageButtonState()
             voice.updatePttButtonVisibility()
@@ -287,9 +301,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     override fun onStop() {
         super.onStop()
-        binding.backButton.visibility = View.GONE
-        binding.backcopyButton.visibility = View.GONE
-        updateHomeButtonVisibility()
+        // Leaving the app ends the visit that a share or the notification started.
+        returnToPreviousApp.isEnabled = false
     }
 
     override fun onResume() {
@@ -334,14 +347,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             progressBar = binding.progressBar,
             viewModel = viewModel,
             prefs = sharedPreferencesHelper,
-            onReplyFollowed = {
-                // The reply to a shared message has started to show: offer the way back.
-                if (isShare) {
-                    binding.homeButton.visibility = View.GONE
-                    binding.backcopyButton.visibility = View.VISIBLE
-                    isShare = false
-                }
-            },
         )
         adapter.updateTtsState(tts.isSpeaking, tts.speakingPosition)
         tts.display = ChatListSpeakingDisplay(binding.chatRecyclerView, adapter)
@@ -484,11 +489,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             binding.fontSizeControlsContainer.visibility = View.GONE
         }
 
-        binding.backcopyButton.setOnClickListener {
-            copyLatestMessage()
-            leaveToPreviousApp()
-        }
-        binding.backButton.setOnClickListener { leaveToPreviousApp() }
         binding.homeButton.setOnClickListener {
             val homeIntent = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
@@ -601,9 +601,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         viewModel.autosendEvent.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandled()?.let {
                 binding.sendChatButton.performClick()
-                binding.homeButton.visibility = View.GONE
-                binding.backButton.visibility = View.VISIBLE
-                isShare = true
                 if (sharedPreferencesHelper.getAutoBack()) {
                     activity?.moveTaskToBack(true)
                 }
@@ -940,10 +937,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         voice.requestSpeechRecognition()
     }
 
-    fun onOpenedFromNotification() {
-        binding.homeButton.visibility = View.GONE
-        binding.backButton.visibility = View.VISIBLE
-        binding.backcopyButton.visibility = View.VISIBLE
+    /**
+     * The chat was brought up by a share from another app or from the reply notification.
+     * Until the user goes somewhere else, Back takes them back to where they came from.
+     */
+    fun onArrivedFromOutside() {
+        returnToPreviousApp.isEnabled = true
     }
 
     private fun listenForFragmentResults() {
@@ -1212,15 +1211,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             .show()
     }
 
-    fun copyLatestMessage() {
-        chatAdapter.getLatestPlainText()?.let { text ->
-            if (text.isNotBlank()) {
-                requireContext().copyToClipboard("Copied", text)
-                requireContext().toastCopied("Copied")
-            }
-        }
-    }
-
     // ---- The input bar ----
 
     private fun updateSystemMessageButtonState() {
@@ -1392,14 +1382,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private fun updateHomeButtonVisibility() {
         updateExtendedTopBarVisibility(sharedPreferencesHelper.getExtendedTopBarEnabled())
-    }
-
-    /** Back to the app the message was shared from: this one goes to the background. */
-    private fun leaveToPreviousApp() {
-        binding.backButton.visibility = View.GONE
-        binding.backcopyButton.visibility = View.GONE
-        updateHomeButtonVisibility()
-        activity?.moveTaskToBack(true)
     }
 
     private fun updateModelSourceIndicator() {

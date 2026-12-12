@@ -75,8 +75,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
         // Tasks we intentionally create & tear down as share "trampolines".
         val trampolineRoots: Set<String?> = setOf(
             null, // defensive: unknown root → treat as trampoline, never kill the service
-            AutosendActivity::class.java.name,
-            ChooserActivity::class.java.name,
+            ShareActivity::class.java.name,
             SpellCheckActivity::class.java.name,
             AssistantActivity::class.java.name,
             Transactivity::class.java.name

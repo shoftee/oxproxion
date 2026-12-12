@@ -84,11 +84,6 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter android:label="Prompt">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
            <!-- <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -147,28 +142,14 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".AutosendActivity"
+            android:name=".ShareActivity"
             android:excludeFromRecents="true"
+            android:taskAffinity=":share"
             android:exported="true"
             android:launchMode="singleTop"
-
             android:windowSoftInputMode="stateAlwaysHidden"
             android:theme="@style/Theme.Oxproxion.Translucent">
-            <intent-filter android:label="Auto Send">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".ChooserActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:launchMode="singleTop"
-
-            android:windowSoftInputMode="stateAlwaysHidden"
-            android:theme="@style/Theme.Oxproxion.Translucent">
-            <intent-filter android:label="System Message Chooser">
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />

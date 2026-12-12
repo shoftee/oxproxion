@@ -7,7 +7,7 @@ import android.widget.TextView
 import com.google.android.material.radiobutton.MaterialRadioButton
 
 /**
- * Fills the dialog_chooser body: an optional subtitle and one radio row per title,
+ * Fills the share sheet's choices: an optional subtitle and one radio row per title,
  * with [checkedIndex] preselected. Returns the group; read the choice with [checkedIndex].
  */
 internal fun bindChooserOptions(
