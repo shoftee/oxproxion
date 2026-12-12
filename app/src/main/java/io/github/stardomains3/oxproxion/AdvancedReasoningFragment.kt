@@ -1,6 +1,8 @@
 package io.github.stardomains3.oxproxion
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.RadioGroup
 import androidx.fragment.app.Fragment
@@ -86,14 +88,14 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
 
         // ---- Max reasoning tokens ----
         maxTokensEdit.setText(sharedPreferencesHelper.getReasoningMaxTokens()?.toString() ?: "")
-        maxTokensEdit.addTextChangedListener(object : android.text.TextWatcher {
+        maxTokensEdit.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 sharedPreferencesHelper.saveReasoningMaxTokens(s?.toString()?.toIntOrNull())
                 updateControlsEnabled()
             }
 
-            override fun afterTextChanged(s: android.text.Editable?) {}
+            override fun afterTextChanged(s: Editable?) {}
         })
 
         // ---- Apply initial enabled state (single source of truth) ----

@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
@@ -70,11 +71,11 @@ class MainActivity : AppCompatActivity() {
         if (isDark && prefs.isAmoledModeEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_Oxproxion_Amoled, true)
             // No translucent scrim behind the 3-button navigation bar: it would show as grey.
-            if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         }
 
         // Full-document render for WebView-based PDF printing (printButton)
-        android.webkit.WebView.enableSlowWholeDocumentDraw()
+        WebView.enableSlowWholeDocumentDraw()
 
         if (savedInstanceState != null) {
             isBiometricUnlocked = savedInstanceState.getBoolean(STATE_BIOMETRIC_UNLOCKED, false)

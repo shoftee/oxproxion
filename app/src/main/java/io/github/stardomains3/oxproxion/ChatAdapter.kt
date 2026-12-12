@@ -16,6 +16,9 @@ import android.os.Environment
 import android.os.StrictMode
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextUtils
+import android.util.Base64
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -604,7 +607,7 @@ class ChatAdapter(
                     .substringBefore(";")
                     .ifBlank { "image/png" }
                 val base64 = dataUrl.substringAfter(",")
-                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
 
                 val ext = when (mime) {
                     "image/jpeg" -> "jpg"
@@ -637,7 +640,7 @@ class ChatAdapter(
             val base64 = getImageBase64(message.content)
             if (base64 != null) {
                 try {
-                    val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                    val bytes = Base64.decode(base64, Base64.DEFAULT)
                     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     imageView.setImageBitmap(bitmap)
                     imageView.visibility = View.VISIBLE
@@ -895,7 +898,7 @@ class ChatAdapter(
 
         private fun applyCollapseState(isCollapsed: Boolean) {
             messageTextView.maxLines = if (isCollapsed) 4 else Int.MAX_VALUE
-            messageTextView.ellipsize = if (isCollapsed) android.text.TextUtils.TruncateAt.END else null
+            messageTextView.ellipsize = if (isCollapsed) TextUtils.TruncateAt.END else null
         }
         private fun bindReasoning(message: FlexibleMessage) {
             val reasoning = getCleanReasoning(message)
@@ -976,12 +979,12 @@ class ChatAdapter(
         cornerRadius = 16f * context.resources.displayMetrics.density
     }
     private fun resolveTextColorPrimary(context: Context): Int {
-        val tv = android.util.TypedValue()
+        val tv = TypedValue()
         context.theme.resolveAttribute(android.R.attr.textColorPrimary, tv, true)
         return when {
             // Attr resolved to a plain color — use it directly
-            tv.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT &&
-                    tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT -> tv.data
+            tv.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
+                    tv.type <= TypedValue.TYPE_LAST_COLOR_INT -> tv.data
 
             // Attr resolved to a ColorStateList resource — get its default color
             tv.resourceId != 0 -> ContextCompat.getColor(context, tv.resourceId)

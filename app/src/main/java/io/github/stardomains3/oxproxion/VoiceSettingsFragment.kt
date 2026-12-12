@@ -2,12 +2,14 @@ package io.github.stardomains3.oxproxion
 
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import android.widget.TextView
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
@@ -30,7 +32,7 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         val voiceModelRow = view.findViewById<View>(R.id.voiceInputModelRow)
         val voiceModelValue = view.findViewById<TextView>(R.id.voiceInputModelValue)
         val voiceProviderToggle =
-            view.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.voiceInputProviderToggle)
+            view.findViewById<MaterialButtonToggleGroup>(R.id.voiceInputProviderToggle)
         val watermarkSttSwitch = view.findViewById<MaterialSwitch>(R.id.watermarkSttSwitch)
         val watermarkSttRow = view.findViewById<View>(R.id.watermarkSttRow)
         val pushToTalkRow = view.findViewById<View>(R.id.pushToTalkRow)
@@ -158,7 +160,7 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         val content = layoutInflater.inflate(R.layout.dialog_rename_chat, null)
         (content as ViewGroup).getChildAt(0).let { (it as TextInputLayout).hint = "Model ID" }
         val edit = content.findViewById<TextInputEditText>(R.id.renameEdit)
-        edit.inputType = android.text.InputType.TYPE_CLASS_TEXT
+        edit.inputType = InputType.TYPE_CLASS_TEXT
         edit.setText(current)
         edit.setSelection(current.length)
         MaterialAlertDialogBuilder(requireContext())

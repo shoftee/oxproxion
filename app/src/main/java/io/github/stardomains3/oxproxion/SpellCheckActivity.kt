@@ -1,6 +1,8 @@
 package io.github.stardomains3.oxproxion
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -18,6 +20,7 @@ import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.core.graphics.toColorInt
@@ -60,7 +63,7 @@ class SpellCheckActivity : AppCompatActivity() {
             textSize = 18f
             setTextColor("#C2C2C2".toColorInt())
             setPadding(0, 0, 0, 24)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = Typeface.DEFAULT_BOLD
         }
         layout.addView(titleView)
 
@@ -75,7 +78,7 @@ class SpellCheckActivity : AppCompatActivity() {
         // Progress Bar (Material Style)
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
-            indeterminateTintList = android.content.res.ColorStateList.valueOf("#C2C2C2".toColorInt())
+            indeterminateTintList = ColorStateList.valueOf("#C2C2C2".toColorInt())
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT
@@ -224,7 +227,7 @@ class SpellCheckActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 // Don't show error if user cancelled
-                if (e is kotlinx.coroutines.CancellationException) {
+                if (e is CancellationException) {
                    // Log.d("AIFix", "User cancelled the request")
                     finish()
                     return@launch

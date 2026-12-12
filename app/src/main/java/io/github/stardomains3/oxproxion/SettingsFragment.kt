@@ -3,6 +3,7 @@ package io.github.stardomains3.oxproxion
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
+import com.google.android.material.appbar.MaterialToolbar
 
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
@@ -10,7 +11,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         super.onViewCreated(view, savedInstanceState)
         view.applyEdgeToEdgeInsets()
 
-        val toolbar = view.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
+        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
 
         // ---- Categories ----

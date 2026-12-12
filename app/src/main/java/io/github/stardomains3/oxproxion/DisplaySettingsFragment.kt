@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
@@ -284,12 +285,12 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
     }
 
     private fun resolveTextColorPrimary(context: Context): Int {
-        val tv = android.util.TypedValue()
+        val tv = TypedValue()
         context.theme.resolveAttribute(android.R.attr.textColorPrimary, tv, true)
         return when {
             // Attr resolved to a plain color — use it directly
-            tv.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT &&
-                    tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT -> tv.data
+            tv.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
+                    tv.type <= TypedValue.TYPE_LAST_COLOR_INT -> tv.data
 
             // Attr resolved to a ColorStateList resource — get its default color
             tv.resourceId != 0 -> ContextCompat.getColor(context, tv.resourceId)

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -16,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
 import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -140,17 +142,17 @@ class PromptLibraryFragment : Fragment() {
             Toast.makeText(requireContext(), "No prompts to export.", Toast.LENGTH_SHORT).show()
             return
         }
-        val intent = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
-            putExtra(android.content.Intent.EXTRA_TITLE, "prompts.json")
+            putExtra(Intent.EXTRA_TITLE, "prompts.json")
         }
         exportPromptsLauncher.launch(intent)
     }
 
     private fun importPrompts() {
-        val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
         }
         importPromptsLauncher.launch(intent)
@@ -235,7 +237,7 @@ class PromptLibraryFragment : Fragment() {
 
     private fun clearAllFragmentsAndGoToChat() {
         // Pop back to ChatFragment in one go
-        parentFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        parentFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
 
         // Show ChatFragment if it was hidden
         val chatFragment = parentFragmentManager.findFragmentByTag("ChatFragment")

@@ -10,6 +10,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -37,10 +38,13 @@ import android.os.ParcelFileDescriptor
 import android.os.StrictMode
 import android.print.PrintManager
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.text.Editable
+import android.text.TextWatcher
 import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
 import android.util.Base64
@@ -92,10 +96,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputEditText
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.LinkResolverDef
 import io.noties.markwon.Markwon
@@ -119,6 +125,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -738,12 +745,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         setupRecyclerView()
 
         // In onViewCreated(), after initializing chatEditText and before setupClickListeners()
-        chatEditText.addTextChangedListener(object : android.text.TextWatcher {
+        chatEditText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
             }
 
-            override fun afterTextChanged(s: android.text.Editable?) {
+            override fun afterTextChanged(s: Editable?) {
                 viewModel.saveInputDraft(s?.toString().orEmpty())
                 updateButtonVisibility()
                 // After the buttons' own visibility change has been laid out.
@@ -771,18 +778,18 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 val namesContainer = dialogView.findViewById<LinearLayout>(R.id.toolNamesContainer)
                 val paramsText = dialogView.findViewById<TextView>(R.id.toolParamsText)
                 val approveButton =
-                    dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.approveButton)
+                    dialogView.findViewById<MaterialButton>(R.id.approveButton)
                 val denyButton =
-                    dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.denyButton)
+                    dialogView.findViewById<MaterialButton>(R.id.denyButton)
 
                 // Resolve the theme's primary text color for the programmatically-added views
-                val typedValue = android.util.TypedValue()
+                val typedValue = TypedValue()
                 requireContext().theme.resolveAttribute(
                     android.R.attr.textColorPrimary,
                     typedValue,
                     true
                 )
-                val primaryColor = androidx.core.content.ContextCompat.getColor(
+                val primaryColor = ContextCompat.getColor(
                     requireContext(),
                     typedValue.resourceId
                 )
@@ -794,7 +801,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                             text = "•  ${tc.function.name}"
                             textSize = 15f
                             setTextColor(
-                                com.google.android.material.color.MaterialColors.getColor(
+                                MaterialColors.getColor(
                                     this,
                                     androidx.appcompat.R.attr.colorPrimary
                                 )
@@ -809,7 +816,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 //     approval/denial still operates on the full ToolCall objects.
                 paramsText.text = pending.toolCalls.joinToString("\n\n") { tc ->
                     val pretty = runCatching {
-                        kotlinx.serialization.json.Json.parseToJsonElement(tc.function.arguments)
+                        Json.parseToJsonElement(tc.function.arguments)
                             .toString()
                     }.getOrDefault(tc.function.arguments)
                     "«${tc.function.name}»\n${truncateForDisplay(pretty)}"
@@ -2629,9 +2636,9 @@ $cleanContent
     private fun showSaveFileDialog(content: String) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_save_file, null)
         val fileNameInput =
-            dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.fileNameInput)
+            dialogView.findViewById<TextInputEditText>(R.id.fileNameInput)
         val fileExtensionInput =
-            dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.fileExtensionInput)
+            dialogView.findViewById<TextInputEditText>(R.id.fileExtensionInput)
 
         // Smart extension detection from content
         val detectedExt = when {
@@ -2703,11 +2710,11 @@ $cleanContent
 
 
         // Optional: Make the Save button disabled until text is entered
-        val saveButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-        fileNameInput.addTextChangedListener(object : android.text.TextWatcher {
+        val saveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+        fileNameInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
+            override fun afterTextChanged(s: Editable?) {
                 saveButton.isEnabled = !s.isNullOrBlank()
             }
         })
@@ -3520,7 +3527,7 @@ $cleanContent
                     cursor?.use {
                         if (it.moveToFirst()) {
                             val nameIndex =
-                                it.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                                it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                             if (nameIndex != -1) it.getString(nameIndex) else "unknown.txt"
                         } else "unknown.txt"
                     } ?: "unknown.txt"
@@ -3768,7 +3775,7 @@ $cleanContent
 
     private fun animateBarBackground(view: View, targetColor: Int) {
         // 1. Get the background and .mutate() it
-        val bgDrawable = view.background?.mutate() as? android.graphics.drawable.GradientDrawable
+        val bgDrawable = view.background?.mutate() as? GradientDrawable
 
         if (bgDrawable != null) {
             val defaultBgColor = "#18191a".toColorInt() // The "normal" state color
@@ -3778,7 +3785,7 @@ $cleanContent
                 duration = 1000
                 addUpdateListener { animator ->
                     bgDrawable.color =
-                        android.content.res.ColorStateList.valueOf(animator.animatedValue as Int)
+                        ColorStateList.valueOf(animator.animatedValue as Int)
                 }
                 start()
             }
@@ -3789,7 +3796,7 @@ $cleanContent
                 startDelay = 1000
                 addUpdateListener { animator ->
                     bgDrawable.color =
-                        android.content.res.ColorStateList.valueOf(animator.animatedValue as Int)
+                        ColorStateList.valueOf(animator.animatedValue as Int)
                 }
                 start()
             }

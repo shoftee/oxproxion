@@ -1,6 +1,8 @@
 package io.github.stardomains3.oxproxion
 
+import android.graphics.Rect
 import android.view.View
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.doOnNextLayout
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -47,8 +49,8 @@ class ChatMemoryRows(root: View, private val onChange: (Int) -> Unit) {
 
     private fun scrollIntoView(view: View) {
         val scroll = generateSequence(view.parent) { it.parent }
-            .filterIsInstance<android.widget.ScrollView>().firstOrNull() ?: return
-        val rect = android.graphics.Rect(0, 0, view.width, view.height)
+            .filterIsInstance<ScrollView>().firstOrNull() ?: return
+        val rect = Rect(0, 0, view.width, view.height)
         scroll.offsetDescendantRectToMyCoords(view, rect)
         val target = rect.bottom + scroll.paddingBottom - scroll.height
         if (target > scroll.scrollY) scroll.smoothScrollTo(0, target)

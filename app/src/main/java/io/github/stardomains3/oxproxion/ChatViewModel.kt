@@ -34,6 +34,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.openlocationcode.OpenLocationCode
@@ -71,6 +72,12 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readLine
+import java.io.EOFException
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.Collections
+import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -490,7 +497,7 @@ class ChatViewModel(
     val lanModelsLoading: LiveData<Boolean> = _lanModelsLoading
     private val draftFile: File
         get() = File(getApplication<Application>().filesDir, "draft_chat.json")
-    private val draftObserver = androidx.lifecycle.Observer<List<FlexibleMessage>> { messages ->
+    private val draftObserver = Observer<List<FlexibleMessage>> { messages ->
         if (messages != null) {
             draftUpdates.tryEmit(messages)
             scheduleAutosave()
@@ -1169,7 +1176,7 @@ class ChatViewModel(
                     throw e
                 } catch (e: Throwable) {
                     val message = e.message ?: ""
-                    val isStaleSocket = e is java.io.EOFException ||
+                    val isStaleSocket = e is EOFException ||
                             message.contains("unexpected end of stream", ignoreCase = true) ||
                             message.contains("Connection reset", ignoreCase = true) ||
                             message.contains("Broken pipe", ignoreCase = true)
@@ -1870,7 +1877,7 @@ class ChatViewModel(
                 type = "openrouter:datetime",
                 parameters = buildJsonObject {
                     // Use device timezone if it's a proper IANA name; otherwise let it default to UTC
-                    val tzId = java.util.TimeZone.getDefault().id
+                    val tzId = TimeZone.getDefault().id
                     if (tzId.contains("/")) put("timezone", tzId)
                 }
             ),
@@ -3642,7 +3649,7 @@ class ChatViewModel(
                 val context = getApplication<Application>().applicationContext
                 val treeUri = uriString.toUri()
                 val rootDocumentFile =
-                    androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                    DocumentFile.fromTreeUri(context, treeUri)
                         ?: return@withContext "Error: Could not access workspace."
 
                 // 2. Locate the Existing File
@@ -3702,7 +3709,7 @@ class ChatViewModel(
                 val context = getApplication<Application>().applicationContext
                 val treeUri = uriString.toUri()
                 val rootDocumentFile =
-                    androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                    DocumentFile.fromTreeUri(context, treeUri)
                         ?: return@withContext "Error: Could not access the workspace folder."
 
                 // 2. Locate Source File
@@ -3797,7 +3804,7 @@ class ChatViewModel(
      * Example: "notes.txt" -> "notes_20231027_143000.txt"
      */
     private fun generateUniqueFilename(
-        parentDir: androidx.documentfile.provider.DocumentFile,
+        parentDir: DocumentFile,
         desiredName: String
     ): String {
         val baseName = desiredName.substringBeforeLast(".")
@@ -3841,12 +3848,12 @@ class ChatViewModel(
 
                 val urlBuilder =
                     StringBuilder("https://api.search.brave.com/res/v1/local/place_search").apply {
-                        append("?q=").append(java.net.URLEncoder.encode(query, "UTF-8"))
+                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
 
                         // Branch here: use location name OR coordinates
                         if (!location.isNullOrBlank()) {
                             append("&location=").append(
-                                java.net.URLEncoder.encode(
+                                URLEncoder.encode(
                                     location,
                                     "UTF-8"
                                 )
@@ -3983,7 +3990,7 @@ class ChatViewModel(
 
                 val urlBuilder =
                     StringBuilder("https://api.search.brave.com/res/v1/llm/context").apply {
-                        append("?q=").append(java.net.URLEncoder.encode(query, "UTF-8"))
+                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
                         append("&count=").append(count.coerceIn(1, 50))
                         append("&maximum_number_of_tokens=").append(maxTokens.coerceIn(1024, 32768))
 
@@ -3996,7 +4003,7 @@ class ChatViewModel(
                         append("&safesearch=").append(safe)
                         if (!freshness.isNullOrBlank()) {
                             append("&freshness=").append(
-                                java.net.URLEncoder.encode(
+                                URLEncoder.encode(
                                     freshness,
                                     "UTF-8"
                                 )
@@ -4203,7 +4210,7 @@ class ChatViewModel(
 
                 val urlBuilder =
                     StringBuilder("https://api.search.brave.com/res/v1/news/search").apply {
-                        append("?q=").append(java.net.URLEncoder.encode(query, "UTF-8"))
+                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
                         append("&count=").append(count.coerceIn(1, 50))
 
 
@@ -4216,7 +4223,7 @@ class ChatViewModel(
                         append("&safesearch=").append(safe)
                         if (!freshness.isNullOrBlank()) {
                             append("&freshness=").append(
-                                java.net.URLEncoder.encode(
+                                URLEncoder.encode(
                                     freshness,
                                     "UTF-8"
                                 )
@@ -4322,7 +4329,7 @@ class ChatViewModel(
 
                 val urlBuilder =
                     StringBuilder("https://api.search.brave.com/res/v1/web/search").apply {
-                        append("?q=").append(java.net.URLEncoder.encode(query, "UTF-8"))
+                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
                         append("&count=").append(count.coerceIn(1, 20))
                         val safe = if (safesearch in listOf(
                                 "off",
@@ -4336,7 +4343,7 @@ class ChatViewModel(
                         }
                         if (!freshness.isNullOrBlank()) {
                             append("&freshness=").append(
-                                java.net.URLEncoder.encode(
+                                URLEncoder.encode(
                                     freshness,
                                     "UTF-8"
                                 )
@@ -6076,14 +6083,14 @@ class ChatViewModel(
     private var chatGeneration = 0
 
     /** Session created for a generation whose chat had no id yet when it was captured. */
-    private val generationSessionIds = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private val generationSessionIds = ConcurrentHashMap<Int, Long>()
 
     /** What the database is known to hold for the open chat; lets unchanged emissions be skipped. */
     private var persistedMessages: List<FlexibleMessage>? = null
     private var persistedSettings: String? = null
     private var autosaveJob: Job? = null
     private val autosaveMutex = Mutex()
-    private val titleRequested = java.util.Collections.synchronizedSet(mutableSetOf<Long>())
+    private val titleRequested = Collections.synchronizedSet(mutableSetOf<Long>())
 
     private fun snapshotChat() = ChatSnapshot(
         generation = chatGeneration,
@@ -7514,7 +7521,7 @@ class ChatViewModel(
 
     // Model IDs can contain "/" (repo paths) — URL-encode the path segment
     private fun encodeModelId(id: String): String =
-        java.net.URLEncoder.encode(id, "UTF-8")
+        URLEncoder.encode(id, "UTF-8")
 
     suspend fun loadOmlxModel(model: LlmModel): Boolean = withContext(Dispatchers.IO) {
         val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
@@ -8513,7 +8520,7 @@ class ChatViewModel(
                 val context = getApplication<Application>().applicationContext
                 val treeUri = uriString.toUri()
                 var currentDir =
-                    androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                    DocumentFile.fromTreeUri(context, treeUri)
                         ?: return@withContext "Error: Could not access the workspace folder."
 
                 // Navigate to subfolder if a path was provided
@@ -8574,7 +8581,7 @@ class ChatViewModel(
                 val context = getApplication<Application>().applicationContext
                 val treeUri = uriString.toUri()
                 var currentDir =
-                    androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                    DocumentFile.fromTreeUri(context, treeUri)
                         ?: return@withContext "Error: Could not access the workspace folder."
 
                 val pathParts = filepath.split("/")
@@ -8634,7 +8641,7 @@ class ChatViewModel(
                 val context = getApplication<Application>().applicationContext
                 val treeUri = uriString.toUri()
                 var currentDir =
-                    androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                    DocumentFile.fromTreeUri(context, treeUri)
                         ?: return@withContext "Error: Could not access the workspace folder."
 
                 val pathParts = filepath.split("/")
@@ -8883,7 +8890,7 @@ class ChatViewModel(
             val uri = URI(endpoint)
             val host = uri.host ?: return@withContext false
             val port = if (uri.port > 0) uri.port else if (uri.scheme == "https") 443 else 80
-            java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, port), 1500) }
+            Socket().use { it.connect(InetSocketAddress(host, port), 1500) }
             true
         } catch (_: Exception) {
             false

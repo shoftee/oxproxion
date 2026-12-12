@@ -167,7 +167,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
                 }
             })
             .usePlugin(object : AbstractMarkwonPlugin() {
-                override fun afterSetText(textView: android.widget.TextView) {
+                override fun afterSetText(textView: TextView) {
                     val spannable = textView.text as? Spannable ?: return
                     val spans = spannable.getSpans(0, spannable.length, ClickableSpan::class.java)
                     for (span in spans) {
