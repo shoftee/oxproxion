@@ -310,7 +310,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
     private fun buildNotification(title: String, contentText: String, channelId: String): Notification {
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            putExtra("from_notification", true)
+            putExtra(InternalIntents.EXTRA_FROM_NOTIFICATION, true)
         }
 
         val pendingIntent = PendingIntent.getActivity(

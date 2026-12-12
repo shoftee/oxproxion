@@ -15,7 +15,7 @@ class AddEditPromptFragment : Fragment() {
     private var originalTitle: String? = null
 
     companion object {
-        const val ARG_TITLE = "ARG_TITLE"  // Standardized to UPPERCASE (matches PromptLibraryFragment putString)
+        const val ARG_TITLE = "ARG_TITLE"
         const val ARG_PROMPT = "ARG_PROMPT"
     }
 

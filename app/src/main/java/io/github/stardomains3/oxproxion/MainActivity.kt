@@ -208,11 +208,8 @@ class MainActivity : AppCompatActivity() {
                 .commitNow()
             supportFragmentManager.openChat(Bundle().apply {
                 putBoolean(ChatNavigation.ARG_COLD_START, true)
-                if (intent?.action == Intent.ACTION_SEND && "text/plain" == intent.type) {
-                    putString("shared_text", intent.getStringExtra(Intent.EXTRA_TEXT))
-                }
                 if (intent?.action in listOf(Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)) {
-                    putBoolean("start_stt_on_launch", true)
+                    putBoolean(ChatFragment.ARG_START_STT, true)
                 }
             })
             supportFragmentManager.executePendingTransactions()
@@ -273,7 +270,7 @@ class MainActivity : AppCompatActivity() {
 
         // Everything an incoming intent can ask for happens in the chat; if the user is on
         // the chat list (or in settings), bring the chat back first.
-        val targetsChat = intent.getBooleanExtra("from_notification", false) ||
+        val targetsChat = intent.getBooleanExtra(InternalIntents.EXTRA_FROM_NOTIFICATION, false) ||
                 intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false) ||
                 intent.getBooleanExtra(InternalIntents.EXTRA_INPUT_ONLY, false) ||
                 intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND)
@@ -282,18 +279,10 @@ class MainActivity : AppCompatActivity() {
             supportFragmentManager.executePendingTransactions()
         }
 
-        if (intent.getBooleanExtra("from_notification", false)) {
+        if (intent.getBooleanExtra(InternalIntents.EXTRA_FROM_NOTIFICATION, false)) {
             chatFragment()?.onOpenedFromNotification()
         }
 
-        if (intent.action == Intent.ACTION_SEND && "text/plain" == intent.type && !intent.getBooleanExtra(InternalIntents.EXTRA_AUTOSEND, false)) {
-            intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
-                val vm: ChatViewModel by viewModels()
-                vm.consumeSharedText(text)
-                val systemMessageTitle = prefs.getSelectedSystemMessage().title
-                Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
-            }
-        }
 
         handleSharedTextIntent(intent)
         val isAssistLaunch = intent.action in listOf(Intent.ACTION_ASSIST)
@@ -327,6 +316,15 @@ class MainActivity : AppCompatActivity() {
                 val systemMessageTitle = sharedPreferencesHelper.getSelectedSystemMessage().title
                 Toast.makeText(this, systemMessageTitle, Toast.LENGTH_SHORT).show()
             }
+        }
+        // Text shared straight to this activity (the "Prompt" share target) goes in the input
+        // box. Handled here so it also works when the share is what starts the app.
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
+                vm.consumeSharedText(text)
+                Toast.makeText(this, prefs.getSelectedSystemMessage().title, Toast.LENGTH_SHORT).show()
+            }
+            intent.removeExtra(Intent.EXTRA_TEXT)
         }
         intent.removeExtra(InternalIntents.EXTRA_AUTOSEND)
         intent.removeExtra(InternalIntents.EXTRA_INPUT_ONLY)

@@ -176,8 +176,18 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     }
 
     companion object {
+        // Fragment results other screens send to the chat, with the keys of their bundles.
         const val UI_REQUEST_KEY = "chat_ui_request"
+        const val UI_REQUEST_ACTION = "action"
+        const val UI_ACTION_FONT_DIALOG = "font_dialog"
+        const val UI_ACTION_FONT_SIZE = "font_size"
         const val WATERMARK_VISIBILITY_KEY = "watermark_icon_visibility"
+        const val WATERMARK_VISIBLE = "visible"
+        const val PROMPT_REQUEST_KEY = "prompt_request"
+        const val PROMPT_TEXT = "prompt"
+
+        // Arguments the activity passes when it opens the chat.
+        const val ARG_START_STT = "start_stt_on_launch"
     }
 
     private var toolApprovalDialog: AlertDialog? = null
@@ -1242,9 +1252,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
             }
         }
-        val shouldStartStt = arguments?.getBoolean("start_stt_on_launch", false) ?: false
+        val shouldStartStt = arguments?.getBoolean(ARG_START_STT, false) ?: false
         if (shouldStartStt) {
-            arguments?.remove("start_stt_on_launch")  // Clear flag to prevent re-trigger
+            arguments?.remove(ARG_START_STT)  // Clear flag to prevent re-trigger
             hideKeyboard()
             if (ContextCompat.checkSelfPermission(
                     requireContext(),
@@ -1397,9 +1407,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             UI_REQUEST_KEY,
             viewLifecycleOwner
         ) { _, bundle ->
-            when (bundle.getString("action")) {
-                "font_dialog" -> showFontPickerDialog()
-                "font_size" -> showFontSizeControls()
+            when (bundle.getString(UI_REQUEST_ACTION)) {
+                UI_ACTION_FONT_DIALOG -> showFontPickerDialog()
+                UI_ACTION_FONT_SIZE -> showFontSizeControls()
             }
         }
 
@@ -1408,7 +1418,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             WATERMARK_VISIBILITY_KEY,
             viewLifecycleOwner
         ) { _, bundle ->
-            val visible = bundle.getBoolean("visible", true)
+            val visible = bundle.getBoolean(WATERMARK_VISIBLE, true)
             val isChatEmpty = viewModel.chatMessages.value.isNullOrEmpty()
             centerWatermarkIcon.animate().cancel()
             if (visible && isChatEmpty) {
@@ -1422,8 +1432,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
-        parentFragmentManager.setFragmentResultListener("prompt_request", this) { _, bundle ->
-            val prompt = bundle.getString("prompt")
+        parentFragmentManager.setFragmentResultListener(PROMPT_REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
+            val prompt = bundle.getString(PROMPT_TEXT)
             prompt?.let {
                 chatEditText.text.clear()
                 chatEditText.setText(it)

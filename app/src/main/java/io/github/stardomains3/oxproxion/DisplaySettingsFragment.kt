@@ -81,7 +81,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
             prefs.saveWatermarkIconVisible(isChecked)
             parentFragmentManager.setFragmentResult(
                 ChatFragment.WATERMARK_VISIBILITY_KEY,
-                Bundle().apply { putBoolean("visible", isChecked) }
+                Bundle().apply { putBoolean(ChatFragment.WATERMARK_VISIBLE, isChecked) }
             )
         }
 
@@ -161,12 +161,12 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
 
         // ---- Font: pop back to chat, then show the font dialog there ----
         fontButton.setOnClickListener {
-            requestChatUi("font_dialog")
+            requestChatUi(ChatFragment.UI_ACTION_FONT_DIALOG)
         }
 
         // ---- Font Size: pop back to chat, then show the +/- controls there ----
         fontSizeButton.setOnClickListener {
-            requestChatUi("font_size")
+            requestChatUi(ChatFragment.UI_ACTION_FONT_SIZE)
         }
         updateAmoledVisibility()
         updateColorRows()
@@ -183,7 +183,7 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
     private fun requestChatUi(action: String) {
         parentFragmentManager.setFragmentResult(
             ChatFragment.UI_REQUEST_KEY,
-            Bundle().apply { putString("action", action) }
+            Bundle().apply { putString(ChatFragment.UI_REQUEST_ACTION, action) }
         )
         // Settings can be opened from the chat or from the chat list; either way end up in the chat.
         parentFragmentManager.openChat()
