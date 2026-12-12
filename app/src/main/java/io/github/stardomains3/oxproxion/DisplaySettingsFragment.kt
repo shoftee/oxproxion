@@ -75,6 +75,16 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
         }
         keepScreenOnSwitch.isChecked = prefs.getKeepScreenOnPreference()
 
+        val watermarkIconSwitch = view.findViewById<MaterialSwitch>(R.id.watermarkIconSwitch)
+        watermarkIconSwitch.isChecked = prefs.isWatermarkIconVisible()
+        watermarkIconSwitch.setOnCheckedChangeListener { _, isChecked ->
+            prefs.saveWatermarkIconVisible(isChecked)
+            parentFragmentManager.setFragmentResult(
+                ChatFragment.WATERMARK_VISIBILITY_KEY,
+                Bundle().apply { putBoolean("visible", isChecked) }
+            )
+        }
+
         userColorButton.setOnClickListener {
             val ctx = requireContext()
             val initial = prefs.getUserBubbleColor(ctx) ?: defaultUserColor(ctx)

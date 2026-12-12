@@ -184,6 +184,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     companion object {
         // private const val READER_DIM_ALPHA = 0.35f
         const val UI_REQUEST_KEY = "chat_ui_request"
+        const val WATERMARK_VISIBILITY_KEY = "watermark_icon_visibility"
     }
 
     private var originalRvPaddingTop = -1
@@ -616,6 +617,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         attachmentPreviewContainer = view.findViewById(R.id.attachmentPreviewContainer)
         previewImageView = view.findViewById(R.id.previewImageView)
         centerWatermarkIcon = view.findViewById(R.id.centerWatermarkIcon)
+        if (!sharedPreferencesHelper.isWatermarkIconVisible()) centerWatermarkIcon.visibility = View.GONE
         removeAttachmentButton = view.findViewById(R.id.removeAttachmentButton)
         textToSpeech = TextToSpeech(requireContext()) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -912,8 +914,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             chatAdapter.setMessages(messages)
             val hasMessages = messages.isNotEmpty()
             val isFeatureEnabled = sharedPreferencesHelper.getWatermarkSttEnabled()
-            if (hasMessages || !isFeatureEnabled) {
-                // Disable if chat has messages OR feature is turned off in settings
+            if (hasMessages || !isFeatureEnabled || !sharedPreferencesHelper.isWatermarkIconVisible()) {
+                // Disable if chat has messages, the feature is off, or the icon is hidden
                 centerWatermarkIcon.isClickable = false
 
             } else {
@@ -1018,7 +1020,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                         lastContentLength = currentLen
                     }
                 }
-            } else if (viewModel.isChatLoading.value != true)   // not while a chat is being read
+            } else if (viewModel.isChatLoading.value != true &&  // not while a chat is being read
+                sharedPreferencesHelper.isWatermarkIconVisible()
+            )
             {
                 centerWatermarkIcon.visibility = View.VISIBLE
                 centerWatermarkIcon.animate()
@@ -1596,6 +1600,25 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             }
         }
 
+        // Settings → Display → Robot on Empty Chats, changed while this chat is open underneath
+        parentFragmentManager.setFragmentResultListener(
+            WATERMARK_VISIBILITY_KEY,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            val visible = bundle.getBoolean("visible", true)
+            val isChatEmpty = viewModel.chatMessages.value.isNullOrEmpty()
+            centerWatermarkIcon.animate().cancel()
+            if (visible && isChatEmpty) {
+                centerWatermarkIcon.visibility = View.VISIBLE
+                centerWatermarkIcon.isClickable = sharedPreferencesHelper.getWatermarkSttEnabled()
+                centerWatermarkIcon.animate().alpha(0.50f).setDuration(300).start()
+            } else if (!visible) {
+                centerWatermarkIcon.isClickable = false
+                centerWatermarkIcon.alpha = 0f
+                centerWatermarkIcon.visibility = View.GONE
+            }
+        }
+
         parentFragmentManager.setFragmentResultListener("prompt_request", this) { _, bundle ->
             val prompt = bundle.getString("prompt")
             prompt?.let {
@@ -2169,7 +2192,7 @@ $cleanContent
             val isFeatureEnabled = sharedPreferencesHelper.getWatermarkSttEnabled()
             val isChatEmpty = viewModel.chatMessages.value.isNullOrEmpty()
 
-            if (!isFeatureEnabled || !isChatEmpty) {
+            if (!isFeatureEnabled || !isChatEmpty || !sharedPreferencesHelper.isWatermarkIconVisible()) {
                 return@setOnTouchListener false
             }
 

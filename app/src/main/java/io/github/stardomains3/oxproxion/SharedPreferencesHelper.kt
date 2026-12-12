@@ -57,6 +57,7 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_WG_TUNNEL_NAME = "wg_tunnel_name"
         private const val PREF_ALLOW_INSECURE_LAN_TLS = "allow_insecure_lan_tls"
         private const val KEY_WATERMARK_STT_ENABLED = "watermark_stt_enabled"
+        private const val KEY_WATERMARK_ICON_VISIBLE = "watermark_icon_visible"
         private const val PREF_LAN_TLS_NOTICE_SHOWN = "lan_tls_notice_shown"
         const val NOTI_ACTION_COPY = "copy"
         const val NOTI_ACTION_OPEN = "open"
@@ -1008,6 +1009,13 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveWatermarkSttEnabled(enabled: Boolean) {
         mainPrefs.edit { putBoolean(KEY_WATERMARK_STT_ENABLED, enabled) }
+    }
+
+    /** Whether an empty chat shows the robot watermark. */
+    fun isWatermarkIconVisible(): Boolean = mainPrefs.getBoolean(KEY_WATERMARK_ICON_VISIBLE, true)
+
+    fun saveWatermarkIconVisible(visible: Boolean) {
+        mainPrefs.edit { putBoolean(KEY_WATERMARK_ICON_VISIBLE, visible) }
     }
 
     fun getKeepScreenOnPreference(): Boolean {

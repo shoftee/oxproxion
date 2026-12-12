@@ -266,6 +266,27 @@
                     style="@style/Settings.Trailing"
                     android:checked="false" />
             </LinearLayout>
+
+            <LinearLayout
+                style="@style/Settings.Row"
+                android:tag="switch_row">
+
+                <LinearLayout style="@style/Settings.Texts">
+
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:text="Robot on Empty Chats" />
+
+                    <TextView
+                        style="@style/Settings.Summary"
+                        android:text="Show the robot icon in a chat with no messages" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/watermarkIconSwitch"
+                    style="@style/Settings.Trailing"
+                    android:checked="true" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
