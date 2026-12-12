@@ -4293,12 +4293,23 @@
 
     <issue
         id="HardcodedText"
+        message="Hardcoded string &quot;Select chats&quot;, should use `@string` resource"
+        errorLine1="        android:title=&quot;Select chats&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/menu/saved_chats_menu.xml"
+            line="25"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
         message="Hardcoded string &quot;Import chats&quot;, should use `@string` resource"
         errorLine1="        android:title=&quot;Import chats&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/menu/saved_chats_menu.xml"
-            line="25"
+            line="30"
             column="9"/>
     </issue>
 
@@ -4309,7 +4320,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/menu/saved_chats_menu.xml"
-            line="30"
+            line="35"
             column="9"/>
     </issue>
 
@@ -4320,7 +4331,29 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/menu/saved_chats_menu.xml"
-            line="35"
+            line="40"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Delete&quot;, should use `@string` resource"
+        errorLine1="        android:title=&quot;Delete&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/menu/saved_chats_selection_menu.xml"
+            line="9"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Select all&quot;, should use `@string` resource"
+        errorLine1="        android:title=&quot;Select all&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/menu/saved_chats_selection_menu.xml"
+            line="15"
             column="9"/>
     </issue>
 

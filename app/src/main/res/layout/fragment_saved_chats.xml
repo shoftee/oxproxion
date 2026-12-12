@@ -17,6 +17,19 @@
         app:title="Chats"
         app:titleTextColor="?attr/colorOnSurface" />
 
+    <!-- Takes the place of the toolbar above while chats are being selected. -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/selectionToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorSurface"
+        android:visibility="gone"
+        app:menu="@menu/saved_chats_selection_menu"
+        app:navigationContentDescription="Stop selecting"
+        app:navigationIcon="@drawable/ic_close"
+        app:navigationIconTint="?attr/colorOnSurfaceVariant"
+        app:titleTextColor="?attr/colorOnSurface" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
