@@ -51,13 +51,6 @@ data class ImageConfig(
     val aspectRatio: String  // e.g., "16:9"
 )
 
-/*@Serializable
-data class Message(
-    val role: String,
-    val content: String?,
-    val toolCalls: List<ToolCall>? = null,
-    val annotations: List<Annotation>? = null
-)*/
 
 
 @Serializable

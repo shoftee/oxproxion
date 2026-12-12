@@ -593,12 +593,10 @@ class ChatViewModel(
 
     var activeChatUrl: String = "https://openrouter.ai/api/v1/chat/completions"
     var activeChatApiKey: String = ""
-    // var runningCost: Double = 0.0 // Updated on successful responses
 
     companion object {
         /** Most rounds of tool calls one user message may trigger before the model is told to stop. */
         private const val MAX_TOOL_ROUNDS = 25
-        //  private const val TIMEOUT_MS = 300_000L
         val THINKING_MESSAGE = FlexibleMessage(
             role = "assistant",
             content = JsonPrimitive("working...")
@@ -629,7 +627,6 @@ class ChatViewModel(
         private const val TITLE_PER_MESSAGE_CHAR_LIMIT = 600
     }
 
-    //val generatedImages = mutableMapOf<Int, String>()
     private var pendingUserImageUri: String? = null  // String (toString())
     private var httpClient: HttpClient
     private var lanHttpClient: HttpClient
@@ -638,10 +635,8 @@ class ChatViewModel(
     private var llmService: LlmService
     private val sharedPreferencesHelper: SharedPreferencesHelper =
         SharedPreferencesHelper(application)
-    //private val soundManager: SoundManager
 
     init {
-        // soundManager = SoundManager(application)
         val chatDao = AppDatabase.getDatabase(application).chatDao()
         repository = ChatRepository(chatDao)
         sharedPreferencesHelper.setTimeoutChangedListener(object :
@@ -654,16 +649,6 @@ class ChatViewModel(
         lanHttpClient = createLanHttpClient()
         lanTranscriptionHttpClient = createTransLanHttpClient()
 
-        /*httpClient = HttpClient(OkHttp) {
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-            engine {
-                config {
-                    connectTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                    readTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                    writeTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                }
-            }
-        }*/
         migrateOpenRouterModels()
         allOpenRouterModels = sharedPreferencesHelper.getOpenRouterModels()
         _activeChatModel.value = sharedPreferencesHelper.getPreferenceModelnew()
@@ -739,9 +724,6 @@ class ChatViewModel(
     }
 
 
-    /*fun playCancelTone() {
-        soundManager.playCancelTone()
-    }*/
 
     fun setModel(model: String) {
         _activeChatModel.value = model
@@ -778,7 +760,6 @@ class ChatViewModel(
     }
 
     fun loadChat(sessionId: Long) {
-        //  generatedImages.clear()
         leaveCurrentChat()
         draftKey = draftKeyFor(sessionId)
         _isChatLoading.value = true
@@ -828,13 +809,6 @@ class ChatViewModel(
                     _activeChatModel.postValue(it.modelUsed)
                     _modelPreferenceToSave.postValue(it.modelUsed)
                     if (!isLanModel(it.modelUsed)) maybeTearDownWireGuard()
-                    /* withContext(Dispatchers.Main) {
-                         if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                             val apiIdentifier = it.modelUsed ?: "Unknown Model"
-                             val displayName = getModelDisplayName(apiIdentifier)
-                             ForegroundService.updateNotificationStatusSilently(displayName, "Saved Chat Loaded")
-                         }
-                     }*/
                 }
             } finally {
                 _isChatLoading.postValue(false)
@@ -1247,7 +1221,6 @@ class ChatViewModel(
                 // Replace thinking message with transcription result
                 withContext(Dispatchers.Main) {
                     updateMessages { list ->
-                        // val index = list.indexOf(thinkingMessage)
                         val index = indexOfMessage(list, thinkingMessage)
 
                         if (index != -1) {
@@ -2447,15 +2420,6 @@ class ChatViewModel(
         }
 // --- END NEW ---
 
-        /*  Log.d("ToolCalls", "Received ${toolCalls.size} tool calls; deduplicated to ${uniqueToolCalls.size}")
-        withContext(Dispatchers.Main) {
-            val toolNames = uniqueToolCalls.map { it.function.name }.distinct().joinToString(", ")
-            Toast.makeText(
-                getApplication<Application>().applicationContext,
-                "Handling ${uniqueToolCalls.size} tool calls: $toolNames",
-                Toast.LENGTH_SHORT
-            ).show()
-        }*/
         val toolResults = mutableListOf<FlexibleMessage>()
         val resultCache = mutableMapOf<String, String>()
 
@@ -2490,7 +2454,6 @@ class ChatViewModel(
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
-                        //   Log.e("ToolCall", "Error executing set_timer", e)
                         val error = "Failed to set timer: Error parsing arguments."
                         _toastUiEvent.postValue(Event(error))
                         error
@@ -2774,7 +2737,6 @@ class ChatViewModel(
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
-                        //   Log.e("ToolCall", "Error executing set_alarm", e)
                         val error = "Failed to set alarm: Error parsing arguments."
                         error
                     }
@@ -2812,7 +2774,6 @@ class ChatViewModel(
                             if (mapIntent.resolveActivity(context.packageManager) != null) {
                                 context.startActivity(mapIntent)
                                 val successMsg = "Navigation started to $destination."
-                                // _toastUiEvent.postValue(Event(successMsg))
                                 successMsg
                             } else {
                                 // Fallback to general geo intent if Maps app isn't found
@@ -3036,7 +2997,6 @@ class ChatViewModel(
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()
-                        //  Log.e("ToolCall", "make_file failed", e)
                         "Error creating file: ${e.message}"
                     }
                 }
@@ -3258,18 +3218,6 @@ class ChatViewModel(
                 }
 
 
-                /* "generate_pdf" -> {
-                     try {
-                         val arguments = json.decodeFromString<JsonObject>(toolCall.function.arguments)
-                         val content = arguments["content"]?.jsonPrimitive?.content ?: ""
-                         val filename = arguments["filename"]?.jsonPrimitive?.content
-                         pdfToolHandler.handleGeneratePdf(content, filename)
-                     } catch (e: Exception) {
-                         e.rethrowIfCancelled()
-                         Log.e("ToolCall", "Error executing generate_pdf", e)
-                         "Error: Could not generate PDF."
-                     }
-                 }*/
 
 
                 else -> "Error: Unknown tool call"
@@ -4450,7 +4398,6 @@ class ChatViewModel(
                 sb.toString()
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
-                // Log.e("BraveSearch", "Search failed", e)
                 "Error: Brave Search failed – ${e.message}"
             }
         }
@@ -4661,7 +4608,6 @@ class ChatViewModel(
                                         if (isFirstContentChunk) {
                                             withContext(Dispatchers.Main) {
                                                 updateMessages { list ->
-                                                    //  val index = list.indexOf(thinkingMessage)
                                                     val index =
                                                         indexOfMessage(list, thinkingMessage)
 
@@ -5033,7 +4979,6 @@ class ChatViewModel(
                                     if (isFirstContentChunk) {
                                         withContext(Dispatchers.Main) {
                                             updateMessages { list ->
-                                                // val index = list.indexOf(thinkingMessage)
                                                 val index = indexOfMessage(list, thinkingMessage)
 
                                                 if (index != -1) {
@@ -5117,7 +5062,6 @@ class ChatViewModel(
 
                             } catch (e: Exception) {
                                 e.rethrowIfCancelled()
-                                //  Log.e("ChatViewModel", "Error parsing stream chunk: $jsonString", e)
                             }
                         }
                     }
@@ -5160,7 +5104,6 @@ class ChatViewModel(
                         }
 
                         else -> {
-                            //  Log.w("ChatViewModel", "Unknown finish_reason: $finish_reason")
                         }
                     }
 
@@ -5445,7 +5388,6 @@ class ChatViewModel(
                                 val errorMsg =
                                     "**Error:** The model encountered an error while generating the response. Please try again."
                                 handleError(Exception(errorMsg), thinkingMessage)
-                                //  return@let
                                 return@withContext
                             }
 
@@ -5453,7 +5395,6 @@ class ChatViewModel(
                                 val errorMsg =
                                     "**Error:** The response was filtered due to content policies. Please rephrase your query."
                                 handleError(Exception(errorMsg), thinkingMessage)
-                                //  return@let
                                 return@withContext
                             }
 
@@ -5495,18 +5436,15 @@ class ChatViewModel(
                         }
                         // --- ADD THESE 3 LINES ---
                         val reasoningForDisplay = extractReasoning(choice.message)
-                        //val separator = if (reasoningForDisplay.isNotBlank()) "\n\n---\n\n" else ""
 // -------------------------
                         val assistantMessage = FlexibleMessage(
                             role = "assistant",
-                            //content = JsonPrimitive(cleanContent ?: ("" + citationsMarkdown)),
                             content = JsonPrimitive((cleanContent ?: "") + citationsMarkdown),
                             toolCalls = toolCalls,
                             reasoning = reasoningForDisplay   // ← ADD to constructor
                         )
                         updateMessages { list ->
                             if (thinkingMessage != null) {
-                                //  val index = list.indexOf(thinkingMessage)
                                 val index = indexOfMessage(list, thinkingMessage)
 
                                 if (index != -1) list[index] = assistantMessage
@@ -5705,8 +5643,6 @@ class ChatViewModel(
                         listOf("middle-out")
                     else
                         null,
-                    //logprobs = null,
-                    //  usage = UsageRequest(include = true),
                     max_tokens = maxTokens,
                     reasoning = if (_isReasoningEnabled.value == true && isReasoningModel(
                             _activeChatModel.value
@@ -5794,7 +5730,6 @@ class ChatViewModel(
                                 val errorMsg =
                                     "**Error:** The model encountered an error while generating the response. Please try again."
                                 handleError(Exception(errorMsg), thinkingMessage)
-                                // return@let  // or return@execute for streamed
                                 return@withContext
                             }
 
@@ -5802,7 +5737,6 @@ class ChatViewModel(
                                 val errorMsg =
                                     "**Error:** The response was filtered due to content policies. Please rephrase your query."
                                 handleError(Exception(errorMsg), thinkingMessage)
-                                //  return@let  // or return@execute for streamed
                                 return@withContext
                             }
 
@@ -5824,7 +5758,6 @@ class ChatViewModel(
 
                             else -> {
                                 // Unknown reason: Log for debugging
-                                //   Log.w("ChatViewModel", "Unknown finish_reason: $finishReason (native: ${choice.native_finish_reason})")
                             }
                         }
                     }
@@ -5843,11 +5776,9 @@ class ChatViewModel(
                             ""
                         }
                         val reasoningForDisplay = extractReasoning(choice.message)
-                        // val separator = if (reasoningForDisplay.isNotBlank()) "\n\n---\n\n" else ""
                         // -------------------------
                         val assistantMessage = FlexibleMessage(
                             role = "assistant",
-                            //content = JsonPrimitive(choice.message.content ?: ("" + citationsMarkdown)),
                             content = JsonPrimitive(
                                 (choice.message.content ?: "") + citationsMarkdown
                             ),
@@ -5856,7 +5787,6 @@ class ChatViewModel(
                         )
                         updateMessages { list ->
                             if (thinkingMessage != null) {
-                                // val index = list.indexOf(thinkingMessage)
                                 val index = indexOfMessage(list, thinkingMessage)
 
                                 if (index != -1) list[index] = assistantMessage
@@ -5905,7 +5835,6 @@ class ChatViewModel(
         val reasoningForDisplay = extractReasoning(message)
 
 
-        //val separator = if (reasoningForDisplay.isNotBlank()) "\n\n---\n\n" else ""
         val citationsMarkdown = if (sharedPreferencesHelper.getShowCitations()) {
             formatCitations(message.annotations)
         } else {
@@ -5917,7 +5846,6 @@ class ChatViewModel(
         var finalAiMessage = FlexibleMessage(
             role = "assistant",
             content = JsonPrimitive(finalContent),
-            //toolsUsed = thinkingMessage == null,
             reasoning = reasoningForDisplay
         )
         if (downloadedUris.isNotEmpty()) {
@@ -5925,7 +5853,6 @@ class ChatViewModel(
         }
         updateMessages { list ->
             if (thinkingMessage != null) {
-                //  val index = list.indexOf(thinkingMessage)
                 val index = indexOfMessage(list, thinkingMessage)
 
                 if (index != -1) list[index] = finalAiMessage
@@ -5952,7 +5879,6 @@ class ChatViewModel(
         val detailedMsg = "**Error:**\n---\n(Code: ${error.code}): ${error.message}"
         // Optionally, include metadata if present
         error.metadata?.let { meta ->
-            //    Log.e("ChatViewModel", "Error metadata: $meta")
         }
 
         reportChatError(detailedMsg, thinkingMessage)
@@ -6597,7 +6523,6 @@ class ChatViewModel(
                 MediaStore.MediaColumns.RELATIVE_PATH,
                 "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
             )
-            //put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
 
         val uri = getApplication<Application>().contentResolver
@@ -6761,7 +6686,6 @@ class ChatViewModel(
                         })
                     }
                     put("stream", JsonPrimitive(false))
-                    //  put("max_tokens", JsonPrimitive(4000))
 
                     if (reasoningEffortParam != null) {
                         put("reasoning_effort", JsonPrimitive(reasoningEffortParam))
@@ -6958,7 +6882,6 @@ class ChatViewModel(
                 MediaStore.MediaColumns.RELATIVE_PATH,
                 "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
             )
-            //put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
 
         val uri = getApplication<Application>().contentResolver
@@ -7245,7 +7168,6 @@ class ChatViewModel(
                             MediaStore.MediaColumns.RELATIVE_PATH,
                             "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
                         )
-                        //  put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                     }
 
                     val uri = getApplication<Application>().contentResolver
@@ -7378,13 +7300,11 @@ class ChatViewModel(
                             )
                         } catch (e: Exception) {
                             e.rethrowIfCancelled()
-                            // Log.e("LmStudioModels", "Failed to parse model: ${e.message}", e)
                             null // Skip malformed entries
                         }
                     }.sortedBy { it.displayName.lowercase() }
                 } catch (e: Exception) {
                     e.rethrowIfCancelled()
-                    // Log.e("LmStudioModels", "Failed to fetch LM Studio models", e)
                     throw e
                 }
             }
@@ -7849,7 +7769,6 @@ class ChatViewModel(
                     }.sortedBy { it.displayName.lowercase() }
                 } catch (e: Exception) {
                     e.rethrowIfCancelled()
-                    // Log.e("OllamaModels", "Failed to fetch Ollama models", e)  // Uncomment if desired
                     throw e
                 }
             }
@@ -8352,40 +8271,6 @@ class ChatViewModel(
             "<div class=\"code-wrapper\">\$0</div>"
         )
     }
-    /* private fun ensureTableSpacing(markdown: String): String {
-         // Split into mutable list of lines to manipulate them
-         val lines = markdown.lines().toMutableList()
-
-         var i = 0
-         // We loop until size - 1 because we need to peek at the NEXT line (i+1)
-         while (i < lines.size - 1) {
-             val currentLine = lines[i].trim()
-             val nextLine = lines[i+1].trim()
-
-             // 1. Identify a Table Start
-             // A header starts with '|', contains another '|'
-             // A separator starts with '|', contains '---'
-             val isHeader = currentLine.startsWith("|") && currentLine.contains("|")
-             val isSeparator = nextLine.startsWith("|") && nextLine.contains("---")
-
-             if (isHeader && isSeparator) {
-                 // We found a table at index 'i'.
-                 // 2. Check if the PREVIOUS line (i-1) exists and has text
-                 if (i > 0 && lines[i-1].isNotBlank()) {
-                     // 3. INSERT A BLANK LINE
-                     lines.add(i, "")
-
-                     // Skip the line we just added and the header we just processed
-                     i += 2
-                     continue
-                 }
-             }
-             i++
-         }
-
-         // Reassemble the string
-         return lines.joinToString("\n")
-     }*/
 
     // ✅ ViewModel: Update ONLY `buildFullPrintStyledHtml()` (add link wrapping – rest unchanged)
     private fun buildFullPrintStyledHtml(innerHtml: String): String {

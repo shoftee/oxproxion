@@ -88,7 +88,6 @@ class SystemMessageLibraryFragment : Fragment() {
                                     currentMessages.add(importedMessage)
                                 }
                                 // Optional: Log skipped duplicates
-                                // else { Log.d("Import", "Skipped duplicate: ${importedMessage.title}") }
                             }
                             sharedPreferencesHelper.saveCustomSystemMessages(currentMessages)
                             loadSystemMessages()
@@ -97,10 +96,8 @@ class SystemMessageLibraryFragment : Fragment() {
                             throw Exception("Failed to read file content.")
                         }
                     } catch (e: SerializationException) {
-                        // Log.e("Import", "Import failed due to JSON format", e)
                         Toast.makeText(requireContext(), "Import failed. Check file format.", Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        //Log.e("Import", "Import failed", e)
                         Toast.makeText(requireContext(), "Import failed.", Toast.LENGTH_SHORT).show()
                     }
                 }

@@ -161,7 +161,6 @@ class LlmService(
 
     suspend fun getRemainingCredits(apiKey: String): Double? {
         if (apiKey.isBlank()) {
-           // Log.e(TAG, "API key is blank. Cannot fetch credits.")
             return null
         }
         try {
@@ -171,7 +170,6 @@ class LlmService(
 
             if (!response.status.isSuccess()) {
                 val errorBody = try { response.bodyAsText() } catch (ex: Exception) { "No details" }
-              //  Log.e(TAG, "API Error getting credits: ${response.status} - $errorBody")
                 return null
             }
 
@@ -179,7 +177,6 @@ class LlmService(
             return creditsResponse.data.totalCredits - creditsResponse.data.totalUsage
         } catch (e: Exception) {
             e.rethrowIfCancelled()
-           // Log.e(TAG, "Failed to fetch credits", e)
             return null
         }
     }

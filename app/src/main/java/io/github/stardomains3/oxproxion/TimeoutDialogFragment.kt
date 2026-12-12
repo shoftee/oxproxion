@@ -56,6 +56,5 @@ class TimeoutDialogFragment : DialogFragment() {
         // show numeric keypad automatically
         editText.requestFocus()
         // optional: force soft‑keyboard
-        // dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     }
 }

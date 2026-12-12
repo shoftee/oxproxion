@@ -60,10 +60,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun openCategory(f: Fragment) {
         parentFragmentManager.beginTransaction()
-            /* .setCustomAnimations(
-                 R.anim.slide_in_right, R.anim.fade_out,
-                 R.anim.fade_in, R.anim.slide_out_right
-             )*/
             .hide(this)
             .add(R.id.fragment_container, f)
             .addToBackStack(null)

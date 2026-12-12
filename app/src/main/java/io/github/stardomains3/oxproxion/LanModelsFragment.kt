@@ -141,7 +141,6 @@ class LanModelsFragment : Fragment() {
         recyclerView.layoutManager = LinearLayoutManager(context)
 
         // Pass provider to adapter to determine eject button visibility
-        //val isLlamaCpp = provider == "llama_cpp"
 
         adapter = LanModelsAdapter(
             models = emptyList(),

@@ -144,7 +144,6 @@ interface OnKeyboardShortcutListener {
 }
 
 class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListener {
-    // private var isFontUpdate = false
     // Back is only intercepted while the menu, Reader mode or the expanded input is
     // showing; otherwise the system handles it (fragment back stack, or predictive
     // back-to-home on the root screen).
@@ -189,7 +188,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     }
 
     companion object {
-        // private const val READER_DIM_ALPHA = 0.35f
         const val UI_REQUEST_KEY = "chat_ui_request"
         const val WATERMARK_VISIBILITY_KEY = "watermark_icon_visibility"
     }
@@ -199,7 +197,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private var originalRvPaddingBottom = -1
 
-    // private var dimmingActive = false
     private lateinit var speechLauncher: ActivityResultLauncher<Intent>
     private lateinit var textToSpeech: TextToSpeech
     private var isSpeaking = false
@@ -215,7 +212,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private var recordStartMs = 0L
     private lateinit var attachButton: MaterialButton
 
-    // private lateinit var topConvoButton: MaterialButton
 
     private var selectedImageBytes: ByteArray? = null
     private var selectedImageMime: String? = null
@@ -455,7 +451,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                         // Notify for gallery refresh
                         requireContext().contentResolver.notifyChange(imageUri, null)
                     } catch (e: Exception) {
-                        //   Log.e("ChatFragment", "Error processing photo: ${e.message}", e)
                         Toast.makeText(
                             requireContext(),
                             "Failed to process photo",
@@ -550,9 +545,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                                 // Set pending as string for FlexibleMessage
                                 viewModel.setPendingUserImageUri(u.toString())
 
-                                //  Log.d("ChatFragment", "Persistent URI granted for gallery: $u")
                             } catch (e: SecurityException) {
-                                //   Log.e("ChatFragment", "Persistent permission failed: ${e.message}", e)
                                 Toast.makeText(
                                     requireContext(),
                                     "Image access limited; tap won't open full file",
@@ -580,7 +573,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     }
                     // Optional: Single toast after all (but since async, use a counter or LiveData)
 
-                    //  Toast.makeText(requireContext(), "${uris.size} files processed", Toast.LENGTH_SHORT).show()
                 }
             }
         // --- Initialize Views from fragment_chat.xml ---
@@ -616,7 +608,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         tempCopyButton = view.findViewById(R.id.tempCopyButton)
         leftButtonContainer = view.findViewById(R.id.leftButtonContainer)
         rightButtonContainer = view.findViewById(R.id.rightButtonContainer)
-        //topConvoButton = view.findViewById(R.id.topConvoButton)
 
         backcopyButton = view.findViewById(R.id.backcopyButton)
         homeButton = view.findViewById(R.id.homeButton)
@@ -659,7 +650,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                                         val contentValues = ContentValues().apply {
                                             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                                             put(MediaStore.MediaColumns.MIME_TYPE, "audio/wav")
-                                            //  put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                                             put(
                                                 MediaStore.MediaColumns.RELATIVE_PATH,
                                                 "${Environment.DIRECTORY_DOWNLOADS}/oxproxion"
@@ -686,10 +676,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                                         resolver.update(uri, contentValues, null, null)
 
                                         success = true
-                                        //   Log.d("TTS", "✅ Coroutines MediaStore save: $fileName (${tempFile.length()} bytes)")
 
                                     } catch (e: Exception) {
-                                        //    Log.e("TTS", "Coroutines save failed", e)
                                     } finally {
                                         // 🧹 Cleanup
                                         tempFile.delete()
@@ -964,20 +952,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     val currentLen = contentStr.length
                     if (contentStr == "working...") {
                         lastContentLength = 0
-                        /*huh? chatRecyclerView.post {
-                             chatRecyclerView.post {
-                                 chatRecyclerView.post {
-                                     val lastPos = chatAdapter.itemCount - 1
-                                     val lastVh = chatRecyclerView.findViewHolderForAdapterPosition(lastPos)
-                                     if (lastVh != null) {
-                                         // Start with good position: leave some margin at top (-12px)
-                                         layoutManager.scrollToPositionWithOffset(lastPos, -12)
-                                     } else {
-                                         layoutManager.scrollToPositionWithOffset(lastPos, -1000000)
-                                     }
-                                 }
-                             }
-                         }*/
                         chatRecyclerView.post {
                             chatRecyclerView.post {
                                 val lastPos = chatAdapter.itemCount - 1
@@ -1167,8 +1141,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                         modelNameTextView.animateColor(originalColor, targetColor, 1000)
                         modelNameTextView.animateColor(targetColor, originalColor, 3000)
                         if (sharedPreferencesHelper.getAnimateBarOnError()) {
-                            //  animateBarBackground(topBarLayout, targetColor)
-                            // animateBarBackground(chatInputContainer, targetColor)
                             val borderOverlayView = view.findViewById<View>(R.id.borderOverlayView)
                             borderOverlayView.animateOutlineFlash(
                                 targetColorStr = if (isError) "#8c1911" else "#6D2E0F",
@@ -1182,13 +1154,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
             }
 
-            /* if (!isAwaiting && viewModel.shouldAutoOffWebSearch()) {
-                 viewModel.resetWebSearchAutoOff()
-                 if (viewModel.isWebSearchEnabled.value == true) {
-                     viewModel.toggleWebSearch()  // Turn it off
-                     Toast.makeText(requireContext(), "Web search auto-disabled (one-time use)", Toast.LENGTH_SHORT).show()
-                 }
-             }*/
             if (!isAwaiting //&& viewModel.shouldAutoOffWebSearch()
                 &&
                 sharedPreferencesHelper.getDisableWebSearchAfterSend() &&
@@ -1196,7 +1161,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             ) {
                 viewModel._isWebSearchEnabled.value = false
                 sharedPreferencesHelper.saveWebSearchEnabled(false)
-                //   viewModel.resetWebSearchAutoOff()
                 // viewModel.toggleWebSearch() // Turn it off
                 Toast.makeText(
                     requireContext(),
@@ -1204,25 +1168,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     Toast.LENGTH_SHORT
                 ).show()
             }
-            /* if (isAwaiting) {
-                 if (areAnimationsEnabled(requireContext())) {
-                     // Stop any existing animation first
-                     // (materialButton.icon as? Animatable)?.stop()
-
-                     // Set and start new animated drawable
-                     val avd = AnimatedVectorDrawableCompat.create(requireContext(), R.drawable.avd_rotating_arc)
-                     materialButton.icon = avd
-                     avd?.start()
-                 }
-                 else {
-                     // Fallback: show static arc or different icon when animations are off
-                     materialButton.setIconResource(R.drawable.ic_stop) // or another static indicator
-                 }
-             } else {
-                 // Stop animation and reset to original icon
-                 (materialButton.icon as? Animatable)?.stop()
-                 materialButton.icon = originalSendIcon
-             }*/
         }
 
         viewModel.modelPreferenceToSave.observe(viewLifecycleOwner) { model ->
@@ -1363,74 +1308,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     .show()
             }
         }
-        /* viewModel.toolUiEvent.observe(viewLifecycleOwner) { event ->
-             event.getContentIfNotHandled()?.let { message ->
-
-                 val fossifyPackage = "org.fossify.filemanager"
-                 val packageManager = requireContext().packageManager
-
-                 // 1. Check if app is installed
-                 val isInstalled = try {
-                     packageManager.getPackageInfo(fossifyPackage, 0)
-                     true
-                 } catch (e: PackageManager.NameNotFoundException) {
-                     false
-                 }
-
-                 if (isInstalled) {
-                     // 2. App found: Show Snackbar with Action
-                     Snackbar.make(requireView(), message, Snackbar.LENGTH_LONG)
-                         .setAction("Open Folder") {
-                             val path = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),"oxproxion")
-                             //val path = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                             val intent = Intent(Intent.ACTION_VIEW)
-                             intent.setPackage(fossifyPackage)
-                             intent.setDataAndType("file://${path.absolutePath}".toUri(), "resource/folder")
-                            // intent.setDataAndType(Uri.fromFile(path), "resource/folder")
-
-                             // --- THIS IS THE FIX ---
-                             // This forces the app to open in its own stack/window
-                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                             // Optional: Clears the file manager if it was already open, so it refreshes to this folder
-                             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                             // -----------------------
-
-                             // Disable StrictMode check for file:// URI
-                             try {
-                                 val m = StrictMode::class.java.getMethod("disableDeathOnFileUriExposure")
-                                 m.invoke(null)
-                             } catch (e: Exception) {
-                                 e.printStackTrace()
-                             }
-
-                             startActivity(intent)
-                         }
-                         .show()
-                 } else {
-                     // 3. App not found: Just show the Toast
-                     Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                 }
-             }
-         }*/
         viewModel.chatSettingsAppliedEvent.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandled()?.let {
                 updateSystemMessageButtonState()
             }
         }
-        /*viewModel.scrollToBottomEvent.observe(viewLifecycleOwner) { event ->
-            event.getContentIfNotHandled()?.let {
-                if (chatAdapter.itemCount > 0) {
-                    chatRecyclerView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-                        override fun onPreDraw(): Boolean {
-                            chatRecyclerView.viewTreeObserver.removeOnPreDrawListener(this)
-                            val position = chatAdapter.itemCount - 1
-                            layoutManager.scrollToPositionWithOffset(position, -12)
-                            return true
-                        }
-                    })
-                }
-            }
-        }*/
         viewModel.scrollToBottomEvent.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandled()?.let {
                 chatRecyclerView.post {
@@ -1637,9 +1519,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             prompt?.let {
                 chatEditText.text.clear()
                 chatEditText.setText(it)
-                /*  chatEditText.postDelayed({
-                      sendChatButton.performClick()
-                  }, 100)*/
             }
         }
         chatRecyclerView.post { updateScrollProgress() }
@@ -1827,7 +1706,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                         viewModel.truncateHistory(position)
                         chatEditText.setText(text)
                         chatEditText.setSelection(text.length)
-                        //    chatEditText.requestFocus()
                         chatEditText.showKeyboard()
                     }
                     .setCancelable(true)
@@ -1853,11 +1731,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                         // NEW: Use specialized resend (keeps original UI, sends content)
                         viewModel.resendExistingPrompt(position, systemMessage)
 
-                        /* if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                             val apiIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-                             val displayName = viewModel.getModelDisplayName(apiIdentifier)
-                             ForegroundService.updateNotificationStatusSilently(displayName, "Prompt resent. Awaiting Response.")
-                         }*/
                         // UI polish: Hide menu, scroll to bottom (after resend starts)
                         // Scroll to the kept user message + new thinking
                         chatRecyclerView.post {
@@ -1974,9 +1847,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         mediaRecorder?.release()
         mediaRecorder = null
         voiceRecordFile?.delete()
-        //if (!isFontUpdate) {  // Only stop the service if not a font update (i.e., actual app closure)
-        //    stopForegroundService()
-        //  }
         chatAdapter.clearCache()
         val notificationManager =
             requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -2003,7 +1873,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             if (viewModel.isAwaitingResponse.value == true) {
                 hasScrolled = false
                 viewModel.cancelCurrentRequest()
-                //   viewModel.playCancelTone()
             } else {
                 // --- API Key Check ---
                 if (viewModel.activeModelIsLan()) {
@@ -2082,18 +1951,8 @@ $cleanContent
                     sharedPreferencesHelper.getSelectedSystemMessage()//#subpromptcode
                 val substitutedSystemPrompt = substituteVariables(systemMessage.prompt).trim()
                     .takeIf { it.isNotBlank() }   // null if empty → no system role sent
-                //if (prompt.isNotBlank() || selectedImageBytes != null) { //#subpromptcode replaced
                 if (substitutedPrompt.isNotBlank() || selectedImageBytes != null) { //#subpromptcode
-                    /* if (!ForegroundService.isRunningForeground) {
-                         ChatServiceGate.shouldRunService = true
-                         startForegroundService()
-                     }*/
 
-                    /*  if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                          val apiIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-                          val displayName = viewModel.getModelDisplayName(apiIdentifier)
-                          ForegroundService.updateNotificationStatusSilently(displayName, "Prompt sent. Awaiting Response.")
-                      }*/
 
                     chatEditText.setText("")
                     chatEditText.text.clear()
@@ -2102,7 +1961,6 @@ $cleanContent
                         val base64 = Base64.encodeToString(selectedImageBytes, Base64.NO_WRAP)
                         val imageUrl = "data:$selectedImageMime;base64,$base64"
                         buildJsonArray {
-                            // if (prompt.isNotBlank()) { //#subpromptcode replaced
                             if (substitutedPrompt.isNotBlank()) { //#subpromptcode
                                 add(
                                     JsonObject(
@@ -2131,10 +1989,8 @@ $cleanContent
                         //  JsonPrimitive(prompt) //#subpromptcode replaced
                         JsonPrimitive(substitutedPrompt)  //#subpromptcode
                     }
-                    //   val systemMessage = sharedPreferencesHelper.getSelectedSystemMessage() //#subpromptcode commentedout
                     //   viewModel.sendUserMessage(userContent, systemMessage.prompt) //#subpromptcode replaced
                     viewModel.sendUserMessage(userContent, substitutedSystemPrompt) //#subpromptcode
-                    //  chatEditText.clearFocus()
                     selectedImageBytes = null
                     selectedImageMime = null
                     attachmentPreviewContainer.visibility = View.GONE
@@ -2180,11 +2036,6 @@ $cleanContent
                         if (viewModel.activeModelIsLan()) {
                             checkLocalNetworkPermission()
                         }
-                        /*if (ForegroundService.isRunningForeground && sharedPreferencesHelper.getNotiPreference()) {
-                            val apiIdentifier = viewModel.activeChatModel.value ?: "Unknown Model"
-                            val displayName = viewModel.getModelDisplayName(apiIdentifier)
-                            ForegroundService.updateNotificationStatusSilently(displayName, "Model Changed")
-                        }*/
                     }
                 }
             }
@@ -2564,7 +2415,6 @@ $cleanContent
             val timestamp = System.currentTimeMillis()
             val utteranceId = "TTS_SAVE_${timestamp}_${position}"
             val tempFile = File(context.cacheDir, "temp_tts_${timestamp}.wav")
-            // val fileName = "TTS_${timestamp}_msg${position}.wav"  // For Toast tracking
 
             val params = Bundle().apply {
                 putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
@@ -2580,18 +2430,15 @@ $cleanContent
             when (result) {
                 TextToSpeech.SUCCESS -> {
                     Toast.makeText(context, "Audio generating...", Toast.LENGTH_SHORT).show()
-                    //  Log.d("TTS", "✅ Queued TTS: $utteranceId → ${tempFile.absolutePath}")
                 }
 
                 else -> {
                     Toast.makeText(context, "❌ TTS wav failed (code: $result)", Toast.LENGTH_SHORT)
                         .show()
-                    //   Log.e("TTS", "synthesizeToFile failed: $result")
                 }
             }
 
         } catch (e: Exception) {
-            //  Log.e("TTS", "Queue error", e)
             Toast.makeText(context, "Error queuing TTS: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
@@ -2946,7 +2793,6 @@ $cleanContent
             val height = chatRecyclerView.height
             chatRecyclerView.smoothScrollBy(0, -height)
             updateScrollButtonsVisibility()
-            //Toast.makeText(requireContext(), "Scrolled up one screen", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3157,14 +3003,6 @@ $cleanContent
         }
     }
 
-    /*private fun startForegroundService() {
-        try {
-            val serviceIntent = Intent(requireContext(), ForegroundService::class.java)
-            requireContext().startService(serviceIntent)
-        } catch (e: Exception) {
-            //  Log.e("ChatFragment", "Failed to start foreground service", e)
-        }
-    }*/
     private fun startForegroundService() {
         try {
             val serviceIntent = Intent(requireContext(), ForegroundService::class.java)
@@ -3174,7 +3012,6 @@ $cleanContent
             serviceIntent.putExtra("initial_title", displayName)
             requireContext().startService(serviceIntent)
         } catch (e: Exception) {
-            //  Log.e("ChatFragment", "Failed to start foreground service", e)
         }
     }
 
@@ -3182,7 +3019,6 @@ $cleanContent
         try {
             ForegroundService.stopService()
         } catch (e: Exception) {
-            // Log.e("ChatFragment", "Failed to stop foreground service", e)
         }
     }
 
@@ -3222,7 +3058,6 @@ $cleanContent
             updateSystemMessageButtonState()
             updatePttButtonVisibility()
             chatAdapter.refreshBubbleColors()
-            // chatEditText.requestFocus()
             viewModel.checkAdvancedReasoningStatus()
         }
     }
@@ -3237,23 +3072,9 @@ $cleanContent
     override fun onResume() {
         super.onResume()
         updateSystemMessageButtonState()
-        // chatEditText.requestFocus()
         viewModel.checkAdvancedReasoningStatus()
-        // val notificationManager = requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        //notificationManager.cancel(2)
         ForegroundService.dismissNotificationIfNotSpeaking()
 
-        /*if (viewModel.isChatLoading.value == false) {
-            if (viewModel.chatMessages.value.isNullOrEmpty()) {
-                chatEditText.post {
-                    chatEditText.showKeyboard()
-                }
-            } else {
-                chatEditText.post {
-                    chatEditText.hideKeyboard()
-                }
-            }
-        }*/
     }
 
 
@@ -3546,7 +3367,6 @@ $cleanContent
                 val extension = fileName.substringAfterLast('.', "").lowercase()
 
                 // TEMP DEBUG LOG: Remove after testing
-                // android.util.Log.d("ProcessTextFile", "File: $fileName, MIME: '$mimeType', Extension: '$extension'")
 
                 // Allowed MIME types (your list from earlier)
                 val allowedTypes = setOf(
@@ -3838,7 +3658,6 @@ $cleanContent
                 setAudioEncoder(MediaRecorder.AudioEncoder.OPUS)
                 setAudioSamplingRate(16000)
                 setAudioEncodingBitRate(32000)
-                //setAudioBitRate(32000)
                 prepare()
                 start()
             }
@@ -3850,9 +3669,7 @@ $cleanContent
                 speechButton.isSelected = true
             }
 
-            // Toast.makeText(requireContext(), "Recording...", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            //Log.e("ChatFragment", "Failed to start recording", e)
             Toast.makeText(requireContext(), "Recording failed: ${e.message}", Toast.LENGTH_SHORT)
                 .show()
             voiceRecordFile?.delete()
@@ -3881,14 +3698,12 @@ $cleanContent
                 stopSuccessful = false
             }
         } catch (e: Exception) {
-            // Log.e("ChatFragment", "Failed to stop MediaRecorder", e)
             stopSuccessful = false
         } finally {
             // ALWAYS release, even if stop() throws an exception
             try {
                 recorder?.release()
             } catch (e: Exception) {
-                //  Log.e("ChatFragment", "Failed to release MediaRecorder", e)
             }
         }
 
@@ -3941,7 +3756,6 @@ $cleanContent
                 file.delete()
             }
         } catch (e: Exception) {
-            //  Log.e("ChatFragment", "Failed to clear stale voice files", e)
         }
     }
 
@@ -4318,12 +4132,6 @@ $cleanContent
                 )
 
                 if (!transcribedText.isNullOrBlank()) {
-                    /* if (fromWater) {
-                         val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                         val clip = ClipData.newPlainText("Transcribed Text", transcribedText)
-                         @Suppress("UsePropertyAccessSyntax")
-                         clipboard.setPrimaryClip(clip)
-                     }*/
                     chatEditText.setText(transcribedText)
                     chatEditText.setSelection(transcribedText.length)
                     if (fromPtt) {
@@ -4550,7 +4358,6 @@ $cleanContent
             .usePlugin(syntaxHighlightPlugin)
             // ✅ Images AFTER table/syntax
             .usePlugin(CoilImagesPlugin.create(requireContext()))
-            //.usePlugin(MovementMethodPlugin.create())
             .usePlugin(MovementMethodPlugin.create(LinkMovementMethod.getInstance()))
             .usePlugin(object : AbstractMarkwonPlugin() {
                 override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {

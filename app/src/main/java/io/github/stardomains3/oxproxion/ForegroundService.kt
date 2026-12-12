@@ -67,7 +67,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
         try {
             stopSelf()
         } catch (e: Exception) {
-            //Log.e("ForegroundService", "Error stopping service", e)
         }
     }
 
@@ -376,7 +375,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
             } else {
                 builder.addAction(android.R.drawable.ic_media_pause, "Stop", togglePendingIntent)
             }
-           // builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissPendingIntent)
 
             // Check preference for Copy vs Open button
             val mainPrefs = getSharedPreferences("MainAppPrefs", Context.MODE_PRIVATE)
