@@ -1,13 +1,6 @@
 package io.github.stardomains3.oxproxion
 
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_LLAMA_CPP
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_MLX_LM
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_NATIV
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_OLLAMA
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_OMLX
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_SPLASH
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 
 // Everything that decides the body of a chat completion request, with no Android in it, so the
 // bodies can be compared with recorded ones in a unit test.
@@ -48,13 +41,12 @@ private const val DEFAULT_MAX_TOKENS = 12000
 /** A limit that is switched on but is not a number falls back to the default rather than to none. */
 fun parseMaxTokens(raw: String?): Int? = raw?.let { it.toIntOrNull() ?: DEFAULT_MAX_TOKENS }
 
-fun buildChatRequest(
+internal fun buildChatRequest(
     model: String,
     messages: List<FlexibleMessage>,
     stream: Boolean,
     settings: ChatRequestSettings,
-    /** One of the LAN_PROVIDER_ constants: the servers take different extra request fields. */
-    lanProvider: String,
+    server: LanServer,
 ): ChatRequest {
     val common = ChatRequest(
         model = model,
@@ -70,7 +62,7 @@ fun buildChatRequest(
         repetitionPenalty = settings.inference.repetitionPenalty?.toDoubleOrNull(),
         presencePenalty = settings.inference.presencePenalty?.toDoubleOrNull(),
     )
-    val fields = lanReasoningFields(lanProvider, settings.reasoning)
+    val fields = server.reasoningFields(settings.reasoning)
     return common.copy(
         reasoningEffort = fields.reasoningEffort,
         enableThinking = fields.enableThinking,
@@ -80,9 +72,9 @@ fun buildChatRequest(
 
 /** The three places a LAN server may read the reasoning setting from. Null fields are not sent. */
 data class LanReasoningFields(
-    val reasoningEffort: String?,
-    val enableThinking: Boolean?,
-    val chatTemplateKwargs: Map<String, JsonElement>?,
+    val reasoningEffort: String? = null,
+    val enableThinking: Boolean? = null,
+    val chatTemplateKwargs: Map<String, JsonElement>? = null,
 )
 
 /** Most servers know only low, medium and high. */
@@ -90,75 +82,6 @@ fun mapLanEffort(effort: String): String = when (effort) {
     "minimal" -> "low"
     "max", "xhigh" -> "high"
     else -> effort
-}
-
-fun lanReasoningFields(provider: String, reasoning: ReasoningSettings): LanReasoningFields {
-    val effort = if (reasoning.advanced) reasoning.effort else "default"
-    // The effort "none" switches thinking off just as the reasoning switch does.
-    val thinkingOff = !reasoning.enabled || effort == "none"
-    val concreteEffort = effort.takeIf { !thinkingOff && it != "default" }
-    val supported = reasoning.modelEfforts
-
-    // oMLX takes the exact level when the model advertises it, so xhigh and max reach models that
-    // have them. A model saved before the levels were recorded gets the mapped one.
-    val omlxEffort = concreteEffort?.takeIf { provider == LAN_PROVIDER_OMLX }?.let {
-        when {
-            supported.isEmpty() -> mapLanEffort(it)
-            it in supported -> it
-            it == "minimal" && "low" in supported -> "low"
-            // Not offered by this model: the server's default applies, as the settings screen shows.
-            else -> null
-        }
-    }
-
-    val readsTemplateKwargs =
-        provider == LAN_PROVIDER_LLAMA_CPP || provider == LAN_PROVIDER_OMLX || provider == LAN_PROVIDER_MLX_LM
-    val chatTemplateKwargs = if (reasoning.modelCanReason && readsTemplateKwargs) {
-        buildMap<String, JsonElement> {
-            put("enable_thinking", JsonPrimitive(!thinkingOff))
-            // The oMLX template reads reasoning_effort from the kwargs, and "none" is its own value
-            // for no thinking. Sending it here works whether or not the server maps enable_thinking.
-            if (provider == LAN_PROVIDER_OMLX) {
-                when {
-                    thinkingOff -> put("reasoning_effort", JsonPrimitive("none"))
-                    omlxEffort != null -> put("reasoning_effort", JsonPrimitive(omlxEffort))
-                }
-            }
-        }
-    } else null
-
-    val reasoningEffort = when (provider) {
-        // On Ollama's OpenAI-compatible endpoint reasoning_effort is the only thinking control.
-        LAN_PROVIDER_OLLAMA -> when {
-            thinkingOff -> "none"
-            effort == "default" -> "medium"
-            else -> mapLanEffort(effort)
-        }
-
-        LAN_PROVIDER_SPLASH -> {
-            val mapped = when {
-                thinkingOff -> "none"
-                effort == "default" -> null
-                effort == "xhigh" -> "xhigh"
-                else -> mapLanEffort(effort)
-            }
-            mapped?.takeIf { supported.isEmpty() || it in supported }
-        }
-        // Never "off" at the top level: oMLX merges it into the template, where it raises and the
-        // request is retried as "low".
-        LAN_PROVIDER_OMLX -> omlxEffort
-        LAN_PROVIDER_LLAMA_CPP, LAN_PROVIDER_MLX_LM -> concreteEffort?.let(::mapLanEffort)
-        else -> null
-    }
-
-    // A top-level boolean for Nativ and oMLX; servers that do not read it ignore it.
-    val enableThinking = if (reasoning.modelCanReason &&
-        (provider == LAN_PROVIDER_NATIV || provider == LAN_PROVIDER_OMLX)
-    ) {
-        !thinkingOff
-    } else null
-
-    return LanReasoningFields(reasoningEffort, enableThinking, chatTemplateKwargs)
 }
 
 /**

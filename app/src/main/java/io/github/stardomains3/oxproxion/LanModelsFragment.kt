@@ -70,23 +70,11 @@ class LanModelsFragment : Fragment() {
         viewModel = ViewModelProvider(requireActivity())[ChatViewModel::class.java]
 
         val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        val provider = viewModel.getCurrentLanProvider()
-        // Unload-all only exists for Nativ
-        toolbar.menu.findItem(R.id.action_unload_all)?.isVisible = (provider == "nativ")
-        val isNativ = provider == "nativ"
-        val supportsLoadUnload = !isNativ && (provider == "llama_cpp" || provider == "omlx")
-        val title = when (provider) {
-            "lm_studio" -> "LM Studio Models"
-            "llama_cpp" -> "llama.cpp Models"
-            "mlx_lm" -> "MLX LM Models"
-            "ollama" -> "Ollama Models"
-            "omlx" -> "oMLX Models"
-            "hermes_agent" -> "Hermes Agent Model"
-            "nativ" -> "Nativ Models"
-            "splash" -> "Splash Models"
-            else -> "LAN Models"
-        }
-        toolbar.title = title
+        val server = viewModel.lanServer()
+        val swapsModels = server.modelLoading == ModelLoading.SWAP
+        val loadsEachModel = server.modelLoading == ModelLoading.PER_MODEL
+        toolbar.menu.findItem(R.id.action_unload_all)?.isVisible = swapsModels
+        toolbar.title = server.modelsTitle
 
         // CANCEL BEFORE BACK
         toolbar.setNavigationOnClickListener {
@@ -103,18 +91,18 @@ class LanModelsFragment : Fragment() {
                 }
 
                 R.id.action_unload_all -> {
-                    if (provider == "nativ") {
+                    if (swapsModels) {
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle("Unload all models?")
-                            .setMessage("This unloads every resident model on the Nativ server.")
+                            .setMessage("This unloads every resident model on the ${server.name} server.")
                             .setNegativeButton("Cancel", null)
                             .setPositiveButton("Unload") { _, _ ->
                                 viewLifecycleOwner.lifecycleScope.launch {
                                     try {
-                                        if (viewModel.unloadAllNativModels()) {
+                                        if (viewModel.unloadAllLanModels()) {
                                             Toast.makeText(
                                                 context,
-                                                "All Nativ models unloaded",
+                                                "All ${server.name} models unloaded",
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         } else {
@@ -147,17 +135,15 @@ class LanModelsFragment : Fragment() {
         recyclerView = view.findViewById(R.id.recyclerViewLanModels)
         recyclerView.layoutManager = LinearLayoutManager(context)
 
-        // Pass provider to adapter to determine eject button visibility
-
         adapter = LanModelsAdapter(
             models = emptyList(),
-            supportsLoadUnload = supportsLoadUnload,
-            showStatusIcons = isNativ,
+            supportsLoadUnload = loadsEachModel,
+            showStatusIcons = swapsModels,
             isAdded = { viewModel.modelExists(it.apiIdentifier) },
             onItemClicked = { model -> addModel(model) },
-            onEjectClicked = if (supportsLoadUnload) { model -> unloadModel(model) } else null,
-            onLoadClicked = if (supportsLoadUnload) { model -> loadModel(model) } else null,
-            onStatusLoadClicked = if (isNativ) { model -> loadNativFromStatusIcon(model) } else null
+            onEjectClicked = if (loadsEachModel) { model -> unloadModel(model) } else null,
+            onLoadClicked = if (loadsEachModel) { model -> loadModel(model) } else null,
+            onStatusLoadClicked = if (swapsModels) { model -> loadFromStatusIcon(model) } else null
         )
 
 
@@ -165,18 +151,7 @@ class LanModelsFragment : Fragment() {
 
         emptyText = view.findViewById(R.id.emptyText)
         val loadingIndicator = view.findViewById<View>(R.id.loadingIndicator)
-        val emptyMessage = when (provider) {
-            "lm_studio" -> "No LM Studio models found.\nMake sure LM Studio is running and has models loaded."
-            "llama_cpp" -> "No llama.cpp models found.\nMake sure the llama.cpp server is running and has models loaded."
-            "mlx_lm" -> "No MLX LM models found.\nMake sure the MLX LM server is running and has models loaded."
-            "ollama" -> "No Ollama models found.\nMake sure Ollama is installed and has models pulled."
-            "omlx" -> "No oMLX models found.\nMake sure oMLX is installed and has models pulled."
-            "nativ" -> "No Nativ models found.\nMake sure Nativ is installed and has models pulled."
-            "splash" -> "No Splash models found.\nMake sure the Splash server is running and has models loaded."
-            "hermes_agent" -> "No Hermes Agent models found.\nMake sure the Hermes Agent server is running and has models loaded."
-            else -> "No models found."
-        }
-        emptyText.text = emptyMessage
+        emptyText.text = server.noModelsMessage
         fun updateEmptyState() {
             val loading = viewModel.lanModelsLoading.value == true
             loadingIndicator.visibility = if (loading) View.VISIBLE else View.GONE
@@ -246,11 +221,11 @@ class LanModelsFragment : Fragment() {
         EditModelDialogFragment.add(ADD_MODEL_REQUEST, prefill).show(parentFragmentManager, "add_model_dialog")
     }
 
-    private fun loadNativFromStatusIcon(model: LlmModel) {
+    private fun loadFromStatusIcon(model: LlmModel) {
         adapter.setLoadingState(model.apiIdentifier, true)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                if (viewModel.loadNativModel(model)) {
+                if (viewModel.loadLanModel(model)) {
                     Toast.makeText(context, "Loaded: ${model.displayName}", Toast.LENGTH_SHORT)
                         .show()
                 } else {

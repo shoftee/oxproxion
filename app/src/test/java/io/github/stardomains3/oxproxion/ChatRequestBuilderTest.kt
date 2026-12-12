@@ -152,7 +152,9 @@ class ChatRequestBuilderTest {
     private fun resource(name: String) = javaClass.getResource("/request-bodies/$name")!!.readText()
 
     private fun built(cases: List<RequestCase>, stream: Boolean) =
-        recordedBodies(cases) { buildChatRequest(it.model, it.messages, stream, it.settings, it.lanProvider) }
+        recordedBodies(cases) {
+            buildChatRequest(it.model, it.messages, stream, it.settings, LanServer.byId(it.lanProvider))
+        }
 
     // The files hold the bodies that the request handlers built before they shared this builder.
     // A difference here is a change in what a server receives.
@@ -191,11 +193,11 @@ class ChatRequestBuilderTest {
 
     @Test
     fun `oMLX gets the exact effort when the model advertises it and none at the top level when thinking is off`() {
-        val exact = lanReasoningFields("omlx", reasoning("max", advertised = listOf("low", "max")))
+        val exact = OmlxServer.reasoningFields(reasoning("max", advertised = listOf("low", "max")))
         assertEquals("max", exact.reasoningEffort)
         assertEquals(JsonPrimitive("max"), exact.chatTemplateKwargs?.get("reasoning_effort"))
 
-        val off = lanReasoningFields("omlx", reasoning("none"))
+        val off = OmlxServer.reasoningFields(reasoning("none"))
         assertNull(off.reasoningEffort)
         assertEquals(false, off.enableThinking)
         assertEquals(
@@ -206,12 +208,12 @@ class ChatRequestBuilderTest {
 
     @Test
     fun `llama_cpp sends a mapped effort only for a concrete level`() {
-        assertEquals("high", lanReasoningFields("llama_cpp", reasoning("xhigh")).reasoningEffort)
-        assertNull(lanReasoningFields("llama_cpp", reasoning("default")).reasoningEffort)
-        assertNull(lanReasoningFields("llama_cpp", reasoning("none")).reasoningEffort)
+        assertEquals("high", LlamaCppServer.reasoningFields(reasoning("xhigh")).reasoningEffort)
+        assertNull(LlamaCppServer.reasoningFields(reasoning("default")).reasoningEffort)
+        assertNull(LlamaCppServer.reasoningFields(reasoning("none")).reasoningEffort)
         assertEquals(
             mapOf("enable_thinking" to JsonPrimitive(true)),
-            lanReasoningFields("llama_cpp", reasoning("xhigh")).chatTemplateKwargs
+            LlamaCppServer.reasoningFields(reasoning("xhigh")).chatTemplateKwargs
         )
     }
 

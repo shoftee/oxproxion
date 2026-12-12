@@ -45,24 +45,12 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         val adminKeyHint = view.findViewById<View>(R.id.omlxAdminKeyHint)
         val adminKeyLayout = view.findViewById<View>(R.id.omlxAdminKeyInputLayout)
 
-        val providers = listOf(
-            SharedPreferencesHelper.LAN_PROVIDER_OLLAMA to "Ollama",
-            SharedPreferencesHelper.LAN_PROVIDER_LM_STUDIO to "LM Studio",
-            SharedPreferencesHelper.LAN_PROVIDER_LLAMA_CPP to "llama.cpp",
-            SharedPreferencesHelper.LAN_PROVIDER_MLX_LM to "MLX LM",
-            SharedPreferencesHelper.LAN_PROVIDER_HERMES_AGENT to "Hermes Agent",
-            SharedPreferencesHelper.LAN_PROVIDER_OMLX to "oMLX",
-            SharedPreferencesHelper.LAN_PROVIDER_NATIV to "Nativ",
-            SharedPreferencesHelper.LAN_PROVIDER_SPLASH to "Splash"
-        )
-
         // ---- Load current values ----
         val initialUrl = prefs.getLanEndpoint().orEmpty().trim()
         val initialApiKey = prefs.getLanApiKey().trim()
         val initialTls = prefs.getAllowInsecureLanTls()
-        val initialProvider = prefs.getLanProvider().takeIf { p -> providers.any { it.first == p } }
-            ?: SharedPreferencesHelper.LAN_PROVIDER_OLLAMA
-        var provider = initialProvider
+        val initialServer = prefs.getLanServer()
+        var server = initialServer
         val initialAdminKey = prefs.getLanAdminKey().trim()
 
         editTextUrl.setText(initialUrl)
@@ -70,25 +58,24 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
         tlsSwitch.isChecked = initialTls
         editTextAdminKey.setText(initialAdminKey)
 
-        // The oMLX admin key only applies to oMLX.
-        fun bindProvider() {
-            serverTypeValue.text = providers.first { it.first == provider }.second
-            val show = if (provider == SharedPreferencesHelper.LAN_PROVIDER_OMLX) View.VISIBLE else View.GONE
+        fun bindServer() {
+            serverTypeValue.text = server.name
+            val show = if (server.hasAdminKey) View.VISIBLE else View.GONE
             adminKeyLabel.visibility = show
             adminKeyHint.visibility = show
             adminKeyLayout.visibility = show
         }
-        bindProvider()
+        bindServer()
 
         view.findViewById<View>(R.id.serverTypeRow).setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Server Type")
                 .setSingleChoiceItems(
-                    providers.map { it.second }.toTypedArray(),
-                    providers.indexOfFirst { it.first == provider }
+                    LanServer.all.map { it.name }.toTypedArray(),
+                    LanServer.all.indexOf(server)
                 ) { dialog, which ->
-                    provider = providers[which].first
-                    bindProvider()
+                    server = LanServer.all[which]
+                    bindServer()
                     dialog.dismiss()
                 }
                 .setNegativeButton("Cancel", null)
@@ -173,7 +160,7 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
             prefs.setLanEndpoint(normalizedUrl)
             prefs.setLanApiKey(apiKey)
             prefs.saveAllowInsecureLanTls(tlsSwitch.isChecked)
-            prefs.setLanProvider(provider)
+            prefs.setLanServer(server)
             prefs.setLanAdminKey(adminKey)
 
             viewModel.refreshHttpClient()
@@ -191,7 +178,7 @@ class LanSettingsFragment : Fragment(R.layout.fragment_settings_lan) {
                     currentUrl != initialUrl ||
                     currentApiKey != initialApiKey ||
                     tlsSwitch.isChecked != initialTls ||
-                    provider != initialProvider
+                    server != initialServer
         }
 
         guardUnsavedChanges(

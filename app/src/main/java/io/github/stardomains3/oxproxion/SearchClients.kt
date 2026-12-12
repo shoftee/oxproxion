@@ -1,6 +1,5 @@
 package io.github.stardomains3.oxproxion
 
-import io.github.stardomains3.oxproxion.SharedPreferencesHelper.Companion.LAN_PROVIDER_OMLX
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -52,8 +51,7 @@ internal class SearchClients(
         withContext(Dispatchers.IO) {
             val lanEndpoint = prefs.getLanEndpoint()
                 ?: return@withContext "Error: LAN endpoint not configured."
-            val lanProvider = prefs.getLanProvider()
-            if (lanProvider != LAN_PROVIDER_OMLX) {
+            if (!prefs.getLanServer().hasWebSearch) {
                 return@withContext "Error: Web search is only available when the LAN provider is oMLX."
             }
 

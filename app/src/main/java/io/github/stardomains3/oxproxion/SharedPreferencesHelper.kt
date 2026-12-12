@@ -131,16 +131,12 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_INFERENCE_PRESENCE_PENALTY_ENABLED =
             "inference_presence_penalty_enabled"
         private const val KEY_INFERENCE_PRESENCE_PENALTY_VALUE = "inference_presence_penalty_value"
-        const val LAN_PROVIDER_MLX_LM = "mlx_lm"
 
-        const val LAN_PROVIDER_HERMES_AGENT = "hermes_agent"  // Hermes Agent provider
         private const val KEY_AUTO_BACK = "auto_back_enabled"
         const val KEY_AMOLED_MODE_ENABLED = "amoled_mode_enabled"
         private const val KEY_VOLUME_SCROLL = "volume_scroll_enabled"
         private const val KEY_ENABLED_TOOLS = "enabled_tools"
         private const val KEY_TOOLS_ENABLED = "tools_enabled_preference"
-        const val LAN_PROVIDER_OMLX = "omlx"
-        const val LAN_PROVIDER_NATIV = "nativ"
 
         private const val KEY_CHAT_MEMORY_COUNT = "chat_memory_count"
         private const val KEY_ANIMATE_BAR_ON_ERROR = "animate_bar_on_error"
@@ -170,11 +166,7 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_USE_COPY_BUTTON = "use_copy_button"
         private const val KEY_USE_COPY_BUTTON2 = "use_copy_button2"
         private const val KEY_LAST_AI_RESPONSE_CHANNEL = "last_ai_response_channel_"
-        const val LAN_PROVIDER_LLAMA_CPP = "llama_cpp"
         private const val KEY_FONT_SIZEC = "font_sizec"
-        const val LAN_PROVIDER_OLLAMA = "ollama"
-        const val LAN_PROVIDER_SPLASH = "splash"
-        const val LAN_PROVIDER_LM_STUDIO = "lm_studio"
         private const val KEY_LAN_ENDPOINT = "lan_endpoint"
         private const val KEY_PRESETS =
             "user_presets"   // removed feature; read once by migrateAssistantPresets
@@ -1084,12 +1076,10 @@ class SharedPreferencesHelper(context: Context) {
         return mainPrefs.getString(KEY_LAN_ENDPOINT, null)
     }
 
-    fun getLanProvider(): String {
-        return mainPrefs.getString(LAN_PROVIDER_KEY, LAN_PROVIDER_OLLAMA) ?: LAN_PROVIDER_OLLAMA
-    }
+    internal fun getLanServer(): LanServer = LanServer.byId(mainPrefs.getString(LAN_PROVIDER_KEY, null))
 
-    fun setLanProvider(provider: String) {
-        mainPrefs.edit { putString(LAN_PROVIDER_KEY, provider) }
+    internal fun setLanServer(server: LanServer) {
+        mainPrefs.edit { putString(LAN_PROVIDER_KEY, server.id) }
     }
 
     fun getProxyConfig(): AppProxyConfig {
