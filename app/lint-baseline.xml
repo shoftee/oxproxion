@@ -4304,12 +4304,23 @@
 
     <issue
         id="HardcodedText"
+        message="Hardcoded string &quot;Search&quot;, should use `@string` resource"
+        errorLine1="        android:title=&quot;Search&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/menu/prompt_library_menu.xml"
+            line="8"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
         message="Hardcoded string &quot;Import&quot;, should use `@string` resource"
         errorLine1="        android:title=&quot;Import&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/menu/prompt_library_menu.xml"
-            line="7"
+            line="14"
             column="9"/>
     </issue>
 
@@ -4320,18 +4331,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/menu/prompt_library_menu.xml"
-            line="13"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Search&quot;, should use `@string` resource"
-        errorLine1="        android:title=&quot;Search&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/menu/prompt_library_menu.xml"
-            line="19"
+            line="18"
             column="9"/>
     </issue>
 
