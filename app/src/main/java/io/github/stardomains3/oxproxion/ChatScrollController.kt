@@ -189,12 +189,12 @@ class ChatScrollController(
                             // Only stop when we're really getting close to going off-screen
                             if (bubbleTop >= -8) {
                                 // Still OK → keep auto-scrolling with fixed offset
-                                layoutManager.scrollToPositionWithOffset(lastPos, -12)
+                                layoutManager.scrollToPositionWithOffset(lastPos, FOLLOW_OFFSET)
                             } else {
                                 // Too high! Stop here and lock position
                                 hasScrolled = true
                                 viewModel.setUserScrolledDuringStream(true)
-                                layoutManager.scrollToPositionWithOffset(lastPos, -12)
+                                layoutManager.scrollToPositionWithOffset(lastPos, FOLLOW_OFFSET)
                             }
 
                         } else {
@@ -237,7 +237,12 @@ class ChatScrollController(
                 if (following && replyView != null && replyView.parent === recyclerView) {
                     val end = recyclerView.height - recyclerView.paddingBottom
                     val overflow = layoutManager.getDecoratedBottom(replyView) - end
-                    if (overflow > 0) recyclerView.smoothScrollBy(0, overflow)
+                    // A reply longer than the list stays where the follow pinned it, at its
+                    // start: move only as far as its top can go without leaving that place.
+                    val pinnedTop = recyclerView.paddingTop + FOLLOW_OFFSET
+                    val room = layoutManager.getDecoratedTop(replyView) - pinnedTop
+                    val distance = minOf(overflow, room)
+                    if (distance > 0) recyclerView.smoothScrollBy(0, distance)
                 }
                 if (recyclerView.itemAnimator == null) {
                     recyclerView.itemAnimator = DefaultItemAnimator()
@@ -257,7 +262,7 @@ class ChatScrollController(
             val position = adapter.itemCount - 1
             if (position >= 0) {
                 hasScrolled = false
-                layoutManager.scrollToPositionWithOffset(position, -12)
+                layoutManager.scrollToPositionWithOffset(position, FOLLOW_OFFSET)
                 updateScrollButtonsVisibility()
             }
         }
@@ -272,7 +277,7 @@ class ChatScrollController(
     fun showLastMessage() {
         val lastPos = adapter.itemCount - 1
         if (lastPos >= 0) {
-            layoutManager.scrollToPositionWithOffset(lastPos, -12)
+            layoutManager.scrollToPositionWithOffset(lastPos, FOLLOW_OFFSET)
         }
     }
 
@@ -359,5 +364,13 @@ class ChatScrollController(
         } else {
             progressBar.visibility = View.GONE
         }
+    }
+
+    private companion object {
+        /**
+         * Where the follow puts the top of the reply, relative to the list's top padding:
+         * slightly above it, so the reply starts right under the toolbar.
+         */
+        const val FOLLOW_OFFSET = -12
     }
 }
