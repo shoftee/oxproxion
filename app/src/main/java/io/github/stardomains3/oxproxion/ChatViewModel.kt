@@ -121,6 +121,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.CompressionInterceptor
 import okhttp3.Gzip
 import okhttp3.OkHttpClient
@@ -9175,8 +9176,10 @@ class ChatViewModel(
     fun utilityModelIsLan(): Boolean = isLanModel(resolveUtilityModel())
 
     /**
-     * Trust-all TLS configuration, applied ONLY when the user has explicitly opted in
-     * via settings. Off by default — standard certificate validation is used otherwise.
+     * Accepts any certificate, applied ONLY when the user has explicitly opted in via
+     * settings, and only for the configured LAN host: a request this client makes to any
+     * other host (a redirect, say) fails the host check instead of being trusted blindly.
+     * Off by default — standard certificate validation is used otherwise.
      */
     private fun OkHttpClient.Builder.applyInsecureLanTlsIfEnabled(): OkHttpClient.Builder {
         val trustAllCerts = object : X509TrustManager {
@@ -9194,10 +9197,13 @@ class ChatViewModel(
 
             override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
         }
-        val sslContext = SSLContext.getInstance("SSL")
+        val sslContext = SSLContext.getInstance("TLS")
         sslContext.init(null, arrayOf(trustAllCerts), SecureRandom())
         sslSocketFactory(sslContext.socketFactory, trustAllCerts)
-        hostnameVerifier { _, _ -> true }
+        hostnameVerifier { hostname, _ ->
+            val lanHost = sharedPreferencesHelper.getLanEndpoint()?.toHttpUrlOrNull()?.host
+            lanHost != null && hostname.equals(lanHost, ignoreCase = true)
+        }
         return this
     }
 
