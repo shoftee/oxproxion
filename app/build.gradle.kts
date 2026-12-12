@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.oss.licenses)
-    // Removed kotlin("kapt") as it is no longer needed without Prism/Kapt dependencies
 }
 
 configurations.all {
@@ -13,7 +12,7 @@ configurations.all {
         eachDependency {
             if (requested.group == "com.atlassian.commonmark") {
                 useTarget("org.commonmark:${requested.name}:${libs.versions.commonmark.get()}")
-                because("...")
+                because("Markwon 4.6.2 asks for the old com.atlassian coordinates; use the current org.commonmark build")
             }
         }
     }
@@ -60,11 +59,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
-        dataBinding = false
-        // Add this line ONLY if you use resValue() in your build types
         buildConfig = true
-        // Add this line ONLY if you generate resources in gradle
-        resValues = true
     }
     packaging {
         resources {
@@ -100,8 +95,6 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.navigation.fragment.ktx)
-    implementation(libs.androidx.navigation.ui.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.core.ktx)
@@ -109,29 +102,20 @@ dependencies {
     implementation(libs.soniccolorpicker)
 
     // CommonMark Extensions
-    implementation(libs.commonmark.task.list)
-    implementation(libs.commonmark.autolink)
-    implementation(libs.commonmark.footnotes)
-    implementation(libs.commonmark.heading.anchor)
-    implementation(libs.commonmark.ext.ins)
     implementation(libs.commonmark.core)
     implementation(libs.commonmark.gfm.tables)
     implementation(libs.commonmark.gfm.strikethrough)
 
     // Networking / Serialization
-    implementation(libs.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.brotli)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
-    implementation(libs.ktor.client.logging)
-    implementation(libs.ktor.client.auth)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.json)
     implementation(libs.linkify)
 
 

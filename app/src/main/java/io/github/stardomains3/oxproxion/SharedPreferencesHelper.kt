@@ -6,8 +6,6 @@ import android.content.res.Configuration
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -30,7 +28,6 @@ class SharedPreferencesHelper(context: Context) {
         ignoreUnknownKeys = true
         coerceInputValues = true
     }
-    private val gson = Gson() // Kept temporarily for migration only
 
     interface OnTimeoutChangedListener {
         fun onTimeoutChanged(newMinutes: Int)
@@ -177,40 +174,9 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_MAX_TOKENS = "max_tokens"
         private const val KEY_DEFAULT_SYSTEM_MESSAGE = "default_system_message"
-        private const val KEY_MIGRATION_COMPLETE = "has_migrated_to_kotlin_serialization"
-    }
-
-    init {
-        migrateFromGson()
-    }
-
-    private fun migrateFromGson() {
-        if (!mainPrefs.getBoolean(KEY_MIGRATION_COMPLETE, false)) {
-
-            runCatching { migrateCustomModels() }.onFailure {
-            }
-            runCatching { migrateSystemMessages() }.onFailure {
-            }
-            runCatching { migrateOpenRouterModels() }.onFailure {
-            }
-            runCatching { migrateSelectedSystemMessage() }.onFailure {
-            }
-            runCatching { migrateDefaultSystemMessage() }.onFailure {
-            }
-
-            mainPrefs.edit { putBoolean(KEY_MIGRATION_COMPLETE, true) }
-        }
     }
 
 
-    private fun migrateCustomModels() {
-        val oldJson = mainPrefs.getString(KEY_CUSTOM_MODELS, null)
-        if (oldJson != null) {
-            val type = object : TypeToken<List<LlmModel>>() {}.type
-            val oldModels: List<LlmModel> = gson.fromJson(oldJson, type)
-            saveCustomModels(oldModels)
-        }
-    }
 
     fun getWebFetchEngine(): String =
         mainPrefs.getString(KEY_WEB_FETCH_ENGINE, "openrouter") ?: "openrouter"
@@ -230,24 +196,6 @@ class SharedPreferencesHelper(context: Context) {
 
     fun saveWebFetchMaxUses(maxUses: Int) =
         mainPrefs.edit { putInt(KEY_WEB_FETCH_MAX_USES, maxUses) }
-
-    private fun migrateSystemMessages() {
-        val oldJson = mainPrefs.getString(KEY_CUSTOM_SYSTEM_MESSAGES, null)
-        if (oldJson != null) {
-            val type = object : TypeToken<List<SystemMessage>>() {}.type
-            val oldMessages: List<SystemMessage> = gson.fromJson(oldJson, type)
-            saveCustomSystemMessages(oldMessages)
-        }
-    }
-
-    private fun migrateOpenRouterModels() {
-        val oldJson = mainPrefs.getString(KEY_OPEN_ROUTER_MODELS, null)
-        if (oldJson != null) {
-            val type = object : TypeToken<List<LlmModel>>() {}.type
-            val oldModels: List<LlmModel> = gson.fromJson(oldJson, type)
-            saveOpenRouterModels(oldModels)
-        }
-    }
 
     fun getCustomPrompts(): List<Prompt> {
         val jsonString = mainPrefs.getString(KEY_CUSTOM_PROMPTS, null)
@@ -425,14 +373,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(PREF_ALLOW_INSECURE_LAN_TLS, enabled) }
     }
 
-    private fun migrateSelectedSystemMessage() {
-        val oldJson = mainPrefs.getString(KEY_SELECTED_SYSTEM_MESSAGE, null)
-        if (oldJson != null) {
-            val oldMessage: SystemMessage = gson.fromJson(oldJson, SystemMessage::class.java)
-            saveSelectedSystemMessage(oldMessage)
-        }
-    }
-
     fun clearOpenRouterModels() {
         mainPrefs.edit { remove(KEY_OPEN_ROUTER_MODELS) }
     }
@@ -603,14 +543,6 @@ class SharedPreferencesHelper(context: Context) {
             "reasoning_max_tokens",
             tokens ?: -1
         )
-    }
-
-    private fun migrateDefaultSystemMessage() {
-        val oldJson = mainPrefs.getString(KEY_DEFAULT_SYSTEM_MESSAGE, null)
-        if (oldJson != null) {
-            val oldMessage: SystemMessage = gson.fromJson(oldJson, SystemMessage::class.java)
-            saveDefaultSystemMessage(oldMessage)
-        }
     }
 
     fun getVolumeScrollEnabled(): Boolean = mainPrefs.getBoolean(KEY_VOLUME_SCROLL, false)
