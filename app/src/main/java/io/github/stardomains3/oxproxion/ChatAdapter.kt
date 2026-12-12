@@ -89,18 +89,22 @@ class ChatAdapter(
     private var currentFontScale: Int = 100
 
     // 2. OPTIMIZATION: Conflated Channel for throttling
-    private val updateChannel = Channel<FlexibleMessage>(Channel.CONFLATED)
+    // Signals that the streaming item has new text to draw; the text itself is already in
+    // [messages], so a late signal can never write into whatever item is last by then.
+    private val updateChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** The item being updated with the lightweight streaming bind, or -1. It still needs a full bind. */
+    private var streamingIndex = -1
 
 
 
     init {
         // 3. OPTIMIZATION: Consumer loop
         scope.launch(Dispatchers.Main) {
-            for (newMessage in updateChannel) {
-                if (messages.isNotEmpty()) {
-                    messages[messages.size - 1] = newMessage
-                    // Send "STREAMING" payload to avoid full re-bind
-                    notifyItemChanged(messages.size - 1, "STREAMING")
+            for (signal in updateChannel) {
+                // The payload asks for the lightweight text-only bind.
+                if (streamingIndex >= 0 && streamingIndex == messages.lastIndex) {
+                    notifyItemChanged(streamingIndex, "STREAMING")
                 }
                 // Throttle updates to ~20fps
                 delay(50.milliseconds)
@@ -238,13 +242,19 @@ class ChatAdapter(
         notifyDataSetChanged()
     }
 
-    fun finalizeStreaming() {
+    /**
+     * Gives the reply its final render once it has stopped streaming. [afterRebind] runs when
+     * that render has been requested; it usually changes the item's height.
+     */
+    fun finalizeStreaming(afterRebind: () -> Unit = {}) {
         scope.launch(Dispatchers.Main) {
             delay(100.milliseconds)
 
             if (messages.isNotEmpty()) {
                 // The full bind performs and caches the final Markdown/LaTeX render.
+                streamingIndex = -1
                 notifyItemChanged(messages.lastIndex)
+                afterRebind()
             }
         }
     }
@@ -275,23 +285,36 @@ class ChatAdapter(
         }
 
         // Fallback: Full refresh
+        streamingIndex = -1
         messages.clear()
         messages.addAll(newMessages)
         notifyDataSetChanged()
     }
 
     fun addMessage(message: FlexibleMessage) {
+        finishStreamingItem()
         messages.add(message)
         notifyItemInserted(messages.size - 1)
     }
 
+    /**
+     * The streamed item is about to stop being the last one (a tool step followed by its
+     * results, say). It has only had text-only binds, so its tool row, buttons and rendered
+     * markdown are stale; bind it fully now, because nothing will later.
+     */
+    private fun finishStreamingItem() {
+        val index = streamingIndex
+        streamingIndex = -1
+        if (index in messages.indices) notifyItemChanged(index)
+    }
+
     // 4. OPTIMIZATION: Send to channel instead of direct update
     fun updateLastMessage(newMessage: FlexibleMessage) {
-        if (messages.isNotEmpty()) {
-            val oldMessage = messages.last()
-            renderCache.remove(oldMessage)
-        }
-        updateChannel.trySend(newMessage)
+        if (messages.isEmpty()) return
+        renderCache.remove(messages.last())
+        messages[messages.lastIndex] = newMessage
+        streamingIndex = messages.lastIndex
+        updateChannel.trySend(Unit)
 
     }
 
