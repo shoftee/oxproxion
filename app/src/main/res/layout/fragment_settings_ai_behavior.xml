@@ -93,7 +93,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Saved system prompts" />
+                        android:text="Text you send often" />
                 </LinearLayout>
 
                 <ImageView
