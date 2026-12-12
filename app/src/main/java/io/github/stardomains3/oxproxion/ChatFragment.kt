@@ -1,7 +1,6 @@
 package io.github.stardomains3.oxproxion
 
 import android.Manifest
-import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -14,13 +13,9 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Color.luminance
-import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -32,8 +27,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.os.Handler
-import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.StrictMode
 import android.print.PrintManager
@@ -49,7 +42,6 @@ import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
 import android.util.Base64
 import android.util.TypedValue
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -82,9 +74,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -136,7 +126,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 interface OnKeyboardShortcutListener {
@@ -192,10 +181,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         const val WATERMARK_VISIBILITY_KEY = "watermark_icon_visibility"
     }
 
-    private var originalRvPaddingTop = -1
     private var toolApprovalDialog: AlertDialog? = null
-
-    private var originalRvPaddingBottom = -1
 
     private lateinit var speechLauncher: ActivityResultLauncher<Intent>
     private lateinit var textToSpeech: TextToSpeech
@@ -231,7 +217,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private lateinit var modelNameTextView: TextView
     private lateinit var chatRecyclerView: RecyclerView
     private lateinit var chatEditText: EditText
-    private lateinit var extBG: LinearLayout
     private lateinit var fontSizeControlsContainer: LinearLayout
     private lateinit var sendChatButton: MaterialButton
     private lateinit var utilityButton: MaterialButton
@@ -279,10 +264,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private var currentCameraUri: Uri? = null
     private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var localNetworkPermissionLauncher: ActivityResultLauncher<String>
-    private lateinit var locationPermissionLauncher: ActivityResultLauncher<String>
-    private lateinit var notificationPolicyLauncher: ActivityResultLauncher<Intent>
     private lateinit var imagePicker: ActivityResultLauncher<Intent>  // Renamed for clarity (gallery picker)
-    private lateinit var folderPickerLauncher: ActivityResultLauncher<Uri?>
     private lateinit var layoutManager: LinearLayoutManager
     private lateinit var pdfPicker: ActivityResultLauncher<Array<String>>
     private var currentTempImageFile: File? = null  // Tracks PDF PNG temp file
@@ -380,24 +362,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 // Optional: Revert model selection to a cloud model
             }
         }
-        locationPermissionLauncher = registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted: Boolean ->
-            if (!isGranted) {
-                Toast.makeText(
-                    requireContext(),
-                    "Location permission is required for this tool",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
 
-        notificationPolicyLauncher = registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
-            // You could re-check the permission here and update the UI if necessary,
-            // but usually, the user just grants it in Settings and comes back.
-        }
 
         cameraLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -476,25 +441,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 currentCameraUri = null  // Always reset after callback
             }
 
-        folderPickerLauncher = registerForActivityResult(
-            ActivityResultContracts.OpenDocumentTree()
-        ) { uri ->
-            if (uri != null) {
-                // Take persistable permissions so it survives app restarts
-                val takeFlags: Int =
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                requireContext().contentResolver.takePersistableUriPermission(uri, takeFlags)
-
-                // Save via your helper
-                sharedPreferencesHelper.saveSafFolderUri(uri.toString())
-
-                Toast.makeText(
-                    requireContext(),
-                    "Folder access granted! You can now use file tools.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
         audioPicker =
             registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                 uri?.let { processAudioUri(it) }
@@ -562,18 +508,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         }
         textFilePicker =
             registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-                if (uris.isNotEmpty()) {
-                    // Process each URI (with size/MIME checks via processTextFile)
-                    var successCount = 0
-                    var errorCount = 0
-                    uris.forEach { uri ->
-                        processTextFile(uri)  // Your updated function—handles one at a time
-                        // Note: Since processTextFile is async, we don't await here; toasts/UI update inside it
-                        // For batch feedback, you could collect results, but simple loop + toasts work fine
-                    }
-                    // Optional: Single toast after all (but since async, use a counter or LiveData)
-
-                }
+                // Each file reports its own result; processTextFile is asynchronous.
+                uris.forEach { uri -> processTextFile(uri) }
             }
         // --- Initialize Views from fragment_chat.xml ---
         chatInputRow = view.findViewById(R.id.chatInputRow)
@@ -585,7 +521,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         chatRecyclerView = view.findViewById(R.id.chatRecyclerView)
         chatEditText = view.findViewById(R.id.chatEditText)
         sendChatButton = view.findViewById(R.id.sendChatButton)
-        extBG = view.findViewById(R.id.extBG)
         topBarLayout = view.findViewById(R.id.topBarLayout)
 
         fontSizeControlsContainer = view.findViewById(R.id.fontSizeControlsContainer)
@@ -775,18 +710,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     dialogView.findViewById<MaterialButton>(R.id.approveButton)
                 val denyButton =
                     dialogView.findViewById<MaterialButton>(R.id.denyButton)
-
-                // Resolve the theme's primary text color for the programmatically-added views
-                val typedValue = TypedValue()
-                requireContext().theme.resolveAttribute(
-                    android.R.attr.textColorPrimary,
-                    typedValue,
-                    true
-                )
-                val primaryColor = ContextCompat.getColor(
-                    requireContext(),
-                    typedValue.resourceId
-                )
 
                 // --- Tool names, one line each ---
                 pending.toolCalls.forEach { tc ->
@@ -1025,20 +948,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                     scrollToBottomButton.visibility =
                         if (canScrollDown) View.VISIBLE else View.INVISIBLE
                 }
-            }
-        }
-
-        fun areAnimationsEnabled(context: Context): Boolean {
-            val resolver = context.contentResolver
-            return try {
-                val durationScale = Settings.Global.getFloat(
-                    resolver,
-                    Settings.Global.ANIMATOR_DURATION_SCALE,
-                    1.0f
-                )
-                durationScale != 0.0f
-            } catch (e: Exception) {
-                true // Default to true if we can't read settings
             }
         }
 
@@ -1567,7 +1476,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     }
 
     private fun updateSystemMessageButtonState() {
-        val selectedSystemMessage = sharedPreferencesHelper.getSelectedSystemMessage()
         updateChatEditTextHint()
     }
 
@@ -2814,12 +2722,6 @@ $cleanContent
         }
     }
 
-    private fun formatModelName(modelString: String): String {
-        return modelString.substringAfterLast("/")
-            .substringBefore("@")
-            .substringBefore(":")
-    }
-
     private fun animatePttIcon(scaleUp: Boolean, @ColorInt targetColor: Int) {
         iconAnimator?.cancel()
 
@@ -3011,13 +2913,6 @@ $cleanContent
                 viewModel.getModelDisplayName(viewModel.activeChatModel.value ?: "Unknown Model")
             serviceIntent.putExtra("initial_title", displayName)
             requireContext().startService(serviceIntent)
-        } catch (e: Exception) {
-        }
-    }
-
-    private fun stopForegroundService() {
-        try {
-            ForegroundService.stopService()
         } catch (e: Exception) {
         }
     }
@@ -3597,36 +3492,6 @@ $cleanContent
     private fun truncateForDisplay(s: String, maxChars: Int = 400): String {
         if (s.length <= maxChars) return s
         return s.take(maxChars) + "\n…(truncated for display, +${s.length - maxChars} chars)"
-    }
-
-    private fun animateBarBackground(view: View, targetColor: Int) {
-        // 1. Get the background and .mutate() it
-        val bgDrawable = view.background?.mutate() as? GradientDrawable
-
-        if (bgDrawable != null) {
-            val defaultBgColor = "#18191a".toColorInt() // The "normal" state color
-
-            // Fade to Target Color (e.g., Red if error, Blue if not)
-            ValueAnimator.ofObject(ArgbEvaluator(), defaultBgColor, targetColor).apply {
-                duration = 1000
-                addUpdateListener { animator ->
-                    bgDrawable.color =
-                        ColorStateList.valueOf(animator.animatedValue as Int)
-                }
-                start()
-            }
-
-            // Fade back to Default Gray
-            ValueAnimator.ofObject(ArgbEvaluator(), targetColor, defaultBgColor).apply {
-                duration = 1000
-                startDelay = 1000
-                addUpdateListener { animator ->
-                    bgDrawable.color =
-                        ColorStateList.valueOf(animator.animatedValue as Int)
-                }
-                start()
-            }
-        }
     }
 
     fun onOpenedFromNotification() {
@@ -4310,13 +4175,6 @@ $cleanContent
         }
     }
 
-
-    private fun isTouchInside(v: View, x: Float, y: Float): Boolean {
-        val loc = IntArray(2)
-        v.getLocationOnScreen(loc)
-        return x >= loc[0] && x <= loc[0] + v.width &&
-                y >= loc[1] && y <= loc[1] + v.height
-    }
 
     private fun buildMarkwon(): Markwon {
 

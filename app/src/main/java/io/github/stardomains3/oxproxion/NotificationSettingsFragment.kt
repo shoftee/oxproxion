@@ -2,7 +2,6 @@ package io.github.stardomains3.oxproxion
 
 import android.content.Intent
 import android.provider.Settings
-import com.google.android.material.button.MaterialButton
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment

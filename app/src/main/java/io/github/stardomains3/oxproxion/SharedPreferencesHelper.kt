@@ -108,7 +108,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_CHAT_MEMORY_COUNT = "chat_memory_count"
         private const val KEY_ANIMATE_BAR_ON_ERROR = "animate_bar_on_error"
         private const val SAF_FOLDER_URI = "saffolderuri"
-        private const val KEY_USE_COPY_BUTTON2 = "use_copy_button2"
 
         private const val KEY_SHOW_CITATIONS = "show_citations"
         private const val KEY_EXTENDED_TOP_BAR = "extended_top_bar_enabled"
@@ -131,13 +130,14 @@ class SharedPreferencesHelper(context: Context) {
         private const val MAX_TOKENS_ENABLED = "max_tokens_enabled"
         private const val KEY_CUSTOM_PROMPTS = "custom_prompts"
         private const val KEY_SCROLL_PROGRESS_ENABLED = "scroll_progress_enabled"
-        private const val KEY_FONT_SIZE = "font_size"
         const val LAN_PROVIDER_KEY = "lan_provider"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        // Removed settings; read once by migrateNotiActionsIfNeeded.
+        private const val KEY_USE_COPY_BUTTON = "use_copy_button"
+        private const val KEY_USE_COPY_BUTTON2 = "use_copy_button2"
         private const val KEY_LAST_AI_RESPONSE_CHANNEL = "last_ai_response_channel_"
         const val LAN_PROVIDER_LLAMA_CPP = "llama_cpp"
         private const val KEY_FONT_SIZEC = "font_sizec"
-        private const val KEY_USE_COPY_BUTTON = "use_copy_button"
         const val LAN_PROVIDER_OLLAMA = "ollama"
         const val LAN_PROVIDER_SPLASH = "splash"
         private const val KEY_WEB_SEARCH_ENGINE = "web_search_engine"
@@ -157,7 +157,6 @@ class SharedPreferencesHelper(context: Context) {
         private const val API_KEYS_PREFS_STORE = "ApiKeysPrefsStore"
         private const val MAIN_PREFS = "MainAppPrefs"
         private const val KEY_MODEL_NEW_CHAT = "modelvalenewchat"
-        private const val KEY_MODEL_VALE = "modelvale"
         private const val KEY_CUSTOM_MODELS = "custom_models"
         private const val KEY_DEFAULT_MODELS_SEEDED = "default_models_seeded"
         private const val KEY_SELECTED_SYSTEM_MESSAGE = "selected_system_message"
@@ -169,16 +168,12 @@ class SharedPreferencesHelper(context: Context) {
         private const val KEY_NOTI_ENABLED = "noti_enabled"
         private const val KEY_EXT_ENABLED = "ext_enabled"
         const val REQ_API_KEY_CHANGED = "api_key_changed"
-        const val REQ_OAUTH_RESULT = "oauth_result"
 
-        // in the REQ_OAUTH_RESULT bundle: "key" = String? (null/absent = failed/cancelled)
-        const val EXTRA_OAUTH_KEY = "key"
         private const val KEY_UTILITY_MODEL =
             "utility_model"  // helper model for AI Fix / Correct / Title in OpenRouter chats
         private const val KEY_LAN_UTILITY_MODEL = "lan_utility_model"  // the same in LAN chats
         const val DEFAULT_UTILITY_MODEL = "google/gemma-4-26b-a4b-it"
         private const val KEY_REASONING_ENABLED = "reasoning_enabled"
-        private const val KEY_INFO_BAR_DISMISSED = "info_bar_dismissed"
         private const val KEY_SORT_ORDER = "sort_order"
         private const val KEY_MAX_TOKENS = "max_tokens"
         private const val KEY_DEFAULT_SYSTEM_MESSAGE = "default_system_message"
@@ -430,14 +425,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit { putBoolean(PREF_ALLOW_INSECURE_LAN_TLS, enabled) }
     }
 
-    fun getUseCopyButton(): Boolean {
-        return mainPrefs.getBoolean(KEY_USE_COPY_BUTTON, false)  // false = Open, true = Copy
-    }
-
-    fun saveUseCopyButton(useCopy: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_USE_COPY_BUTTON, useCopy) }
-    }
-
     private fun migrateSelectedSystemMessage() {
         val oldJson = mainPrefs.getString(KEY_SELECTED_SYSTEM_MESSAGE, null)
         if (oldJson != null) {
@@ -624,14 +611,6 @@ class SharedPreferencesHelper(context: Context) {
             val oldMessage: SystemMessage = gson.fromJson(oldJson, SystemMessage::class.java)
             saveDefaultSystemMessage(oldMessage)
         }
-    }
-
-    fun saveFontSize(size: Int) {
-        mainPrefs.edit { putInt(KEY_FONT_SIZE, size) }
-    }
-
-    fun getFontSize(): Int {
-        return mainPrefs.getInt(KEY_FONT_SIZE, 100)  // Default: 100%
     }
 
     fun getVolumeScrollEnabled(): Boolean = mainPrefs.getBoolean(KEY_VOLUME_SCROLL, false)
@@ -827,24 +806,12 @@ class SharedPreferencesHelper(context: Context) {
         }
     }
 
-    fun getUseCopyButton2(): Boolean {
-        return mainPrefs.getBoolean(KEY_USE_COPY_BUTTON2, false)  // false = Dismiss, true = Copy
-    }
-
-    fun saveUseCopyButton2(useCopy: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_USE_COPY_BUTTON2, useCopy) }
-    }
-
     fun getAutoBack(): Boolean {
         return mainPrefs.getBoolean(KEY_AUTO_BACK, false)
     }
 
     fun saveAutoBack(enabled: Boolean) {
         mainPrefs.edit { putBoolean(KEY_AUTO_BACK, enabled) }
-    }
-
-    fun setOpenRouterInfoDismissed(dismissed: Boolean) {
-        mainPrefs.edit { putBoolean(KEY_INFO_BAR_DISMISSED, dismissed) }
     }
 
     fun saveExpandableInput(enabled: Boolean) {
@@ -855,10 +822,6 @@ class SharedPreferencesHelper(context: Context) {
         // Defaulting to FALSE or TRUE based on what you prefer.
         // I set it to false so it's opt-in, change to true if you want it on by default.
         return mainPrefs.getBoolean(KEY_EXPANDABLE_INPUT, false)
-    }
-
-    fun hasDismissedOpenRouterInfo(): Boolean {
-        return mainPrefs.getBoolean(KEY_INFO_BAR_DISMISSED, false)
     }
 
     fun saveOpenRouterModels(models: List<LlmModel>) {
@@ -1192,10 +1155,6 @@ class SharedPreferencesHelper(context: Context) {
         mainPrefs.edit {
             putBoolean(KEY_SCROLLERS_ENABLED, isEnabled)
         }
-    }
-
-    fun getPreferenceModel(): String? {
-        return mainPrefs.getString(KEY_MODEL_VALE, "mistralai/mistral-medium-3")
     }
 
     fun getMaxTokensEnabled(): Boolean =

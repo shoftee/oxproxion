@@ -1,19 +1,14 @@
 package io.github.stardomains3.oxproxion
 
 import android.animation.ObjectAnimator
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
-import android.os.Environment
-import android.os.StrictMode
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextUtils
@@ -34,7 +29,6 @@ import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
 import coil.ImageLoader
 import coil.request.ImageRequest
-import com.google.android.material.snackbar.Snackbar
 import io.noties.markwon.Markwon
 import io.noties.markwon.utils.NoCopySpannableFactory
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -280,13 +273,6 @@ class ChatAdapter(
     fun addMessage(message: FlexibleMessage) {
         messages.add(message)
         notifyItemInserted(messages.size - 1)
-    }
-    fun removeLastMessage() {
-        if (messages.isNotEmpty()) {
-            val lastIndex = messages.size - 1
-            messages.removeAt(lastIndex)
-            notifyItemRemoved(lastIndex)
-        }
     }
 
     // 4. OPTIMIZATION: Send to channel instead of direct update

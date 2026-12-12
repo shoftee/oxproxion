@@ -152,9 +152,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import java.util.zip.CRC32
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.X509TrustManager
@@ -460,11 +457,9 @@ class ChatViewModel(
     private val _isExtendedTopBarEnabled = MutableLiveData<Boolean>(false)
     val isExtendedTopBarEnabled: LiveData<Boolean> = _isExtendedTopBarEnabled
     val _isReasoningEnabled = MutableLiveData(false)
-    val isReasoningEnabled: LiveData<Boolean> = _isReasoningEnabled
     private val _isVolumeScrollEnabled = MutableLiveData<Boolean>()
     val isVolumeScrollEnabled: LiveData<Boolean> = _isVolumeScrollEnabled
     private val _isAdvancedReasoningOn = MutableLiveData(false)
-    val isAdvancedReasoningOn: LiveData<Boolean> = _isAdvancedReasoningOn
     val _isWebSearchEnabled = MutableLiveData<Boolean>(false)
     val isWebSearchEnabled: LiveData<Boolean> = _isWebSearchEnabled
     val _isScrollersEnabled = MutableLiveData<Boolean>(false)
@@ -485,9 +480,7 @@ class ChatViewModel(
     private val _autosendEvent = MutableLiveData<Event<Unit>>()
     val autosendEvent: LiveData<Event<Unit>> = _autosendEvent
     private val _userScrolledDuringStream = MutableLiveData(false)
-    val userScrolledDuringStream: LiveData<Boolean> = _userScrolledDuringStream
     val _isToolsEnabled = MutableLiveData(false)
-    val isToolsEnabled: LiveData<Boolean> = _isToolsEnabled
     private val _chatSettingsAppliedEvent = MutableLiveData<Event<Unit>>()
     val chatSettingsAppliedEvent: LiveData<Event<Unit>> = _chatSettingsAppliedEvent
     private val _isScrollProgressEnabled = MutableLiveData<Boolean>()
@@ -579,18 +572,6 @@ class ChatViewModel(
         sharedPreferencesHelper.saveExpandableInput(newValue)
     }
 
-    fun toggleToolsEnabled() {
-        val newValue = !(_isToolsEnabled.value ?: false)
-        _isToolsEnabled.value = newValue
-        sharedPreferencesHelper.saveToolsPreference(newValue)
-    }
-
-    fun toggleReasoning() {
-        val newValue = !(_isReasoningEnabled.value ?: false)
-        _isReasoningEnabled.value = newValue
-        sharedPreferencesHelper.saveReasoningPreference(newValue)
-    }
-
     var activeChatUrl: String = "https://openrouter.ai/api/v1/chat/completions"
     var activeChatApiKey: String = ""
 
@@ -663,7 +644,7 @@ class ChatViewModel(
         _isExtendedTopBarEnabled.value = sharedPreferencesHelper.getExtendedTopBarEnabled()
         _isExpandableInputEnabled.value = sharedPreferencesHelper.getExpandableInput()
         _isScrollProgressEnabled.value = sharedPreferencesHelper.getScrollProgressEnabled()
-        llmService = LlmService(httpClient, activeChatUrl)
+        llmService = LlmService(httpClient)
         activeChatApiKey = sharedPreferencesHelper.getApiKeyFromPrefs("openrouter_api_key")
         _sortOrder.value = sharedPreferencesHelper.getSortOrder()
         // One-time catalogue refresh after a schema bump (e.g. the isPureImageModel
@@ -3640,10 +3621,6 @@ class ChatViewModel(
                     return@withContext "Error: File '$filepath' does not exist. Use 'make_file' to create new files."
                 }
 
-                // 3. Determine MIME Type
-                // If user didn't provide one, try to keep the existing one, or guess from extension
-                val finalMimeType = mimeType ?: targetFile.type ?: "text/plain"
-
                 // 4. Overwrite Content
                 // "w" mode truncates the file before writing
                 context.contentResolver.openOutputStream(targetFile.uri, "w")?.use { outputStream ->
@@ -4287,118 +4264,6 @@ class ChatViewModel(
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 "Error: Brave News failed – ${e.message}"
-            }
-        }
-    }
-
-    private suspend fun searchBrave(
-        query: String,
-        type: String,
-        freshness: String?,
-        safesearch: String,
-        count: Int
-    ): String {
-        return withContext(Dispatchers.IO) {
-            try {
-
-                val apiKey = sharedPreferencesHelper.getApiKeyFromPrefs("brave_search_api_key")
-                val isNews = type.lowercase() == "news"
-
-                val urlBuilder =
-                    StringBuilder("https://api.search.brave.com/res/v1/web/search").apply {
-                        append("?q=").append(URLEncoder.encode(query, "UTF-8"))
-                        append("&count=").append(count.coerceIn(1, 20))
-                        val safe = if (safesearch in listOf(
-                                "off",
-                                "moderate",
-                                "strict"
-                            )
-                        ) safesearch else "moderate"
-                        append("&safesearch=").append(safe)
-                        if (isNews) {
-                            append("&result_filter=news")
-                        }
-                        if (!freshness.isNullOrBlank()) {
-                            append("&freshness=").append(
-                                URLEncoder.encode(
-                                    freshness,
-                                    "UTF-8"
-                                )
-                            )
-                        }
-                    }
-
-                val response = httpClient.get(urlBuilder.toString()) {
-                    header("Accept", "application/json")
-                    header("X-Subscription-Token", apiKey)
-                }
-
-                if (!response.status.isSuccess()) {
-                    val errorBody = try {
-                        response.bodyAsText()
-                    } catch (ex: Exception) {
-                        ex.rethrowIfCancelled()
-                        "No details"
-                    }
-                    return@withContext "Brave Search Error: ${response.status} – $errorBody"
-                }
-
-                val data = response.body<JsonObject>()
-
-                // Parse results based on search type
-                val resultsArray = if (isNews) {
-                    val newsObj = data["news"]?.jsonObject
-                    newsObj?.get("results")?.jsonArray ?: JsonArray(listOf())
-                } else {
-                    val webObj = data["web"]?.jsonObject
-                    webObj?.get("results")?.jsonArray ?: JsonArray(listOf())
-                }
-
-                if (resultsArray.isEmpty()) {
-                    return@withContext "No results found for: $query"
-                }
-
-                val sb = StringBuilder()
-                sb.appendLine("## Brave Search Results (${type.uppercase()}) for: \"$query\"")
-                if (!freshness.isNullOrBlank()) {
-                    val freshnessLabel = when (freshness) {
-                        "pd" -> "Past Day"
-                        "pw" -> "Past Week"
-                        "pm" -> "Past Month"
-                        "py" -> "Past Year"
-                        else -> "Date Range: $freshness"
-                    }
-                    sb.appendLine("Freshness filter: $freshnessLabel")
-                }
-                sb.appendLine()
-
-                resultsArray.forEachIndexed { index, element ->
-                    val result = element.jsonObject
-                    val title = result["title"]?.jsonPrimitive?.content ?: "Untitled"
-                    val url = result["url"]?.jsonPrimitive?.content ?: ""
-                    val description = result["description"]?.jsonPrimitive?.content
-                        ?: result["snippets"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.content
-                        ?: ""
-                    val publisher =
-                        result["meta_url"]?.jsonObject?.get("hostname")?.jsonPrimitive?.content
-                            ?: result["profile"]?.jsonObject?.get("name")?.jsonPrimitive?.content
-                            ?: ""
-                    val pageAge = result["age"]?.jsonPrimitive?.content
-                        ?: result["page_age"]?.jsonPrimitive?.content
-                        ?: ""
-
-                    sb.appendLine("### ${index + 1}. $title")
-                    if (publisher.isNotBlank()) sb.appendLine("Source: $publisher")
-                    if (pageAge.isNotBlank()) sb.appendLine("Published: $pageAge")
-                    sb.appendLine("URL: $url")
-                    if (description.isNotBlank()) sb.appendLine("Summary: $description")
-                    sb.appendLine()
-                }
-
-                sb.toString()
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                "Error: Brave Search failed – ${e.message}"
             }
         }
     }
@@ -5820,7 +5685,7 @@ class ChatViewModel(
         httpClient = createHttpClient()
         lanHttpClient = createLanHttpClient()
         lanTranscriptionHttpClient = createTransLanHttpClient()
-        llmService = LlmService(httpClient, activeChatUrl)
+        llmService = LlmService(httpClient)
     }
 
     private fun handleSuccessResponse(
@@ -6407,10 +6272,6 @@ class ChatViewModel(
         _sharedText.value = null
     }
 
-    fun hasGeneratedImagesInChat(): Boolean = _chatMessages.value?.any {
-        it.role == "assistant" && !it.imageUri.isNullOrEmpty()
-    } ?: false
-
     private fun saveFileToOpenChatWorkspace(
         filename: String,
         content: String,
@@ -6901,12 +6762,6 @@ class ChatViewModel(
         _openRouterModels.postValue(sortedList)
     }
 
-    fun getOpenRouterModelById(modelId: String?): LlmModel? {
-        if (modelId == null) return null
-        return sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelId }
-    }
-
     fun getSupportedReasoningEfforts(modelId: String?): List<String> {
         if (modelId == null) return emptyList()
 
@@ -7069,21 +6924,6 @@ class ChatViewModel(
         val customModels = sharedPreferencesHelper.getCustomModels().toMutableList()
         if (!customModels.any { it.apiIdentifier.equals(model.apiIdentifier, ignoreCase = true) }) {
             customModels.add(model)
-            sharedPreferencesHelper.saveCustomModels(customModels)
-            _customModelsUpdated.postValue(Event(Unit))
-        }
-    }
-
-    fun updateCustomModel(old: LlmModel, new: LlmModel) {
-        val customModels = sharedPreferencesHelper.getCustomModels().toMutableList()
-        val index = customModels.indexOfFirst {
-            it.apiIdentifier.equals(
-                old.apiIdentifier,
-                ignoreCase = true
-            )
-        }
-        if (index != -1) {
-            customModels[index] = new
             sharedPreferencesHelper.saveCustomModels(customModels)
             _customModelsUpdated.postValue(Event(Unit))
         }
@@ -7587,7 +7427,6 @@ class ChatViewModel(
         }
     }
 
-    fun hasOmlxAdminKey(): Boolean = sharedPreferencesHelper.getLanAdminKey().isNotBlank()
     private suspend fun fetchSplashModels(): List<LlmModel> = withTimeout(10000.milliseconds) {
         withContext(Dispatchers.IO) {
             val lanEndpoint = sharedPreferencesHelper.getLanEndpoint()
@@ -7742,7 +7581,6 @@ class ChatViewModel(
                             val modelObj = modelJson.jsonObject
                             val name =
                                 modelObj["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                            val modifiedAtStr = modelObj["modified_at"]?.jsonPrimitive?.content
                             val size = modelObj["size"]?.jsonPrimitive?.longOrNull ?: 0L
                             val details = modelObj["details"]?.jsonObject
 
@@ -7915,14 +7753,7 @@ class ChatViewModel(
         return listOf(plugin)
     }
 
-    fun setWebSearchAutoOff(autoOff: Boolean) {
-        shouldAutoOffWebSearch = autoOff
-    }
-
     fun shouldAutoOffWebSearch() = shouldAutoOffWebSearch
-    fun resetWebSearchAutoOff() {
-        shouldAutoOffWebSearch = false
-    }
 
     fun getCurrentLanProvider(): String = sharedPreferencesHelper.getLanProvider()
     fun setUserScrolledDuringStream(value: Boolean) {
@@ -7997,35 +7828,6 @@ class ChatViewModel(
                 ?.takeIf { it["type"]?.jsonPrimitive?.contentOrNull == "image_url" }
                 ?.get("image_url")?.jsonObject?.get("url")?.jsonPrimitive?.contentOrNull
         }
-    }
-
-    /**
-     * True for models that ONLY output images (no text). These must use OpenRouter's
-     * dedicated /api/v1/images endpoint — chat/completions rejects them with a 404.
-     * Chat models that can also emit images (e.g. Gemini image) still go through
-     * chat/completions with modalities, so they are excluded here.
-     */
-    fun isPureImageGenerationModel(modelIdentifier: String?): Boolean {
-        if (modelIdentifier == null) return false
-
-        // 1. Preferred: the flag from the OpenRouter catalogue (output_modalities == ["image"])
-        val customModels = sharedPreferencesHelper.getCustomModels()
-        val allModels = getBuiltInModels() + customModels
-        val ownModel = allModels.find { it.apiIdentifier == modelIdentifier }
-        if (ownModel?.isPureImageModel == true) return true
-
-        val orModel = sharedPreferencesHelper.getOpenRouterModels()
-            .find { it.apiIdentifier == modelIdentifier }
-        if (orModel?.isPureImageModel == true) return true
-
-        // 2. Fallback for custom models created before the flag existed:
-        //    image-generation-capable but not vision-capable and not a Gemini
-        //    (Gemini image models are chat models with image output).
-        val isImageGen = ownModel?.isImageGenerationCapable
-            ?: orModel?.isImageGenerationCapable ?: false
-        if (!isImageGen) return false
-        if (modelIdentifier.contains("gemini", ignoreCase = true)) return false
-        return ownModel?.isVisionCapable == false || orModel?.isVisionCapable == false
     }
 
     fun isImageGenerationModel(modelIdentifier: String?): Boolean {
@@ -9101,7 +8903,7 @@ class ChatViewModel(
         /** That's usually fine, just be aware of it (or omit cancelCurrentRequest() since OkHttp's client.close() lets active calls drain and closes idle connections). */
         httpClient.close()
         httpClient = createHttpClient()
-        llmService = LlmService(httpClient, activeChatUrl)
+        llmService = LlmService(httpClient)
     }
 
     fun hasWgTunnelName(): Boolean =

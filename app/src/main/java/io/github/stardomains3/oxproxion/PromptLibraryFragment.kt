@@ -28,7 +28,6 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import java.util.Collections
-import kotlin.collections.remove
 
 class PromptLibraryFragment : Fragment() {
 

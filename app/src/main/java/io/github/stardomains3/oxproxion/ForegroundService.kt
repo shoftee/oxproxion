@@ -42,10 +42,6 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
     companion object {
         private var instance: ForegroundService? = null
 
-        fun stopService() {
-            instance?.stop()
-        }
-
         fun updateNotificationStatus(title: String, contentText: String) {
             instance?.updateNotification(title, contentText)
         }

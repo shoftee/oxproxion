@@ -301,10 +301,6 @@ class DisplaySettingsFragment : Fragment(R.layout.fragment_settings_display) {
     }
 
 
-    private fun isSystemDark() =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-
 
 
 }

@@ -30,15 +30,12 @@ import kotlin.time.Duration.Companion.milliseconds
 
 
 class LlmService(
-    private val httpClient: HttpClient,
-    private val baseUrl: String
+    private val httpClient: HttpClient
 ) {
 
     companion object {
         private const val SUGGESTION_TIMEOUT_MS = 15_000L
         private const val TAG = "LlmService"
-        private const val DEFAULT_TITLE_MODEL = "google/gemma-4-26b-a4b-it"
-
         // Hard cap so a rambling model can't produce a giant title
         private const val MAX_TITLE_CHARS = 80
     }
