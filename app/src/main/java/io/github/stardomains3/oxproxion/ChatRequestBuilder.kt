@@ -12,22 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 // Everything that decides the body of a chat completion request, with no Android in it, so the
 // bodies can be compared with recorded ones in a unit test.
 
-/** Where a chat completion goes. The two kinds of server take different extra request fields. */
-sealed interface ChatBackend {
-    /** A self-hosted OpenAI-compatible server; [provider] is one of the LAN_PROVIDER_ constants. */
-    data class Lan(val provider: String) : ChatBackend
-
-    data class OpenRouter(
-        val reasoningExclude: Boolean,
-        val reasoningMaxTokens: Int?,
-        /** Null when web search is off. */
-        val webSearch: WebSearchSettings?,
-        val transforms: Boolean,
-    ) : ChatBackend
-}
-
-data class WebSearchSettings(val engine: String, val maxResults: Int, val contextSize: String)
-
 data class ReasoningSettings(
     /** The reasoning switch in the chat. */
     val enabled: Boolean,
@@ -69,7 +53,8 @@ fun buildChatRequest(
     messages: List<FlexibleMessage>,
     stream: Boolean,
     settings: ChatRequestSettings,
-    backend: ChatBackend,
+    /** One of the LAN_PROVIDER_ constants: the servers take different extra request fields. */
+    lanProvider: String,
 ): ChatRequest {
     val common = ChatRequest(
         model = model,
@@ -85,60 +70,12 @@ fun buildChatRequest(
         repetitionPenalty = settings.inference.repetitionPenalty?.toDoubleOrNull(),
         presencePenalty = settings.inference.presencePenalty?.toDoubleOrNull(),
     )
-    return when (backend) {
-        is ChatBackend.Lan -> {
-            val fields = lanReasoningFields(backend.provider, settings.reasoning)
-            common.copy(
-                reasoningEffort = fields.reasoningEffort,
-                enableThinking = fields.enableThinking,
-                chatTemplateKwargs = fields.chatTemplateKwargs,
-            )
-        }
-
-        is ChatBackend.OpenRouter -> common.copy(
-            reasoning = openRouterReasoning(settings.reasoning, backend),
-            transforms = if (backend.transforms) listOf("middle-out") else null,
-            plugins = backend.webSearch?.let { search ->
-                listOf(
-                    Plugin(
-                        id = "web",
-                        engine = search.engine.takeIf { it != "default" },
-                        maxResults = search.maxResults,
-                    )
-                )
-            },
-            webSearchOptions = backend.webSearch?.let { WebSearchOptions(searchContextSize = it.contextSize) },
-            // Audio arrives as deltas, so only a streamed request can ask for it.
-            modalities = if (stream && isLyriaModel(model)) listOf("text", "audio") else null,
-        )
-    }
-}
-
-fun isLyriaModel(model: String): Boolean = model.contains("google/lyria", ignoreCase = true)
-
-fun openRouterReasoning(reasoning: ReasoningSettings, backend: ChatBackend.OpenRouter): Reasoning? = when {
-    !reasoning.modelCanReason -> null
-    !reasoning.enabled -> Reasoning(enabled = false, exclude = true)
-    !reasoning.advanced -> Reasoning(enabled = true, exclude = false)
-    else -> {
-        // A token budget and an effort are alternatives; the budget wins when it is set.
-        val maxTokens = backend.reasoningMaxTokens?.takeIf { it > 0 }
-        Reasoning(
-            enabled = true,
-            exclude = backend.reasoningExclude,
-            effort = if (maxTokens == null) openRouterEffort(reasoning) else null,
-            max_tokens = maxTokens,
-        )
-    }
-}
-
-/** The effort to send to OpenRouter, or null to leave the choice to the provider. */
-private fun openRouterEffort(reasoning: ReasoningSettings): String? = when {
-    reasoning.effort == "default" -> null
-    // Nothing known about the model (custom model, old catalogue): OpenRouter maps the effort itself.
-    reasoning.modelEfforts.isEmpty() -> reasoning.effort
-    reasoning.effort in reasoning.modelEfforts -> reasoning.effort
-    else -> null
+    val fields = lanReasoningFields(lanProvider, settings.reasoning)
+    return common.copy(
+        reasoningEffort = fields.reasoningEffort,
+        enableThinking = fields.enableThinking,
+        chatTemplateKwargs = fields.chatTemplateKwargs,
+    )
 }
 
 /** The three places a LAN server may read the reasoning setting from. Null fields are not sent. */

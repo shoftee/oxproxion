@@ -30,7 +30,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** Push to Talk replaces the text box with one large hold-to-speak button. */
 fun SharedPreferencesHelper.isPushToTalkMode(): Boolean =
-    getPushToTalkEnabled() && getVoiceInputProvider() != "off"
+    getPushToTalkEnabled() && getVoiceInputEnabled()
 
 /**
  * Speaking instead of typing, in its three forms: the system speech recogniser (a tap on the

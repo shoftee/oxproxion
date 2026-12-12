@@ -315,19 +315,6 @@
         }
     },
     {
-        "type": "openrouter:web_fetch",
-        "parameters": {
-            "engine": "exa",
-            "max_uses": 3
-        }
-    },
-    {
-        "type": "openrouter:datetime",
-        "parameters": {
-            "timezone": "Europe/Zurich"
-        }
-    },
-    {
         "type": "function",
         "function": {
             "name": "start_navigation",

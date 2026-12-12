@@ -240,12 +240,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         scroll.updateScrollProgressAfterLayout()
 
         updateExtendedTopBarVisibility(sharedPreferencesHelper.getExtendedTopBarEnabled())
-        updateModelSourceIndicator()
         chatAdapter.updateFontSize(sharedPreferencesHelper.getFontSizeCh())
         // The saved Light/Dark/System choice is applied in MainApplication.onCreate (AppTheme).
-        if (viewModel.activeModelIsLan()) {
-            checkLocalNetworkPermission()
-        }
+        if (!viewModel.activeChatModel.value.isNullOrBlank()) checkLocalNetworkPermission()
         maybeShowLanTlsMigrationNotice()
         voice.clearStaleVoiceFiles()
         clearStaleViewedImages()
@@ -467,7 +464,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             hideKeyboard()
             parentFragmentManager.showChatList()
         }
-        binding.genButton.setOnClickListener { showImageGenOptions() }
 
         binding.sendChatButton.setOnClickListener { onSendClicked() }
         binding.sendChatButton.setOnLongClickListener {
@@ -606,11 +602,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 }
             }
         }
-        viewModel.creditsResult.observe(viewLifecycleOwner) { event ->
-            event.getContentIfNotHandled()?.let { resultMessage ->
-                Toast.makeText(requireContext(), resultMessage, Toast.LENGTH_LONG).show()
-            }
-        }
         viewModel.isExpandableInputEnabled.observe(viewLifecycleOwner) { isEnabled ->
             if (isEnabled) {
                 attachExpandableInputListeners()
@@ -718,32 +709,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
 
     private fun onActiveModelChanged(model: String?) {
         if (model != null) {
-            binding.modelNameTextView.text = viewModel.getModelDisplayName(model)
-            if (model.contains("google/lyria", ignoreCase = true)) {
-                // Only when it is off, so that the toast is not repeated.
-                if (viewModel.isStreamingEnabled.value == false) {
-                    viewModel.toggleStreaming()
-                    Toast.makeText(
-                        requireContext(),
-                        "Streaming enabled: Required for music generation",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-
-            binding.genButton.visibility =
-                if (viewModel.isImageGenerationModel(model)) View.VISIBLE else View.GONE
-
-            // Web search is not available with a LAN model.
-            if (viewModel.activeModelIsLan() && viewModel.isWebSearchEnabled.value == true) {
-                viewModel.toggleWebSearch()
-            }
-
+            binding.modelNameTextView.text = if (model.isBlank()) "Choose a model" else viewModel.getModelDisplayName(model)
             attachments.onModelChanged(model)
         }
 
         updateExtendedTopBarVisibility(sharedPreferencesHelper.getExtendedTopBarEnabled())
-        updateModelSourceIndicator()
     }
 
     /** The paste button and, in the same place, either the microphone or the clear button. */
@@ -832,18 +802,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         } else {
             binding.sendChatButton.icon = originalSendIcon
             if (replyJustFinished) flashReplyArrived()
-        }
-
-        if (!isAwaiting &&
-            sharedPreferencesHelper.getDisableWebSearchAfterSend() &&
-            viewModel.isWebSearchEnabled.value == true
-        ) {
-            viewModel.toggleWebSearch()   // it is on, so this turns it off and saves that
-            Toast.makeText(
-                requireContext(),
-                "Web search auto-disabled (one-time use)",
-                Toast.LENGTH_SHORT
-            ).show()
         }
     }
 
@@ -1003,9 +961,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
                 ).show()
             } else {
                 viewModel.setModel(modelString)
-                if (viewModel.activeModelIsLan()) {
-                    checkLocalNetworkPermission()
-                }
+                checkLocalNetworkPermission()
             }
         }
         parentFragmentManager.setFragmentResultListener(PROMPT_REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
@@ -1037,26 +993,13 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
             viewModel.cancelCurrentRequest()
             return
         }
-        if (!canReachModel()) return
+        // Before the input is cleared, so that a message that cannot go out stays in the box.
+        if (!viewModel.canSendChat()) return
         if (viewModel.isTranscriptionModel(viewModel.activeChatModel.value) && pendingAttachments.audioBytes != null) {
             sendAudioForTranscription()
             return
         }
         sendMessage()
-    }
-
-    /** Whether there is somewhere to send to: a LAN endpoint, or an API key. Says so if not. */
-    private fun canReachModel(): Boolean {
-        if (viewModel.activeModelIsLan()) {
-            if (viewModel.getLanEndpoint().isNullOrBlank()) {
-                Toast.makeText(requireContext(), "LAN endpoint is not configured.", Toast.LENGTH_SHORT).show()
-                return false
-            }
-        } else if (viewModel.activeChatApiKey.isBlank()) {
-            Toast.makeText(requireContext(), "API Key is not set.", Toast.LENGTH_SHORT).show()
-            return false
-        }
-        return true
     }
 
     private fun sendAudioForTranscription() {
@@ -1066,15 +1009,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         val audioBytes = pendingAttachments.audioBytes ?: return
         val audioFormat = pendingAttachments.audioFormat ?: "wav"
 
-        if (viewModel.activeModelIsLan()) {
-            viewModel.sendTranscriptionLan(
-                audioBytes,
-                audioFormat,
-                "audio.$audioFormat"
-            )
-        } else {
-            viewModel.sendTranscriptionOpenRouter(audioBytes, audioFormat)
-        }
+        viewModel.sendTranscriptionLan(audioBytes, audioFormat, "audio.$audioFormat")
 
         attachments.clearSentAudio()
     }
@@ -1384,20 +1319,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
         updateExtendedTopBarVisibility(sharedPreferencesHelper.getExtendedTopBarEnabled())
     }
 
-    private fun updateModelSourceIndicator() {
-        val isLan = viewModel.activeModelIsLan()
-        val iconRes = if (isLan) R.drawable.ic_lan2 else R.drawable.ic_cloudnew2
-        val description = if (isLan) "LAN Model" else "Cloud Model"
-
-        binding.modelNameTextView.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            null,
-            null,
-            ContextCompat.getDrawable(requireContext(), iconRes),
-            null
-        )
-        binding.modelNameTextView.contentDescription = description
-    }
-
     /** Whole-chat actions that are not settings: copy, export, print, plus app settings. */
     private fun showOverflowMenu() {
         hideKeyboard()
@@ -1469,31 +1390,15 @@ class ChatFragment : Fragment(R.layout.fragment_chat), OnKeyboardShortcutListene
     private fun correctInputText() {
         val chatEditText = binding.chatEditText
         val inputText = chatEditText.text.toString().trim()
-        when {
-            inputText.isBlank() -> return
-            viewModel.activeChatApiKey.isBlank() && !viewModel.utilityModelIsLan() ->
-                Toast.makeText(requireContext(), "API Key is not set.", Toast.LENGTH_SHORT).show()
-
-            else -> {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val corrected = viewModel.correctText(inputText)
-                    if (!corrected.isNullOrBlank()) {
-                        chatEditText.setText(corrected)
-                        chatEditText.setSelection(corrected.length)
-                    } else {
-                        Toast.makeText(requireContext(), "Correction failed", Toast.LENGTH_SHORT)
-                            .show()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun showImageGenOptions() {
-        val model = viewModel.activeChatModel.value ?: return
+        if (inputText.isBlank()) return
         viewLifecycleOwner.lifecycleScope.launch {
-            val caps = viewModel.getImageGenCapabilities(model)
-            ImageGenOptionsDialogs(requireContext(), sharedPreferencesHelper).show(model, caps)
+            val corrected = viewModel.correctText(inputText)
+            if (!corrected.isNullOrBlank()) {
+                chatEditText.setText(corrected)
+                chatEditText.setSelection(corrected.length)
+            } else {
+                Toast.makeText(requireContext(), "Correction failed", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

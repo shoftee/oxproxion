@@ -10,19 +10,13 @@ import org.junit.Test
 /** One combination of settings, and through [name] one entry of a recorded-bodies file. */
 data class RequestCase(
     val name: String,
-    val lan: Boolean,
-    val model: String = if (lan) "qwen3:8b" else "openai/gpt-5-mini",
+    val model: String = "qwen3:8b",
     val lanProvider: String = "llama_cpp",
     val reasoningOn: Boolean = false,
     val modelCanReason: Boolean = false,
     val advanced: Boolean = false,
     val effort: String = "medium",
     val modelEfforts: List<String> = emptyList(),
-    val reasoningExclude: Boolean = false,
-    val reasoningMaxTokens: Int? = null,
-    val webSearch: Boolean = false,
-    val webSearchEngine: String = "default",
-    val transforms: Boolean = false,
     val tools: Boolean = false,
     val maxTokensEnabled: Boolean = true,
     val maxTokens: String = "12000",
@@ -52,15 +46,6 @@ data class RequestCase(
                 modelEfforts = modelEfforts,
             ),
         )
-
-    val backend
-        get() = if (lan) ChatBackend.Lan(lanProvider) else ChatBackend.OpenRouter(
-            reasoningExclude = reasoningExclude,
-            reasoningMaxTokens = reasoningMaxTokens,
-            webSearch = WebSearchSettings(webSearchEngine, REQUEST_CASE_MAX_RESULTS, REQUEST_CASE_CONTEXT_SIZE)
-                .takeIf { webSearch },
-            transforms = transforms,
-        )
 }
 
 const val REQUEST_CASE_TOP_P = "0.9"
@@ -68,8 +53,6 @@ const val REQUEST_CASE_TOP_K = 40
 const val REQUEST_CASE_MIN_P = "0.05"
 const val REQUEST_CASE_REPETITION_PENALTY = "1.1"
 const val REQUEST_CASE_PRESENCE_PENALTY = "0.2"
-const val REQUEST_CASE_MAX_RESULTS = 3
-const val REQUEST_CASE_CONTEXT_SIZE = "high"
 
 val requestCaseTools = listOf(
     Tool(
@@ -80,7 +63,6 @@ val requestCaseTools = listOf(
             parameters = JsonObject(mapOf("type" to JsonPrimitive("object"))),
         ),
     ),
-    Tool(type = "openrouter:datetime", parameters = JsonObject(mapOf("timezone" to JsonPrimitive("Europe/Zurich")))),
 )
 
 /** A history with a finished tool round, blank reasoning, and tool results that lost their ids. */
@@ -127,7 +109,7 @@ val lanRequestCases: List<RequestCase> = buildList {
         addAll(
             reasoningStates(
                 RequestCase(
-                    name, lan = true, lanProvider = provider, modelCanReason = canReason, modelEfforts = advertised,
+                    name, lanProvider = provider, modelCanReason = canReason, modelEfforts = advertised,
                 )
             )
         )
@@ -136,13 +118,13 @@ val lanRequestCases: List<RequestCase> = buildList {
     for (effort in listOf("minimal", "max")) {
         add(
             RequestCase(
-                "omlx advertised=minimal+max effort=$effort", lan = true, lanProvider = "omlx", reasoningOn = true,
+                "omlx advertised=minimal+max effort=$effort", lanProvider = "omlx", reasoningOn = true,
                 modelCanReason = true, advanced = true, effort = effort, modelEfforts = listOf("minimal", "max"),
             )
         )
     }
     for (provider in listOf("omlx", "llama_cpp")) {
-        val base = RequestCase(provider, lan = true, lanProvider = provider)
+        val base = RequestCase(provider, lanProvider = provider)
         add(base.copy(name = "$provider tools=on", tools = true))
         add(base.copy(name = "$provider maxTokens=off", maxTokensEnabled = false))
         add(base.copy(name = "$provider maxTokens=4096", maxTokens = "4096"))
@@ -152,52 +134,7 @@ val lanRequestCases: List<RequestCase> = buildList {
             base.copy(name = "$provider inference=on temperature=not-a-number", inferenceOn = true, temperature = "hot")
         )
         add(base.copy(name = "$provider tool-round history", tools = true, messages = toolRoundHistory))
-        // Cloud-only settings must not reach a LAN server.
-        add(base.copy(name = "$provider web-search=on transforms=on", webSearch = true, transforms = true))
     }
-}
-
-val openRouterRequestCases: List<RequestCase> = buildList {
-    for (canReason in listOf(true, false)) for (advertised in advertisedEfforts) {
-        for (budget in listOf(null, 0, 2048)) for (exclude in listOf(false, true)) {
-            val name = "canReason=$canReason advertised=${advertised.joinToString("+").ifEmpty { "unknown" }} " +
-                "budget=$budget exclude=$exclude"
-            addAll(
-                reasoningStates(
-                    RequestCase(
-                        name, lan = false, modelCanReason = canReason, modelEfforts = advertised,
-                        reasoningMaxTokens = budget, reasoningExclude = exclude,
-                    )
-                )
-            )
-        }
-    }
-    val base = RequestCase("", lan = false)
-    for (transforms in listOf(false, true)) for (tools in listOf(false, true)) {
-        val suffix = "transforms=$transforms tools=$tools"
-        add(base.copy(name = "web-search=off $suffix", transforms = transforms, tools = tools))
-        add(base.copy(name = "web-search=on $suffix", webSearch = true, transforms = transforms, tools = tools))
-        add(
-            base.copy(
-                name = "web-search=on engine=exa $suffix", webSearch = true, webSearchEngine = "exa",
-                transforms = transforms, tools = tools,
-            )
-        )
-    }
-    add(base.copy(name = "maxTokens=off", maxTokensEnabled = false))
-    add(base.copy(name = "maxTokens=4096", maxTokens = "4096"))
-    add(base.copy(name = "maxTokens=not-a-number", maxTokens = "lots"))
-    add(base.copy(name = "inference=on", inferenceOn = true))
-    add(base.copy(name = "inference=on temperature=not-a-number", inferenceOn = true, temperature = "hot"))
-    add(base.copy(name = "tool-round history", tools = true, messages = toolRoundHistory))
-    add(base.copy(name = "lyria", model = "google/lyria-3-pro"))
-    add(
-        base.copy(
-            name = "everything", webSearch = true, webSearchEngine = "exa", transforms = true, tools = true,
-            maxTokens = "4096", inferenceOn = true, reasoningOn = true, modelCanReason = true, advanced = true,
-            effort = "high", reasoningExclude = true, messages = toolRoundHistory,
-        )
-    )
 }
 
 /** The JSON settings of the HTTP clients, which is what turns a ChatRequest into a body. */
@@ -215,10 +152,10 @@ class ChatRequestBuilderTest {
     private fun resource(name: String) = javaClass.getResource("/request-bodies/$name")!!.readText()
 
     private fun built(cases: List<RequestCase>, stream: Boolean) =
-        recordedBodies(cases) { buildChatRequest(it.model, it.messages, stream, it.settings, it.backend) }
+        recordedBodies(cases) { buildChatRequest(it.model, it.messages, stream, it.settings, it.lanProvider) }
 
-    // The files hold the bodies that the four request handlers built before they shared this
-    // builder. A difference here is a change in what a server receives.
+    // The files hold the bodies that the request handlers built before they shared this builder.
+    // A difference here is a change in what a server receives.
     @Test
     fun `streamed LAN bodies match the recorded ones`() =
         assertEquals(resource("lan-streamed.txt"), built(lanRequestCases, stream = true))
@@ -228,17 +165,8 @@ class ChatRequestBuilderTest {
         assertEquals(resource("lan.txt"), built(lanRequestCases, stream = false))
 
     @Test
-    fun `streamed OpenRouter bodies match the recorded ones`() =
-        assertEquals(resource("openrouter-streamed.txt"), built(openRouterRequestCases, stream = true))
-
-    @Test
-    fun `non-streamed OpenRouter bodies match the recorded ones`() =
-        assertEquals(resource("openrouter.txt"), built(openRouterRequestCases, stream = false))
-
-    @Test
     fun `case names are unique`() {
         assertEquals(lanRequestCases.size, lanRequestCases.distinctBy { it.name }.size)
-        assertEquals(openRouterRequestCases.size, openRouterRequestCases.distinctBy { it.name }.size)
     }
 
     @Test

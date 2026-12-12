@@ -29,8 +29,4 @@
         android:id="@+id/action_lan_models"
         android:title="Browse LAN models"
         app:showAsAction="never" />
-    <item
-        android:id="@+id/action_open_router_models"
-        android:title="Browse OpenRouter models"
-        app:showAsAction="never" />
 </menu>

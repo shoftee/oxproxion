@@ -25,27 +25,12 @@ class ChatToolsTest {
     // The files were written from the tool list as it stood before the tools had a registry.
     @Test
     fun `schemas sent to the model match the recorded ones`() {
-        val settings = ServerToolSettings(webFetchEngine = "exa", webFetchMaxUses = 3, timeZoneId = "Europe/Zurich")
-        assertEquals(resource("tool-schemas.json"), encode(toolSchemas(settings)))
-    }
-
-    @Test
-    fun `server tools leave out a fetch limit of zero and a time zone that is not an IANA name`() {
-        val settings = ServerToolSettings(webFetchEngine = "openrouter", webFetchMaxUses = 0, timeZoneId = "GMT")
-        assertEquals(
-            resource("server-tool-schemas-defaults.json"),
-            encode(toolSchemas(settings).filter { it.function == null })
-        )
+        assertEquals(resource("tool-schemas.json"), encode(toolSchemas()))
     }
 
     @Test
     fun `every tool has its own name`() {
-        val names = toolRegistry.map {
-            when (it) {
-                is ChatTool -> it.name
-                is ServerTool -> it.type
-            }
-        }
+        val names = toolRegistry.map { it.name }
         assertEquals(names, names.distinct())
     }
 

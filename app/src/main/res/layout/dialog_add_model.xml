@@ -62,21 +62,7 @@
             android:text="Reasoning Capable"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchLanModel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="LAN Model"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchImageGen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Image Generation"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchTranscription"
@@ -86,13 +72,6 @@
             android:text="Transcription"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchIsFree"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Is Free Model"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

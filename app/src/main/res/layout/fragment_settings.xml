@@ -41,7 +41,7 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="LAN, proxy, API keys, timeout, credits" />
+                        android:text="LAN, proxy, API keys, timeout" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />

@@ -6,21 +6,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 // Turning what a chat completion sends back into one reply, with no Android and no network in
-// it: the same code reads a streamed reply and a whole one, from a LAN server or from OpenRouter.
+// it: the same code reads a streamed reply and a whole one.
 
 /** One complete answer of the model, however it arrived. */
 data class ChatReply(
     val content: String,
     val reasoning: String,
     val toolCalls: List<ToolCall> = emptyList(),
-    val annotations: List<Annotation> = emptyList(),
-    /** Generated images as data URLs. */
-    val imageUrls: List<String> = emptyList(),
     val finishReason: String? = null,
     /** What the server reported in place of, or in the middle of, an answer. */
     val error: String? = null,
-    /** Generated audio, base64; empty when there is none. */
-    val audio: String = "",
 ) {
     /** Why this reply is to be reported as an error rather than shown; null for a usable reply. */
     val failure: String?
@@ -49,8 +44,6 @@ fun ChatResponse.toReply(newId: () -> String = ::newToolCallId): ChatReply {
         content = message.content.orEmpty(),
         reasoning = message.reasoningText(),
         toolCalls = message.toolCalls.orEmpty().withIds(newId),
-        annotations = message.annotations.orEmpty(),
-        imageUrls = message.images.orEmpty().map { it.image_url.url },
         finishReason = choice.finish_reason,
         error = choice.error?.let { "(Code: ${it.code}): ${it.message}" },
     )
@@ -93,10 +86,7 @@ enum class StreamStep {
 class ChatStreamAccumulator(private val json: Json) {
     private val contentText = StringBuilder()
     private val reasoningText = StringBuilder()
-    private val audio = StringBuilder()
     private val toolCalls = mutableListOf<ToolCall>()
-    private val annotations = mutableListOf<Annotation>()
-    private val imageUrls = mutableListOf<String>()
     private var finishReason: String? = null
     private var error: String? = null
 
@@ -123,10 +113,7 @@ class ChatStreamAccumulator(private val json: Json) {
         finishReason = choice.finish_reason ?: finishReason
         val delta = choice.delta
 
-        delta.audio?.data?.let(audio::append)
         delta.toolCalls?.forEach(toolCalls::merge)
-        delta.annotations?.let(annotations::addAll)
-        delta.images?.forEach { imageUrls.add(it.image_url.url) }
 
         val reasoningChanged = appendReasoning(delta)
         val firstContent = contentText.isEmpty()
@@ -157,11 +144,8 @@ class ChatStreamAccumulator(private val json: Json) {
         content = content,
         reasoning = reasoning,
         toolCalls = toolCalls.withIds(newId),
-        annotations = annotations.toList(),
-        imageUrls = imageUrls.toList(),
         finishReason = finishReason,
         error = error,
-        audio = audio.toString(),
     )
 }
 
@@ -199,20 +183,6 @@ fun MutableList<ToolCall>.merge(delta: ToolCallChunk) {
 fun stripLeadingThinkClose(content: String): String =
     if (content.trimStart().startsWith("</think>")) content.substringAfter("</think>").trimStart() else content
 
-fun formatCitations(annotations: List<Annotation>?): String {
-    if (annotations.isNullOrEmpty()) return ""
-    val citations = StringBuilder("\n\n---\n**Citations:**\n\n")
-    annotations.forEachIndexed { i, annotation ->
-        val citation = annotation.url_citation
-        if (annotation.type == "url_citation" && citation != null) {
-            val title = if (citation.title.isBlank()) "" else " ${citation.title}"
-            val url = if (citation.url.isBlank()) "" else " ${citation.url}"
-            citations.append("[${i + 1}]$title$url\n\n")
-        }
-    }
-    return citations.toString()
-}
-
 const val NO_RESPONSE_TEXT = "No response received."
 
 /**
@@ -221,15 +191,13 @@ const val NO_RESPONSE_TEXT = "No response received."
  * @param runTools whether the reply's tool calls will be run. If not they are left out, so the
  * history never holds a call without an answer, and the message is the last one of the turn.
  */
-fun ChatReply.toMessage(showCitations: Boolean, runTools: Boolean, imageUri: String?): FlexibleMessage {
-    val body = content + if (showCitations) formatCitations(annotations) else ""
+fun ChatReply.toMessage(runTools: Boolean): FlexibleMessage {
     val calls = toolCalls.takeIf { runTools && it.isNotEmpty() }
     return FlexibleMessage(
         role = "assistant",
         // An empty message is normal next to tool calls, and a sign of trouble at the end of a turn.
-        content = JsonPrimitive(if (calls == null) body.ifBlank { NO_RESPONSE_TEXT } else body),
+        content = JsonPrimitive(if (calls == null) content.ifBlank { NO_RESPONSE_TEXT } else content),
         toolCalls = calls,
         reasoning = reasoning,
-        imageUri = imageUri,
     )
 }

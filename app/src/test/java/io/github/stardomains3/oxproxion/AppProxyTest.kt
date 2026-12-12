@@ -53,7 +53,7 @@ class AppProxyTest {
 
     @Test
     fun `ordinary hosts go through the proxy only`() {
-        val proxies = selector().select(URI("https://openrouter.ai/api"))
+        val proxies = selector().select(URI("https://example.org/api"))
         assertEquals(1, proxies.size)
         assertEquals(Proxy.Type.HTTP, proxies[0].type())
         val address = proxies[0].address() as InetSocketAddress

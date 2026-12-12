@@ -21,10 +21,7 @@ class EditModelDialogFragment : DialogFragment() {
         val editApiId           = view.findViewById<EditText>(R.id.editApiIdentifier)
         val switchVision        = view.findViewById<MaterialSwitch>(R.id.switchVisionCapable)
         val switchReason        = view.findViewById<MaterialSwitch>(R.id.switchReasoningCapable)
-        val switchLan           = view.findViewById<MaterialSwitch>(R.id.switchLanModel)
-        val switchImage         = view.findViewById<MaterialSwitch>(R.id.switchImageGen)
         val switchTranscription = view.findViewById<MaterialSwitch>(R.id.switchTranscription)
-        val switchIsFree        = view.findViewById<MaterialSwitch>(R.id.switchIsFree)
 
 
         existingModel = arguments?.getString(ARG_MODEL)?.let {
@@ -36,10 +33,7 @@ class EditModelDialogFragment : DialogFragment() {
             editApiId.setText(m.apiIdentifier)
             switchVision.isChecked        = m.isVisionCapable
             switchReason.isChecked        = m.isReasoningCapable
-            switchLan.isChecked           = m.isLANModel
-            switchImage.isChecked         = m.isImageGenerationCapable
             switchTranscription.isChecked = m.isTranscription
-            switchIsFree.isChecked        = m.isFree
         }
         // "isNew": a prefilled model that is only added once the user saves.
         val isNew = existingModel == null || arguments?.getBoolean(ARG_IS_NEW) == true
@@ -55,10 +49,7 @@ class EditModelDialogFragment : DialogFragment() {
 
                 val vision          = switchVision.isChecked
                 val reasoning       = switchReason.isChecked
-                val isLan           = switchLan.isChecked
-                val isImage         = switchImage.isChecked
                 val isTranscription = switchTranscription.isChecked
-                val isFree          = switchIsFree.isChecked
 
                 val createdTimestamp = existingModel?.created?.takeIf { it != 0L }
                     ?: (System.currentTimeMillis() / 1000)
@@ -67,14 +58,11 @@ class EditModelDialogFragment : DialogFragment() {
                     displayName              = name,
                     apiIdentifier            = id,
                     isVisionCapable          = vision,
-                    isImageGenerationCapable = isImage,
                     isReasoningCapable       = reasoning,
                     isTranscription          = isTranscription,
                     reasoningEfforts         = existingModel?.reasoningEfforts ?: emptyList(),
                     reasoningDefaultEffort   = existingModel?.reasoningDefaultEffort,
                     created                  = createdTimestamp,
-                    isLANModel               = isLan,
-                    isFree                   = isFree
                 )
 
                 // A fragment result, not a callback: it still arrives if the screen was

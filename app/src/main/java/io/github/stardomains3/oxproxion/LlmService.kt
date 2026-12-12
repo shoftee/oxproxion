@@ -11,7 +11,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.ServerResponseException
-import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -29,9 +28,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
 
-class LlmService(
-    private val httpClient: HttpClient
-) {
+class LlmService {
 
     companion object {
         private const val SUGGESTION_TIMEOUT_MS = 15_000L
@@ -42,15 +39,14 @@ class LlmService(
 
     suspend fun getSuggestedChatTitle(
         chatContent: String,
-        apiKey: String,
+        authorization: String,
         modelId: String,
         endpoint: String,
-        isLanModel: Boolean = false,
-        lanProvider: String? = null,
-        isReasoningModel: Boolean = false,
-        isThinkingEnabled: Boolean = false,
-        client: HttpClient? = null,
-        executeLanRequest: (suspend (suspend (markConnected: () -> Unit) -> HttpResponse) -> HttpResponse)? = null
+        lanProvider: String,
+        isReasoningModel: Boolean,
+        client: HttpClient,
+        /** Runs the request, bringing the WireGuard tunnel up and running it once more if it cannot connect. */
+        executeLanRequest: suspend (suspend (markConnected: () -> Unit) -> HttpResponse) -> HttpResponse,
     ): String? {
         val prompt = buildString {
             append("Respond with ONLY a 1-8 word title summarizing the topic of this conversation excerpt. ")
@@ -85,7 +81,6 @@ class LlmService(
             false
         } else null
 
-        val authHeader = "Bearer $apiKey"
         val chatRequest = ChatRequest(
             model = modelId,
             messages = messages,
@@ -96,24 +91,19 @@ class LlmService(
             enableThinking = nativThinkingParam,
             chatTemplateKwargs = llamaCppKwargs
         )
-        val activeClient = client ?: httpClient
 
         // Each HTTP attempt gets its own 15s budget so WireGuard bring-up doesn't eat into it.
         suspend fun doPost(markConnected: () -> Unit): HttpResponse =
             withTimeout(SUGGESTION_TIMEOUT_MS.milliseconds) {
-                activeClient.post(endpoint) {
-                    header("Authorization", authHeader)
+                client.post(endpoint) {
+                    header("Authorization", authorization)
                     contentType(ContentType.Application.Json)
                     setBody(chatRequest)
                 }.also { markConnected() }
             }
 
         return try {
-            val response = if (executeLanRequest != null) {
-                executeLanRequest { markConnected -> doPost(markConnected) }
-            } else {
-                doPost {}
-            }
+            val response = executeLanRequest { markConnected -> doPost(markConnected) }
 
             if (!response.status.isSuccess()) {
                 val errorBody = try { response.bodyAsText() } catch (ex: Exception) { "No details available" }
@@ -155,26 +145,4 @@ class LlmService(
         }
     }
 
-
-    suspend fun getRemainingCredits(apiKey: String): Double? {
-        if (apiKey.isBlank()) {
-            return null
-        }
-        try {
-            val response = httpClient.get("https://openrouter.ai/api/v1/credits") {
-                header("Authorization", "Bearer $apiKey")
-            }
-
-            if (!response.status.isSuccess()) {
-                val errorBody = try { response.bodyAsText() } catch (ex: Exception) { "No details" }
-                return null
-            }
-
-            val creditsResponse = response.body<CreditsResponse>()
-            return creditsResponse.data.totalCredits - creditsResponse.data.totalUsage
-        } catch (e: Exception) {
-            e.rethrowIfCancelled()
-            return null
-        }
-    }
 }

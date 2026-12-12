@@ -97,49 +97,11 @@
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Effort level and token limit" />
+                        android:text="Effort level" />
                 </LinearLayout>
 
                 <ImageView
                     style="@style/Settings.Chevron" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/webSearchRow"
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Web Search" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Give the model web results (OpenRouter models)" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/webSearchSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/webSearchEngineRow"
-                style="@style/Settings.Row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Web Search Engine" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Engine, context size and result count" />
-                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout

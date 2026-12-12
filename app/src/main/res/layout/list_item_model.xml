@@ -26,7 +26,7 @@
             style="@style/Settings.Summary"
             android:ellipsize="middle"
             android:singleLine="true"
-            tools:text="Cloud · vendor/model-id" />
+            tools:text="vendor/model-id" />
     </LinearLayout>
 
     <ImageView

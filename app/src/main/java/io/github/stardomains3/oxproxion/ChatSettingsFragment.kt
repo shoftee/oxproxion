@@ -61,22 +61,10 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         chatMemoryRows = ChatMemoryRows(view) { count -> update { copy(chatMemoryCount = count) } }
         view.findViewById<View>(R.id.advancedReasoningRow).setOnClickListener { open(AdvancedReasoningFragment()) }
         view.findViewById<View>(R.id.manageToolsRow).setOnClickListener { open(ToolsFragment()) }
-        view.findViewById<View>(R.id.webSearchEngineRow).setOnClickListener {
-            WebSearchDialogs.show(requireContext(), prefs)
-        }
 
         switch(R.id.reasoningSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(reasoning = on) } }
-        switch(R.id.webSearchSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(webSearch = on) } }
         switch(R.id.convoModeSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(conversationMode = on) } }
-        switch(R.id.streamingSwitch).setOnCheckedChangeListener { _, on ->
-            if (binding) return@setOnCheckedChangeListener
-            if (!on && !editingDefaults && viewModel.activeChatModel.value.orEmpty().contains("google/lyria", ignoreCase = true)) {
-                Toast.makeText(requireContext(), "Streaming is required for Lyria music models.", Toast.LENGTH_SHORT).show()
-                bind()
-            } else {
-                update { copy(streaming = on) }
-            }
-        }
+        switch(R.id.streamingSwitch).setOnCheckedChangeListener { _, on -> if (!binding) update { copy(streaming = on) } }
         switch(R.id.toolsSwitch).setOnCheckedChangeListener { _, on ->
             if (binding) return@setOnCheckedChangeListener
             if (on && !editingDefaults && !hasToolsFolder()) {
@@ -122,7 +110,6 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         root.findViewById<TextView>(R.id.systemPromptValue).text = settings.systemMessage.title
         chatMemoryRows.bind(settings.chatMemoryCount)
         switch(R.id.reasoningSwitch).isChecked = settings.reasoning
-        switch(R.id.webSearchSwitch).isChecked = settings.webSearch
         switch(R.id.toolsSwitch).isChecked = settings.tools
         switch(R.id.streamingSwitch).isChecked = settings.streaming
         switch(R.id.convoModeSwitch).isChecked = settings.conversationMode
@@ -131,11 +118,8 @@ class ChatSettingsFragment : Fragment(R.layout.fragment_chat_settings) {
         // For a chat, show only what its model can use. Defaults apply to any model.
         val model = viewModel.activeChatModel.value
         val reasoningModel = editingDefaults || viewModel.isReasoningModel(model)
-        val cloudModel = editingDefaults || !viewModel.isLanModel(model)
         root.findViewById<View>(R.id.reasoningRow).show(reasoningModel)
         root.findViewById<View>(R.id.advancedReasoningRow).show(reasoningModel && !editingDefaults)
-        root.findViewById<View>(R.id.webSearchRow).show(cloudModel)
-        root.findViewById<View>(R.id.webSearchEngineRow).show(cloudModel)
         root.findViewById<View>(R.id.manageToolsRow).show(!editingDefaults)
     }
 

@@ -71,11 +71,11 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Utility Models" />
+                        android:text="Utility Model" />
 
                     <TextView
                         style="@style/Settings.Summary"
-                        android:text="Models for chat titles, AI Fix and Correct Text" />
+                        android:text="Model for chat titles, AI Fix and Correct Text" />
                 </LinearLayout>
 
                 <ImageView style="@style/Settings.Chevron" />
@@ -138,48 +138,6 @@
                     android:id="@+id/toolApprovalSwitch"
                     style="@style/Settings.Trailing"
                     android:checked="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Trim Long Chats to Fit (OpenRouter)" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="When a chat is too long for the model, OpenRouter drops messages from the middle so the request still goes through. OpenRouter calls this the middle-out transform. No effect on LAN models." />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/openRouterTransformsSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
-                        android:text="Web Search for One Message Only" />
-
-                    <TextView
-                        style="@style/Settings.Summary"
-                        android:text="Turns web search back off after each message you send, so it is not left on by accident" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/autoDisableWebSearchSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="true" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

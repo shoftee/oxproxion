@@ -36,23 +36,6 @@
 
                     <TextView
                         style="@style/Settings.Title"
-                        android:text="Show Citations" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/showCitationsSwitch"
-                    style="@style/Settings.Trailing"
-                    android:checked="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                style="@style/Settings.Row"
-                android:tag="switch_row">
-
-                <LinearLayout style="@style/Settings.Texts">
-
-                    <TextView
-                        style="@style/Settings.Title"
                         android:text="Animate Border on New Message" />
                 </LinearLayout>
 

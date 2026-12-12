@@ -68,7 +68,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             "ic_stop" to R.drawable.ic_stop,
             "ic_attachdoc" to R.drawable.ic_attachdoc,
             "ic_imgup" to R.drawable.ic_imgup,
-            "ic_palette" to R.drawable.ic_palette,
             "ic_tune" to R.drawable.ic_tune,
             "ic_schats" to R.drawable.ic_schats,
             "ic_savechat" to R.drawable.ic_savechat,
@@ -83,7 +82,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             "ic_notinew" to R.drawable.ic_notinew,
             "ic_scrollers" to R.drawable.ic_scrollers,
             "ic_extend" to R.drawable.ic_extend,
-            "ic_websearch" to R.drawable.ic_websearch,
             "ic_paste" to R.drawable.ic_paste,
             "ic_mic" to R.drawable.ic_mic,
             "ic_convo" to R.drawable.ic_convo,
@@ -195,16 +193,15 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             Welcome! This guide will help you understand how to use the **oxproxion** app.
 
-            **oxproxion** is an open-source Android app for chatting with OpenRouter LLMs, supporting both text and image inputs for compatible models. It now also allows chat with Ollama, LM Studio, llama.cpp, MLX LM and Hermes Agent models served on your LAN.
+            **oxproxion** is an open-source Android app for chatting with LLMs served on your LAN by Ollama, LM Studio, llama.cpp, MLX LM, oMLX or Hermes Agent, supporting both text and image inputs for compatible models.
 
             ---
 
             ## Getting Started
 
-            To use the app, you need an **OpenRouter API key with credit**.
-            *   Get and fund your key at: <br>[https://openrouter.ai/](https://openrouter.ai/)
-            <!---->
-            *   Find model info and pricing at: <br>[https://openrouter.ai/models/](https://openrouter.ai/models/)
+            To use the app, you need a model server on your network.
+            *   Enter its address and type in Settings > Network & API > LAN.
+            *   Then tap the model name at the top of a chat, open the menu and choose **Browse LAN models** to add the server's models to your list.
 
             ---
 
@@ -226,7 +223,6 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Import & Export**: Manage your chat histories.
             *   **Streaming Responses**: Choose between real-time streaming or full responses.
             *   **Chat with Images**: Use models that support vision.
-            *   **Generate Images**: Use models that support it.
             *   **System Messages**: Customize the AI's behavior and persona.
             *   **Modern Tech**: Built for Android using native tools like Kotlin, Jetpack, Coroutines, and Ktor.
 
@@ -248,10 +244,9 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Stop Button** {{ic_stop}} : During an api call, tap the Stop Button to end the api call.
             *   **Attach Button** (paperclip, bottom left) : Opens a menu of everything you can attach. **Text files**: attach text-based files to send with your prompt. Files already attached are listed in the same menu; tap one to remove it.
             *   **Images** (in the Attach menu) : Shown for vision models. Take a photo or attach a single image up to 12MB in size. Also, PDF pages. Select a PDF, then select a page to send(if single page, no page selection appears.) Uses on-device native Android tools to convert to data for the vision model. Select additional pages in following rounds of the chat. Note: if the page has a white background the conversion may make that transparent, but this shouldn't be an issue with the vision model; It just may look different in the image preview you see.
-            *   **Palette Button** {{ic_palette}} : If using Nano-Banana, tap to set aspect ratio of returned generated image.
             
             ### Other Buttons
-            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, reasoning, web search, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
+            *   **Chat Settings Button** (sliders icon, top right) : Opens the settings of the open chat: system prompt, reasoning, tools, streaming, conversation mode and chat memory. Each chat keeps its own. What a new chat starts with is set in Settings > New Chat Defaults.
             *   **Chats** : Back arrow at the top left returns to the list of your chats.
             *   **Chats** : Every chat is saved automatically and listed on the home screen (text only; images are not stored). A title is generated after the first reply; use the row menu to rename, pin, archive or delete a chat.
             
@@ -260,7 +255,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ##  Menu
 
             Tap the **three-dot button** at the top right of the chat for actions on the whole conversation.
-            **Correct typed text** runs a grammar and spelling correction on your prompt. This will use your current active LAN model (or "google/gemma-4-26b-a4b-it" via OpenRouter) to automatically fix your text in the input box.
+            **Correct typed text** runs a grammar and spelling correction on your prompt. This will use the utility model (Settings > AI Behavior > Utility Model), or else the chat's own model, to automatically fix your text in the input box.
 
             ### Contextual Buttons (Enabled during a chat)
             *   **Copy chat** : Copies the full conversation to your clipboard. **Copy chat as Markdown** copies the raw Markdown.
@@ -268,8 +263,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Print Chat** {{ic_print}} : Prints the full conversation. You can save as PDF here too. You can select page size too.
             
             ### Standard Buttons
-            *   **Reasoning** (in Chat Settings) : Appears only for models that support reasoning. When enabled, the model thinks before answering; when disabled, it is explicitly told not to. Advanced Reasoning (effort level, token limit) is the row below it.
-            *   **Web Search** (in Chat Settings) : Enables web search(model gets web search information) for **one response only** (auto-off unless overrided with setting, OpenRouter models only). Choose the engine under Web Search Engine: [**Default** (native if available, else Exa), **Native only**, **Exa only**].  **Note**: Exa is OpenRouter's search provider. Native is server-side of provider(OpenAI, xAI, Anthropic, etc.) Also available: Parallel and Firecrawl. User chooses context size and max results too. Check OpenRouter/provider's docs for pricing — can be expensive! 
+            *   **Reasoning** (in Chat Settings) : Appears only for models that support reasoning. When enabled, the model thinks before answering; when disabled, it is explicitly told not to. Advanced Reasoning (effort level) is the row below it.
             *   **Stream Button** {{ic_stream}} : Toggles streaming responses on or off.
             *   **Tools Button**  {{ic_tools}} : **Experimental, use at own risk!**. Many models do not run tools well/correctly. Exit app by swiping upwards if model misuses/repeats etc tools. Toggles tools on/off. Long press to see available tools: There you can toggle which tools you want available to the model. Available tools are: create file, set timer, brave search,  set alarm, add calendar event, list file in folder, open file, delete file(s), get location, find nearby places, read file in folder. Not all models support tool use. It is recommended to have tools on only when wanted as if adds to your input token count. When you first press this button it will ask which folder to use for reading and listing files; It is recommended you select oxproxion folder that is in Download folder as that where create file tool makes sends created files. For now only 9 tool uses can be used sequentially.
             *   **Conversation Button** {{ic_convo}} : Toggles "Audio Conversation" mode on or off. When enabled, Speech-to-Text automatically sends recognized prompts to the model, and responses are automatically read aloud via Text-to-Speech.
@@ -287,15 +281,12 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             *   **Keep Screen On** {{ic_backlight}} : When active it overrides the system settings and keeps the screen on.
             *   **Biometric Check** {{ic_fingerprint}} : Toggles fingerprint biometric security on or off. If on, the app will not open without a successful fingerprint reading by the system. 
             *   **Notification** {{ic_notinew}} : Receive notifications when the app is backgrounded and you receive a response.
-            *   **Auto-disable Web Search**: Prevents the web search from auto turning off after each use.
             *   **LAN Button** {{ic_lan}} : Opens the LAN dialog where you can choose your LAN model provider and enter its endpoint.
             *   **Prompt Library Button** {{ic_prompts}}: Opens the Prompt Library Screen
             *   **Inference Parameters** : Opens a screen to fine-tune model generation settings (Temperature, Top P, Top K, etc.).
-            *   **API Key Button** {{ic_key}} : Opens a dialog to enter your OpenRouter API key.
             *   **Chat Memory : Allows the user to control context by limiting the amount of past messages sent in chat.
-            *   **Brave Search API Key Button** {{ic_key}} : Opens a dialog to enter your Brave Search API key. The option for the tool will appear when long-pressing tools button. Allows for local or cloud models to have Brave search results injected into context.
-            *   **Exa Search API Key Button** {{ic_key}} : Opens a dialog to enter your Exa API key. With a key saved, the Exa Search tool appears in the tools list and works with LAN and OpenRouter models alike. It is separate from the Exa engine in OpenRouter's web search, which OpenRouter bills and which only OpenRouter models can use.
-            *   **OpenRouter Transforms** : To help with prompts that exceed the maximum context size of a model, OpenRouter supports a custom parameter called transforms. https://openrouter.ai/docs/guides/features/message-transforms
+            *   **Brave Search API Key Button** {{ic_key}} : Opens a dialog to enter your Brave Search API key. The option for the tool will appear when long-pressing tools button. Allows models to have Brave search results injected into context.
+            *   **Exa Search API Key Button** {{ic_key}} : Opens a dialog to enter your Exa API key. With a key saved, the Exa Search tool appears in the tools list.
             *   **Home Button in Top Bar** : Shows a button in the chat that goes to the home screen.
             *   **Auto Back after receiving a Share** : If on, sending shared text takes you straight back to the app you shared it from; the reply arrives in the background.
             *   **Copy Button on Notification** : If on it will replace the standard button with a Copy button on the notification which will copy the last AI response and dismiss the notification.
@@ -316,21 +307,13 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ### Model Selection
             *   **Access**: Tap the **model name** at the top of the chat screen.
-            *   **"Your Models" Screen**: Shows your list of available models. The default is **OpenRouter: Free**. Tap a model in the list to change the model for the current chat.
+            *   **"Your Models" Screen**: Shows your list of available models. Tap a model in the list to change the model for the current chat.
             *   **Vision**: If the model supports image upload the icon to the left of the name will show an image icon.
-            *   **Image Generation**: If the model supports it the icon to the left of the name will show a palette icon.
             *   **Add a Model**: Use the floating action button to add a custom model.
             *   **Manage**: Tap the edit button on a model to **Edit** or **Delete** it.
             *   **Search**: Tap to search through the models.
-            *   **Discover Models**: Tap the **cloud icon** to go to the **"OpenRouter Models"** screen. Tap the **LAN icon** to open a screen that will display your locally served available models.
+            *   **Discover Models**: Open the menu and choose **Browse LAN models** for a screen that displays the models your server offers.
 
-            ### "OpenRouter Models" Screen
-            *   **Sort**: Toggle between **Alphabetical** and **Newest**.
-            *   **Search**: Tap to search through the models.
-            *   **Add to Your List**: Tap any model to add it to your "Your Model" screen.
-            *   **View Model Info**: Tap the icon on the right of the model to open its info page on the OpenRouter website.
-            *   **Refresh**: Tap the **refresh icon** to get the latest list of models from OpenRouter.
-            
             ### "LAN Models" Screen (Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent served models)
             *   **Add to Your List**: Tap any model to add it to your "Your Models" screen.
             *   **Refresh**: The list will refresh when opened.
@@ -359,19 +342,9 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ---
             
-            ## Image Generation Models
-            
-             *   Image generation models are denoted by a palette icon at the left of the model list item. The palette icon appears at the top of the main chat when you have a image generation model selected.
-             *   Images are downloaded to your Downloads folder.
-             *   Tap on the generated image in the chat to open it in your default image viewer.
-             *   The generated images are not stored when you save the chat.
-             *   The generated images are not passed back in the chat. If you want the model to edit one you need to attach it manually.
-            
-            ---
-            
             ## Audio Transcription Models
             
-             *   Support for audio transcription models for OpenRouter and oMLX(Other LAN model servers don't support it as far as I know.)
+             *   Support for audio transcription models on oMLX(Other LAN model servers don't support it as far as I know.)
              *   Click the mic icon on the main chat screen to load your audio file and then click send button.
              *   Only returns the transcript. These models do not chat.
              *   For a transcription model on oMLX, toggle the Transcription toggle in the edit model screen for it to be allowed to attach an audio file.
@@ -385,7 +358,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
             ## Advanced Reasoning Settings
             
              *   You can enable it and make additional reasoing settings here. Long-press on reasoning button to make its screen appear.
-             *   Enable reasoning traces in response, max reasoning tokens, and effort can be set here.
+             *   Enable reasoning traces in response and effort can be set here.
              *   Reasoning traces are not passed in the chat(they display only). Nor are they included in the whole chat pdf(but they will be in a singular response pdf). They are not saved when you save a chat.
              *   When enabled the Reasoning button will have a bright orange outline.
              
@@ -393,21 +366,16 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
 
             ## Other Info
 
-            *   An internet connection is required.
             *   If you want the app to work well while backgrounded, turn off battery optimization and allow background data usage in the system's settings for the app; Android Settings->Apps->oxproxion->App battery usage->Allow Background usage->Unrestricted and Android Settings->Apps->oxproxion->Mobile data usage->enable background data
-            *   Review OpenRouter's and its model providers' pricing, privacy, and logging policies on their websites.
             *   oxproxion app does not have trackers, analytics, nor ads.
             *   This app is intended for use by persons 18 and over.
             *   Chats saved to your device are unencrypted.
             *   The app is licensed under the Apache License 2.0.
-            *   This app is not affiliated with OpenRouter.ai.
             *   Pasting in to the prompt box strips any unnecessary rich text formatting automatically.
-            *   Costs are incurred with using OpenRouter models. Familiarize yourself with model costs at [https://openrouter.ai/models/](https://openrouter.ai/models/)
             *   Markdown content is well-supported in AI response chat messages.
             *   If you want to save your saved chats and/or System Messages, be sure to export them before you uninstall the app, otherwise they will be gone for good.
             *   Imports are programmed to not overwrite: System Messages skip duplicates by title, while Saved Chats add new entries even when titles match, leaving all existing items intact.
             *   This open-source app is provided 'as-is' without any warranty, express or implied. Use at your own discretion.
-            *   OpenRouter allows Presets which allow you to manage your LLM configurations—models, provider routing, and other features. You can use Presets in oxproxion by just manually adding them in your model list. [https://openrouter.ai/docs/features/presets/](https://openrouter.ai/docs/features/presets/)
             *   Share text from any app to oxproxion to start a new chat with it: a sheet lets you pick the system prompt, then send the text or edit it first. Afterwards, Back returns you to the app you shared from.
             *   You can also press the volume up or down buttons on this screen to stop/send the recording for transcription.
             *   Ollama, LM Studio, llama.cpp, MLX LM, and Hermes Agent endpoint default is plain http, therefore the chat is passed via unencrypted text on your LAN. Unless you have an https endpoint for them.

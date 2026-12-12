@@ -29,13 +29,9 @@ class BotModelPickerFragment : Fragment() {
     private lateinit var emptyText: TextView
 
     private var currentFilterType: FilterType = FilterType.ALL
-    private var currentCostFilter: CostFilter = CostFilter.ALL
-    private var currentSourceFilter: SourceFilter = SourceFilter.ALL
     private var currentSortOrder: SortOrder = SortOrder.ALPHABETICAL
 
-    enum class FilterType { ALL, VISION, IMAGE_GEN, TRANSCRIPTION }
-    enum class CostFilter { ALL, FREE, PAID }
-    enum class SourceFilter { ALL, LAN, CLOUD }
+    enum class FilterType { ALL, VISION, TRANSCRIPTION }
     enum class SortOrder { ALPHABETICAL, BY_DATE }
 
     companion object {
@@ -49,27 +45,23 @@ class BotModelPickerFragment : Fragment() {
         private const val ARG_TITLE = "title"
         private const val ARG_CURRENT = "current"
         private const val ARG_DEFAULT_DETAIL = "default_detail"
-        private const val ARG_LAN_ONLY = "lan_only"
 
         /**
          * Picks the model of a setting instead of the chat's. The choice comes back as a
          * fragment result under [requestKey], with [RESULT_MODEL] set to the model ID, or to ""
          * for the pinned Default entry ([defaultDetail] describes what Default means).
-         * [lanOnly] limits the list to LAN models and hides the LAN/Cloud chips.
          */
         fun forSetting(
             requestKey: String,
             title: String,
             current: String,
             defaultDetail: String,
-            lanOnly: Boolean,
         ) = BotModelPickerFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_REQUEST_KEY, requestKey)
                 putString(ARG_TITLE, title)
                 putString(ARG_CURRENT, current)
                 putString(ARG_DEFAULT_DETAIL, defaultDetail)
-                putBoolean(ARG_LAN_ONLY, lanOnly)
             }
         }
     }
@@ -92,40 +84,24 @@ class BotModelPickerFragment : Fragment() {
         emptyText = view.findViewById(R.id.emptyText)
         val fabAddModel = view.findViewById<FloatingActionButton>(R.id.fabAddModel)
         val typeChips = view.findViewById<ChipGroup>(R.id.typeChipGroup)
-        val costChips = view.findViewById<ChipGroup>(R.id.costChipGroup)
-        val sourceChips = view.findViewById<ChipGroup>(R.id.sourceChipGroup)
 
         currentSortOrder = sharedPreferencesHelper.getBotModelPickerSortOrder()
         currentFilterType = runCatching { FilterType.valueOf(sharedPreferencesHelper.getBotPickerFilterType()) }
             .getOrDefault(FilterType.ALL)
-        currentCostFilter = runCatching { CostFilter.valueOf(sharedPreferencesHelper.getBotPickerCostFilter()) }
-            .getOrDefault(CostFilter.ALL)
-        currentSourceFilter = runCatching { SourceFilter.valueOf(sharedPreferencesHelper.getBotPickerSourceFilter()) }
-            .getOrDefault(SourceFilter.ALL)
 
         // A group with nothing checked means "no restriction", so there is no "All" chip.
         val typeIds = mapOf(
             R.id.filterVisionButton to FilterType.VISION,
-            R.id.filterImageGenButton to FilterType.IMAGE_GEN,
             R.id.filterTranscriptionButton to FilterType.TRANSCRIPTION
         )
-        val costIds = mapOf(R.id.costFilterFreeButton to CostFilter.FREE, R.id.costFilterPaidButton to CostFilter.PAID)
-        val sourceIds = mapOf(R.id.sourceFilterLanButton to SourceFilter.LAN, R.id.sourceFilterCloudButton to SourceFilter.CLOUD)
 
         typeIds.entries.firstOrNull { it.value == currentFilterType }?.let { typeChips.check(it.key) }
-        costIds.entries.firstOrNull { it.value == currentCostFilter }?.let { costChips.check(it.key) }
-        sourceIds.entries.firstOrNull { it.value == currentSourceFilter }?.let { sourceChips.check(it.key) }
 
         parentFragmentManager.setFragmentResultListener(EDIT_MODEL_REQUEST, viewLifecycleOwner) { _, result ->
             val [model, replaced] = EditModelDialogFragment.readResult(result) ?: return@setFragmentResultListener
             if (replaced == null) addModel(model) else updateModel(replaced, model)
         }
         val requestKey = arguments?.getString(ARG_REQUEST_KEY)
-        if (arguments?.getBoolean(ARG_LAN_ONLY) == true) {
-            currentSourceFilter = SourceFilter.LAN
-            sourceChips.visibility = View.GONE
-            view.findViewById<View>(R.id.sourceDivider).visibility = View.GONE
-        }
         arguments?.getString(ARG_TITLE)?.let { toolbar.title = it }
         fun deliver(modelId: String) {
             if (requestKey != null) {
@@ -172,12 +148,6 @@ class BotModelPickerFragment : Fragment() {
                         .addToBackStack(null).commit()
                     true
                 }
-                R.id.action_open_router_models -> {
-                    parentFragmentManager.beginTransaction()
-                        .replace(android.R.id.content, OpenRouterModelsFragment())
-                        .addToBackStack(null).commit()
-                    true
-                }
                 else -> false
             }
         }
@@ -196,16 +166,6 @@ class BotModelPickerFragment : Fragment() {
         typeChips.setOnCheckedStateChangeListener { _, checked ->
             currentFilterType = typeIds[checked.firstOrNull()] ?: FilterType.ALL
             sharedPreferencesHelper.saveBotPickerFilterType(currentFilterType.name)
-            filterAndSortModels(searchView.query.toString())
-        }
-        costChips.setOnCheckedStateChangeListener { _, checked ->
-            currentCostFilter = costIds[checked.firstOrNull()] ?: CostFilter.ALL
-            sharedPreferencesHelper.saveBotPickerCostFilter(currentCostFilter.name)
-            filterAndSortModels(searchView.query.toString())
-        }
-        sourceChips.setOnCheckedStateChangeListener { _, checked ->
-            currentSourceFilter = sourceIds[checked.firstOrNull()] ?: SourceFilter.ALL
-            sharedPreferencesHelper.saveBotPickerSourceFilter(currentSourceFilter.name)
             filterAndSortModels(searchView.query.toString())
         }
 
@@ -228,11 +188,8 @@ class BotModelPickerFragment : Fragment() {
     }
 
     private fun loadModels() {
-        val builtInModels = getModelsList()
-        val customModels = sharedPreferencesHelper.getCustomModels()
         models.clear()
-        models.addAll(builtInModels)
-        models.addAll(customModels)
+        models.addAll(sharedPreferencesHelper.getCustomModels())
         filterAndSortModels(searchView.query.toString())
     }
 
@@ -242,20 +199,7 @@ class BotModelPickerFragment : Fragment() {
         tempFiltered = when (currentFilterType) {
             FilterType.ALL -> tempFiltered
             FilterType.VISION -> tempFiltered.filter { it.isVisionCapable }.toMutableList()
-            FilterType.IMAGE_GEN -> tempFiltered.filter { it.isImageGenerationCapable }.toMutableList()
             FilterType.TRANSCRIPTION -> tempFiltered.filter { it.isTranscription }.toMutableList()
-        }
-
-        tempFiltered = when (currentCostFilter) {
-            CostFilter.ALL -> tempFiltered
-            CostFilter.FREE -> tempFiltered.filter { it.isFree }.toMutableList()
-            CostFilter.PAID -> tempFiltered.filter { !it.isFree }.toMutableList()
-        }
-
-        tempFiltered = when (currentSourceFilter) {
-            SourceFilter.ALL -> tempFiltered
-            SourceFilter.LAN -> tempFiltered.filter { it.isLANModel }.toMutableList()
-            SourceFilter.CLOUD -> tempFiltered.filter { !it.isLANModel }.toMutableList()
         }
 
         if (query.isNotEmpty()) {
@@ -271,6 +215,8 @@ class BotModelPickerFragment : Fragment() {
 
         filteredModels = tempFiltered
         adapter.updateModels(filteredModels)
+        emptyText.text =
+            if (models.isEmpty()) "No models yet. Add them from Browse LAN models in the menu." else "No models match"
         emptyText.visibility = if (filteredModels.isEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -325,29 +271,15 @@ class BotModelPickerFragment : Fragment() {
 
     private fun deleteModel(model: LlmModel) {
         if (model.apiIdentifier == sharedPreferencesHelper.getPreferenceModelnew()) {
-            val default = "openrouter/free"
-            sharedPreferencesHelper.savePreferenceModelnewchat(default)
-            chatViewModel.setModel(default)
-            adapter.updateCurrentModel(default)
+            // Nothing takes its place: the chat asks for a model until one is chosen.
+            sharedPreferencesHelper.savePreferenceModelnewchat("")
+            chatViewModel.setModel("")
+            adapter.updateCurrentModel("")
         }
         models.remove(model)
         saveCustomModels()
         filterAndSortModels(searchView.query.toString())
     }
 
-    private fun saveCustomModels() {
-        val builtInIds = getModelsList().map { it.apiIdentifier }
-        val custom = models.filter { !builtInIds.contains(it.apiIdentifier) }
-        sharedPreferencesHelper.saveCustomModels(custom)
-    }
-
-    private fun getModelsList() = listOf(
-        LlmModel(
-            displayName = "OpenRouter: Free",
-            apiIdentifier = "openrouter/free",
-            isVisionCapable = true,
-            isReasoningCapable = true,
-            isFree = true
-        )
-    )
+    private fun saveCustomModels() = sharedPreferencesHelper.saveCustomModels(models)
 }

@@ -9,7 +9,6 @@ import androidx.fragment.app.Fragment
 import android.widget.TextView
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
@@ -31,8 +30,7 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
 
         val voiceModelRow = view.findViewById<View>(R.id.voiceInputModelRow)
         val voiceModelValue = view.findViewById<TextView>(R.id.voiceInputModelValue)
-        val voiceProviderToggle =
-            view.findViewById<MaterialButtonToggleGroup>(R.id.voiceInputProviderToggle)
+        val voiceInputSwitch = view.findViewById<MaterialSwitch>(R.id.voiceInputSwitch)
         val watermarkSttSwitch = view.findViewById<MaterialSwitch>(R.id.watermarkSttSwitch)
         val watermarkSttRow = view.findViewById<View>(R.id.watermarkSttRow)
         val pushToTalkRow = view.findViewById<View>(R.id.pushToTalkRow)
@@ -42,24 +40,15 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         watermarkSttSwitch.isChecked = prefs.getWatermarkSttEnabled()
         pushToTalkSwitch.isChecked = prefs.getPushToTalkEnabled()
 
-        when (prefs.getVoiceInputProvider()) {
-            "cloud" -> voiceProviderToggle.check(R.id.providerCloudButton)
-            "off"   -> voiceProviderToggle.check(R.id.providerOffButton)
-            else    -> voiceProviderToggle.check(R.id.providerLanButton)
-        }
+        voiceInputSwitch.isChecked = prefs.getVoiceInputEnabled()
 
-        // ---- Visibility logic (unchanged from your original) ----
         fun updateVoiceSettingsVisibility() {
-            val provider = prefs.getVoiceInputProvider()
-            voiceModelRow.visibility = if (provider == "off") View.GONE else View.VISIBLE
+            val enabled = prefs.getVoiceInputEnabled()
+            voiceModelRow.visibility = if (enabled) View.VISIBLE else View.GONE
             val modelId = prefs.getVoiceInputModel()
             voiceModelValue.text = if (modelId.isBlank()) "Not set"
-                else sttModels(prefs, provider).find { it.apiIdentifier == modelId }?.displayName ?: modelId
-            val hasTranscription = when (prefs.getVoiceInputProvider()) {
-                "cloud" -> true
-                "lan"   -> prefs.getVoiceInputModel().isNotBlank()
-                else    -> false
-            }
+                else sttModels(prefs).find { it.apiIdentifier == modelId }?.displayName ?: modelId
+            val hasTranscription = enabled && modelId.isNotBlank()
 
             pushToTalkRow.visibility = if (hasTranscription) View.VISIBLE else View.GONE
             if (!hasTranscription && prefs.getPushToTalkEnabled()) {
@@ -75,9 +64,8 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
         }
         updateVoiceSettingsVisibility()
 
-        // ---- Listeners (unchanged logic, just relocated) ----
         // The LAN server's model list, for the model picker.
-        if (prefs.getVoiceInputProvider() == "lan") viewModel.startLanModelsFetch()
+        if (prefs.getVoiceInputEnabled()) viewModel.startLanModelsFetch()
         viewModel.lanModels.observe(viewLifecycleOwner) { updateVoiceSettingsVisibility() }
 
         voiceModelRow.setOnClickListener {
@@ -87,17 +75,10 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
             }
         }
 
-        voiceProviderToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                val provider = when (checkedId) {
-                    R.id.providerCloudButton -> "cloud"
-                    R.id.providerOffButton   -> "off"
-                    else                     -> "lan"
-                }
-                prefs.setVoiceInputProvider(provider)
-                if (provider == "lan") viewModel.startLanModelsFetch()
-                updateVoiceSettingsVisibility()
-            }
+        voiceInputSwitch.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setVoiceInputEnabled(isChecked)
+            if (isChecked) viewModel.startLanModelsFetch()
+            updateVoiceSettingsVisibility()
         }
 
         watermarkSttSwitch.setOnCheckedChangeListener { _, isChecked ->
@@ -112,28 +93,18 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
     }
 
     /**
-     * Models that can transcribe for [provider]. Cloud: OpenRouter's transcription models.
-     * LAN: models marked as transcription models, then everything the LAN server reports
-     * (servers do not say which of their models transcribe).
+     * Models that can transcribe: those marked as transcription models, then everything the
+     * LAN server reports (servers do not say which of their models transcribe).
      */
-    private fun sttModels(prefs: SharedPreferencesHelper, provider: String): List<LlmModel> {
-        val custom = prefs.getCustomModels()
-        val models = if (provider == "cloud") {
-            prefs.getOpenRouterModels().filter { it.isTranscription } +
-                custom.filter { it.isTranscription && !it.isLANModel }
-        } else {
-            custom.filter { it.isTranscription && it.isLANModel } + viewModel.lanModels.value.orEmpty()
-        }
-        return models.distinctBy { it.apiIdentifier }
-    }
+    private fun sttModels(prefs: SharedPreferencesHelper): List<LlmModel> =
+        (prefs.getCustomModels().filter { it.isTranscription } + viewModel.lanModels.value.orEmpty())
+            .distinctBy { it.apiIdentifier }
 
     private fun pickSttModel(prefs: SharedPreferencesHelper, onPick: (String) -> Unit) {
-        val provider = prefs.getVoiceInputProvider()
-        val models = sttModels(prefs, provider)
+        val models = sttModels(prefs)
         val current = prefs.getVoiceInputModel()
         val note = when {
             models.isNotEmpty() -> null
-            provider == "cloud" -> "No transcription models in the OpenRouter list yet."
             viewModel.lanModelsLoading.value == true -> "Loading the LAN server's models…"
             else -> "The LAN server reported no models."
         }
@@ -182,8 +153,7 @@ class VoiceSettingsFragment : Fragment(R.layout.fragment_settings_voice) {
             SharedPreferencesHelper.ASSISTANT_CHAT to "Chat (speak a prompt)",
             SharedPreferencesHelper.ASSISTANT_TRANSCRIPTION to "Transcription (copy speech to the clipboard)"
         )
-        fun models() = (viewModel.getBuiltInModels() + prefs.getCustomModels())
-            .distinctBy { it.apiIdentifier.lowercase() }
+        fun models() = prefs.getCustomModels().distinctBy { it.apiIdentifier.lowercase() }
         fun prompts() = listOf(prefs.getDefaultSystemMessage()) + prefs.getCustomSystemMessages()
 
         fun bind() {

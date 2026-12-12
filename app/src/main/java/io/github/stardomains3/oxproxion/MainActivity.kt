@@ -182,24 +182,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         askNotificationPermission()
 
-        prefs.seedDefaultModelsIfNeeded()
         prefs.seedDefaultSystemMessagesIfNeeded()
         prefs.migrateNotiActionsIfNeeded()
-        if (!prefs.hasMigratedMaverick()) {
-            val currentSavedModel = prefs.getPreferenceModelnew()
-            if (currentSavedModel == "meta-llama/llama-4-maverick") {
-                prefs.savePreferenceModelnewchat("openrouter/free")
-            }
-
-            val customModels = prefs.getCustomModels()
-            val initialSize = customModels.size
-            customModels.removeAll { it.apiIdentifier.equals("openrouter/free", ignoreCase = true) }
-            if (customModels.size < initialSize) {
-                prefs.saveCustomModels(customModels)
-            }
-
-            prefs.setMigratedMaverick()
-        }
 
         if (supportFragmentManager.findFragmentByTag(ChatNavigation.TAG_CHAT_LIST) == null) {
             // The chat list is the root screen. On launch the last chat is reopened on top
