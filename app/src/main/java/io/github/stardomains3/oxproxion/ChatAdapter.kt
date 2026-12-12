@@ -570,11 +570,13 @@ class ChatAdapter(
             copyButtonuser.setOnClickListener { //rawUserContent
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Text", rawUserContent)
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(clip)
             }
             copyButtonuser.setOnLongClickListener {
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Markdown", rawUserContent)
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(clip)
                 itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true
@@ -833,6 +835,7 @@ class ChatAdapter(
             copyButton.setOnClickListener {
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Text", text)
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(clip)
             }
             copyButton.setOnLongClickListener {
@@ -841,6 +844,7 @@ class ChatAdapter(
 
                 val clipboard = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Copied Markdown", fullRawMarkdown)
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(clip)
                 itemView.context.toastCopied("Raw Markdown copied to clipboard")
                 true

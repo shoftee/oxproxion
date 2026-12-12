@@ -281,6 +281,7 @@ class ForegroundService : Service(), TextToSpeech.OnInitListener {
 
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText("AI Response", cleanText)
+        @Suppress("UsePropertyAccessSyntax")
         clipboard.setPrimaryClip(clip)
     }
 

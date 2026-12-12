@@ -173,6 +173,7 @@ class PromptLibraryFragment : Fragment() {
                 // Copy to clipboard
                 val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Prompt", prompt.prompt)
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(clip)
                 requireContext().toastCopied("Copied to clipboard: ${prompt.title}")
 

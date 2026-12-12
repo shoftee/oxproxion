@@ -2440,6 +2440,7 @@ $cleanContent
                 val clipboard =
                     chatEditText.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = ClipData.newPlainText("Chat Message", textToCopy)
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(clip)
                 true // Return true to indicate we have consumed the long press event
             } else {
@@ -2838,6 +2839,7 @@ $cleanContent
             val clipboard =
                 requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clip = ClipData.newPlainText("Chat History (Markdown)", chatText)
+            @Suppress("UsePropertyAccessSyntax")
             clipboard.setPrimaryClip(clip)
             requireContext().toastCopied("Chat copied as Markdown!")
         } else {
@@ -2852,6 +2854,7 @@ $cleanContent
             val clipboard =
                 requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clip = ClipData.newPlainText("Chat History", chatText)
+            @Suppress("UsePropertyAccessSyntax")
             clipboard.setPrimaryClip(clip)
             requireContext().toastCopied("Chat Copied!")
         } else {
@@ -3704,6 +3707,7 @@ $cleanContent
             if (text.isNotBlank()) {
                 val clipboard =
                     requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                @Suppress("UsePropertyAccessSyntax")
                 clipboard.setPrimaryClip(ClipData.newPlainText("Copied", text))
                 requireContext().toastCopied("Copied")
             }
@@ -3939,6 +3943,7 @@ $cleanContent
             val clipboard =
                 requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clip = ClipData.newPlainText("Transcribed Text", text)
+            @Suppress("UsePropertyAccessSyntax")
             clipboard.setPrimaryClip(clip)
 
             // User acted → cancel timer + hide now
@@ -3951,6 +3956,7 @@ $cleanContent
             val clipboard =
                 requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clip = ClipData.newPlainText("Transcribed Text", text)
+            @Suppress("UsePropertyAccessSyntax")
             clipboard.setPrimaryClip(clip)
 
             chatEditText.text.clear()
@@ -4302,6 +4308,7 @@ $cleanContent
                     /* if (fromWater) {
                          val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                          val clip = ClipData.newPlainText("Transcribed Text", transcribedText)
+                         @Suppress("UsePropertyAccessSyntax")
                          clipboard.setPrimaryClip(clip)
                      }*/
                     chatEditText.setText(transcribedText)

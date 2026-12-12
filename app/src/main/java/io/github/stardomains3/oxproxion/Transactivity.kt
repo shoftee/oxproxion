@@ -247,6 +247,7 @@ class Transactivity : AppCompatActivity() {
     private fun copyToClipboard(text: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText("Transcribed Text", text)
+        @Suppress("UsePropertyAccessSyntax")
         clipboard.setPrimaryClip(clip)
     }
 
