@@ -88,7 +88,7 @@
             <TextView
                 style="@style/Settings.Summary"
                 android:layout_marginTop="16dp"
-                android:text="Experimental. Covers chats, the model list, images and web search. LAN traffic and the browser sign-in never use the proxy. If the proxy can't be reached, requests fail instead of going direct." />
+                android:text="Experimental. Used only by the Brave and Exa search tools: chats and the model list go to the LAN server, which never uses the proxy. If the proxy can't be reached, searches fail instead of going direct." />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

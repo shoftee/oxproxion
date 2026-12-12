@@ -3875,9 +3875,9 @@
 
     <issue
         id="HardcodedText"
-        message="Hardcoded string &quot;Experimental. Covers chats, the model list, images and web search. LAN traffic and the browser sign-in never use the proxy. If the proxy can&apos;t be reached, requests fail instead of going direct.&quot;, should use `@string` resource"
-        errorLine1="                android:text=&quot;Experimental. Covers chats, the model list, images and web search. LAN traffic and the browser sign-in never use the proxy. If the proxy can&apos;t be reached, requests fail instead of going direct.&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Hardcoded string &quot;Experimental. Used only by the Brave and Exa search tools: chats and the model list go to the LAN server, which never uses the proxy. If the proxy can&apos;t be reached, searches fail instead of going direct.&quot;, should use `@string` resource"
+        errorLine1="                android:text=&quot;Experimental. Used only by the Brave and Exa search tools: chats and the model list go to the LAN server, which never uses the proxy. If the proxy can&apos;t be reached, searches fail instead of going direct.&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/fragment_settings_proxy.xml"
             line="91"
