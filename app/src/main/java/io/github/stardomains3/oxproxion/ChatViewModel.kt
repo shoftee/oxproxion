@@ -752,7 +752,7 @@ class ChatViewModel(
 
             is JsonObject -> {
                 // If it's an object, recurse on its values (in case images are nested elsewhere)
-                val cleanedMap = element.mapValues { (_, value) ->
+                val cleanedMap = element.mapValues { [_, value] ->
                     removeImagesFromJsonElement(value)
                 }
                 JsonObject(cleanedMap)
@@ -871,7 +871,7 @@ class ChatViewModel(
 
         val sb = StringBuilder()
         for (i in indices) {
-            val (role, fullText) = candidates[i]
+            val [role, fullText] = candidates[i]
 
             // Refinement #1: truncate individual messages. 600 chars is far more
             // than a title model ever needs from a single turn.
@@ -2513,13 +2513,13 @@ class ChatViewModel(
                                 val apps = pm.queryIntentActivities(mainIntent, 0)
 
                                 val bestMatch = apps.map { it to it.loadLabel(pm).toString() }
-                                    .filter { (_, label) ->
+                                    .filter { [_, label] ->
                                         label.contains(
                                             appName,
                                             ignoreCase = true
                                         )
                                     }
-                                    .minByOrNull { (_, label) ->
+                                    .minByOrNull { [_, label] ->
                                         when {
                                             label.equals(appName, ignoreCase = true) -> 0
                                             label.startsWith(appName, ignoreCase = true) -> 1
@@ -2894,7 +2894,7 @@ class ChatViewModel(
                             val calendar = Calendar.getInstance()
                             calendar.timeInMillis = startMillis
 
-                            val (dtStart, dtEnd) = if (allDay) {
+                            val [dtStart, dtEnd] = if (allDay) {
                                 // For all-day: Set to start of day, end to end of day (or next day if no end provided)
                                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                                 calendar.set(Calendar.MINUTE, 0)
@@ -6163,7 +6163,7 @@ class ChatViewModel(
         }
         val placeholderTitle = placeholderTitle(snapshot.messages)
 
-        val (sessionId, title) = withContext(Dispatchers.IO) {
+        val [sessionId, title] = withContext(Dispatchers.IO) {
             autosaveMutex.withLock {
                 var id = snapshot.sessionId ?: generationSessionIds[snapshot.generation]
                 val existing = id?.let { repository.getSessionById(it) }
@@ -7030,7 +7030,7 @@ class ChatViewModel(
                 val allModels = regularModels + transcriptionModels + imageGenModels
                 val merged = allModels
                     .groupBy { it.apiIdentifier }
-                    .map { (id, models) ->
+                    .map { [id, models] ->
                         // Take the model with the most information (prefer regular, but merge flags)
                         val base = models.first() // could be any
                         LlmModel(

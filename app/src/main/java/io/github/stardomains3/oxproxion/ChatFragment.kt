@@ -3424,7 +3424,7 @@ $cleanContent
 
     private suspend fun processPdfBitmap(bitmap: Bitmap, description: String) {
         // ✅ Bracket @WorkerThread calls (compress + copy) in one IO block
-        val (bytes, previewBmp) = withContext(Dispatchers.IO) {
+        val [bytes, previewBmp] = withContext(Dispatchers.IO) {
             val byteArrayOutputStream = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, byteArrayOutputStream)
             byteArrayOutputStream.toByteArray() to bitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -4238,7 +4238,7 @@ $cleanContent
             }
 
             override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                val (displayName, fontResId, _) = fontOptions[position]
+                val [displayName, fontResId, _] = fontOptions[position]
                 val radio = holder.itemView as MaterialRadioButton
                 radio.text = displayName
                 // Apply the font for preview (use system default if fontResId is null)

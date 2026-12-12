@@ -103,7 +103,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
          // The icon drawables are drawn light for the dark chat dock; tint them to the
          // theme's text colour so they stay visible in light mode.
          val iconTint = MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurface)
-         val iconSpans: Map<String, ImageSpan> = icons.mapValues { (_, resId) ->
+         val iconSpans: Map<String, ImageSpan> = icons.mapValues { [_, resId] ->
             val drawable = ContextCompat.getDrawable(requireContext(), resId)!!.mutate().apply {
                 setBounds(0, 0, dp24, dp24)
                 setTint(iconTint)
@@ -564,7 +564,7 @@ class HelpFragment : Fragment(R.layout.fragment_help) {
         markwon.setMarkdown(helpContentTextView, markdownContent)
         val text = helpContentTextView.text
         val spannable1 = SpannableStringBuilder(text)
-        iconSpans.forEach { (name, span) ->
+        iconSpans.forEach { [name, span] ->
             val placeholder = "{{$name}}"
             var start = 0
             while (true) {

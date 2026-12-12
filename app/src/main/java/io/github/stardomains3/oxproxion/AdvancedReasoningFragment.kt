@@ -119,9 +119,9 @@ class AdvancedReasoningFragment : Fragment(R.layout.fragment_advanced_reasoning)
             else -> fallbackEfforts.toSet()
         }
         val entries =
-            allEfforts.filter { (value, _) -> value == "default" || value in allowedEfforts }
+            allEfforts.filter { [value, _] -> value == "default" || value in allowedEfforts }
 
-        entries.forEach { (value, label) ->
+        entries.forEach { [value, label] ->
             val density = resources.displayMetrics.density
             val button = MaterialRadioButton(requireContext()).apply {
                 id = View.generateViewId()
